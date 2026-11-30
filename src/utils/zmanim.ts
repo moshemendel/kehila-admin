@@ -263,6 +263,8 @@ export interface ZmanimResult {
   tzetHakochavim:   number; // per settings.tzetMethod/tzetMinutes
   tzetHakochavim18: number; // always proportional 18 min GRA
   tzetRabbenuTam:   number; // always proportional 72 min GRA (Rabbenu Tam)
+  /** Tonight's midnight, 12 hours after chatzot. 1440 or more when it falls after 00:00. */
+  chatzotLayla:     number;
   shaahZmanitGra:   number; // minutes
   shaahZmanitMga:   number; // minutes, per Python formula
   candleLighting:    number; // settings.candleLightingMin before sunset
@@ -351,6 +353,7 @@ export function calcZmanim(
       sofZmanTfila: -1, sofZmanTfilaMga: -1,
       chatzot: -1, minchaGedola: -1, minchaKetana: -1, plagHamincha: -1, plagHaminchaMga: -1, plagHaminchaBeforeTzet: -1,
       shkia: -1, tzetHakochavim: -1, tzetHakochavim18: -1, tzetRabbenuTam: -1,
+      chatzotLayla: -1,
       shaahZmanitGra: 60, shaahZmanitMga: 60,
       candleLighting: -1, candleLightingAlt: -1, tzetShabbat: -1,
     };
@@ -435,6 +438,7 @@ export function calcZmanim(
     tzetHakochavim:   m(tzet),
     tzetHakochavim18: m(tzet18),
     tzetRabbenuTam:   m(tzetRt),
+    chatzotLayla:     m(chatzot) + 12 * 60,
     shaahZmanitGra:   shaahGraMs / 60_000,
     shaahZmanitMga:   shaahMgaMs / 60_000,
     candleLighting:    m(offset(shkia, -candleMs)),
@@ -544,7 +548,7 @@ export const ZMANIM_CATALOG: CatalogZman[] = [
   { key: 'sofZmanShma',       label: 'סוף זמן ק"ש (גר"א)',      group: 'shma' },
   { key: 'sofZmanTfilaMga',   label: 'סוף זמן תפילה (מג"א)',    group: 'shma' },
   { key: 'sofZmanTfila',      label: 'סוף זמן תפילה (גר"א)',    group: 'shma' },
-  { key: 'chatzot',           label: 'חצות',                    group: 'day' },
+  { key: 'chatzot',           label: 'חצות היום',               group: 'day' },
   { key: 'minchaGedola',      label: 'מנחה גדולה',              group: 'day' },
   { key: 'minchaKetana',      label: 'מנחה קטנה',               group: 'day' },
   { key: 'plagHamincha',      label: 'פלג המנחה (גר"א)',        group: 'day' },
@@ -554,6 +558,7 @@ export const ZMANIM_CATALOG: CatalogZman[] = [
   { key: 'tzetHakochavim',    label: 'צאת הכוכבים',             group: 'night' },
   { key: 'tzetHakochavim18',  label: "צאת הכוכבים — 18 דק' זמניות", group: 'night' },
   { key: 'tzetRabbenuTam',    label: 'רבנו תם',                 group: 'night' },
+  { key: 'chatzotLayla',      label: 'חצות הלילה',              group: 'night' },
   { key: 'candleLighting',    label: 'הדלקת נרות',              group: 'shabbat' },
   { key: 'tzetShabbat',       label: 'צאת השבת',                group: 'shabbat' },
 ];
@@ -568,16 +573,16 @@ export const ZMANIM_GROUP_LABEL: Record<CatalogZman['group'], string> = {
 type Zkey = CatalogZman['key'];
 const GRA_DAY: Zkey[] = [
   'alot', 'misheyakir', 'netz', 'sofZmanShma', 'sofZmanTfila', 'chatzot', 'minchaGedola', 'minchaKetana',
-  'plagHamincha', 'shkia', 'tzetHakochavim', 'tzetRabbenuTam', 'candleLighting', 'tzetShabbat',
+  'plagHamincha', 'shkia', 'tzetHakochavim', 'tzetRabbenuTam', 'chatzotLayla', 'candleLighting', 'tzetShabbat',
 ];
 const MGA_DAY: Zkey[] = [
   'alot', 'misheyakir', 'netz', 'sofZmanShmaMga', 'sofZmanTfilaMga', 'chatzot', 'minchaGedola', 'minchaKetana',
-  'plagHaminchaMga', 'shkia', 'tzetHakochavim', 'tzetRabbenuTam', 'candleLighting', 'tzetShabbat',
+  'plagHaminchaMga', 'shkia', 'tzetHakochavim', 'tzetRabbenuTam', 'chatzotLayla', 'candleLighting', 'tzetShabbat',
 ];
 // Calendars that publish both the GRA's and the MGA's shma/tefila, with the GRA's plag.
 const BOTH: Zkey[] = [
   'alot', 'misheyakir', 'netz', 'sofZmanShmaMga', 'sofZmanShma', 'sofZmanTfilaMga', 'sofZmanTfila', 'chatzot',
-  'minchaGedola', 'minchaKetana', 'plagHamincha', 'shkia', 'tzetHakochavim', 'tzetRabbenuTam', 'candleLighting', 'tzetShabbat',
+  'minchaGedola', 'minchaKetana', 'plagHamincha', 'shkia', 'tzetHakochavim', 'tzetRabbenuTam', 'chatzotLayla', 'candleLighting', 'tzetShabbat',
 ];
 // Or HaChaim: both, its own plag (1.25 GRA hours before tzeit), and the 18-minute tzeit its calendar also prints.
 const OR_HACHAIM: Zkey[] = BOTH.flatMap((k) => (k === 'plagHamincha'
