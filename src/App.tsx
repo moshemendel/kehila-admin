@@ -11,6 +11,7 @@ import CityDashboard from './pages/CityDashboard';
 import StatsPage from './pages/StatsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import NotificationsPage from './pages/NotificationsPage';
+import VersionsPage from './pages/VersionsPage';
 import SynagoguesPage from './pages/SynagoguesPage';
 import SynagogueDetailPage from './pages/SynagogueDetailPage';
 import MikvehPage from './pages/MikvehPage';
@@ -50,6 +51,7 @@ function AppRoutes() {
       <Route path="/stats"      element={<ProtectedLayout><StatsPage /></ProtectedLayout>} />
       <Route path="/analytics"      element={<ProtectedLayout><AnalyticsPage /></ProtectedLayout>} />
       <Route path="/notifications"  element={<ProtectedLayout><NotificationsPage /></ProtectedLayout>} />
+      <Route path="/versions"       element={<ProtectedLayout><VersionsPage /></ProtectedLayout>} />
 
       {/* City-scoped routes (split map+content layout) */}
       <Route path="/cities/:cityId" element={<ProtectedCityLayout />}>

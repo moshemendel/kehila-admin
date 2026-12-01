@@ -3,7 +3,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import type { AppUser } from '../types';
-import { LogOut, MapPin, BarChart2, Activity, Bell } from 'lucide-react';
+import { LogOut, MapPin, BarChart2, Activity, Bell, Smartphone } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 // city_admin (and dev accounts scoped to a single city) never land here — they reach
@@ -14,6 +14,7 @@ const NAV_ALL = [
   { to: '/stats',         icon: BarChart2, label: 'סטטיסטיקות', show: (u: AppUser | null) => u?.role === 'super_admin' || (u?.role === 'dev' && !u?.cityId) },
   { to: '/analytics',     icon: Activity,  label: 'אנליטיקס',   show: (u: AppUser | null) => u?.role === 'super_admin' || (u?.role === 'dev' && !u?.cityId) },
   { to: '/notifications', icon: Bell,      label: 'התראות',      show: (u: AppUser | null) => u?.role === 'super_admin' || (u?.role === 'dev' && !u?.cityId) },
+  { to: '/versions',      icon: Smartphone, label: 'גרסאות',    show: (u: AppUser | null) => u?.role === 'super_admin' || (u?.role === 'dev' && !u?.cityId) },
 ];
 
 export default function Layout({ children }: { children: ReactNode }) {
