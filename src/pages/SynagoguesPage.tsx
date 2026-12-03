@@ -6,6 +6,7 @@ import { useMapSync } from '../contexts/MapSyncContext';
 import { useAuth } from '../contexts/AuthContext';
 import type { Synagogue, Area } from '../types';
 import { matchNusach, useNusachList } from '../utils/nusach';
+import MultiSelectDropdown from '../components/MultiSelectDropdown';
 import DataTable, { type Column } from '../components/DataTable';
 import Modal from '../components/Modal';
 import ExcelImportModal from '../components/ExcelImportModal';
@@ -283,21 +284,13 @@ export default function SynagoguesPage() {
             <input value={form.name} onChange={f('name')} placeholder="שם בית הכנסת" className={inp} />
           </Field>
           <Field label="נוסח" colSpan>
-            <div className="flex flex-wrap gap-1.5 mb-1.5">
-              {nusachOptions.map(o => {
-                const active = (form.nusach ?? []).includes(o.key);
-                return (
-                  <button key={o.key} type="button" onClick={() => toggleNusach(o.key)}
-                    className={`px-3 py-1 text-xs rounded-full border font-medium transition-colors ${
-                      active ? 'bg-[#1B3A6B] text-white border-[#1B3A6B]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}>
-                    {o.label}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-[11px] text-slate-400">הנוסח לא ברשימה? אפשר להציע נוסח חדש בעמוד בית הכנסת אחרי השמירה.</p>
-            {nusachOptions.length === 0 && <p className="text-xs text-slate-400">טוען נוסחים מהמסד...</p>}
+            <MultiSelectDropdown
+              options={nusachOptions}
+              value={form.nusach ?? []}
+              onToggle={toggleNusach}
+              placeholder="בחרו נוסח"
+            />
+            <p className="text-[11px] text-slate-400 mt-1">הנוסח לא ברשימה? אפשר להציע נוסח חדש בעמוד בית הכנסת אחרי השמירה.</p>
           </Field>
           <Field label="שכונה">
             {addingNeighborhood ? (

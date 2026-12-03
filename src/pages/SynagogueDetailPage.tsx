@@ -11,6 +11,7 @@ import type {
 import AddressGeocodeField from '../components/AddressGeocodeField';
 import Modal from '../components/Modal';
 import { matchNusach, suggestNusach, useNusachList } from '../utils/nusach';
+import MultiSelectDropdown from '../components/MultiSelectDropdown';
 import { ArrowRight, Plus, Trash2, Save, Pencil, MapPin } from 'lucide-react';
 import { MapContainer, Marker, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
@@ -855,33 +856,26 @@ export default function SynagogueDetailPage() {
 
                 {/* Nusach */}
                 <InfoField label="נוסח">
-                  <div className="flex flex-wrap gap-1.5 mb-1">
-                    {nusachOptions.map(o => {
-                      const active = (info.nusach ?? []).includes(o.key);
-                      return (
-                        <button key={o.key} type="button" onClick={() => toggleNusach(o.key)}
-                          className={`px-3 py-1 text-xs rounded-full border font-medium transition-colors ${
-                            active ? 'bg-[#1B3A6B] text-white border-[#1B3A6B]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                          }`}>
-                          {o.label}
-                        </button>
-                      );
-                    })}
-                    {pendingNusach.map(n => (
-                      <span key={n} title="נשלח לצוות קהילה, ממתין לאישור"
-                        className="px-3 py-1 text-xs rounded-full border border-dashed border-amber-300 bg-amber-50 text-amber-700">
-                        {n} · ממתין לאישור
-                      </span>
-                    ))}
-                    {!addingNusach && (
-                      <button type="button" onClick={() => { setAddingNusach(true); setNewNusachLabel(''); }}
-                        className="px-3 py-1 text-xs rounded-full border border-dashed border-slate-300 text-slate-400 hover:bg-slate-50">
-                        + נוסח שלא ברשימה
-                      </button>
-                    )}
-                  </div>
+                  <MultiSelectDropdown
+                    options={nusachOptions}
+                    value={info.nusach ?? []}
+                    onToggle={toggleNusach}
+                    placeholder="בחרו נוסח"
+                    onAddNew={() => { setAddingNusach(true); setNewNusachLabel(''); }}
+                    addLabel="נוסח שלא ברשימה"
+                  />
+                  {pendingNusach.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-1.5">
+                      {pendingNusach.map(n => (
+                        <span key={n} title="נשלח לצוות קהילה, ממתין לאישור"
+                          className="px-3 py-1 text-xs rounded-full border border-dashed border-amber-300 bg-amber-50 text-amber-700">
+                          {n} · ממתין לאישור
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   {addingNusach && (
-                    <div className="flex gap-1.5 items-center">
+                    <div className="flex gap-1.5 items-center mt-1.5">
                       <input autoFocus value={newNusachLabel} onChange={e => setNewNusachLabel(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') handleAddNusach(); if (e.key === 'Escape') setAddingNusach(false); }}
                         placeholder="שם הנוסח" className={`${inp} flex-1`} />
@@ -894,7 +888,6 @@ export default function SynagogueDetailPage() {
                   {addingNusach && (
                     <p className="text-[11px] text-slate-400 mt-1">רשימת הנוסחים משותפת לכל הרשויות. נוסח חדש נבדק על ידי צוות קהילה לפני שהוא נכנס לרשימה ולסינון באפליקציה.</p>
                   )}
-                  {nusachOptions.length === 0 && <p className="text-xs text-slate-400">טוען נוסחים מהמסד...</p>}
                 </InfoField>
 
                 {/* Neighborhood */}
