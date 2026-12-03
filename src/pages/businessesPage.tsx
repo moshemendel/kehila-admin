@@ -1108,6 +1108,7 @@ export default function BusinessesPage() {
       </Modal>
 
       <ExcelImportModal<business>
+        neighborhoods={{ cityId, known: neighborhoods }}
         open={importOpen} onClose={() => setImportOpen(false)}
         title="ייבוא עסקים מ-Excel" templateFilename="עסקים_כשרים"
         fields={[

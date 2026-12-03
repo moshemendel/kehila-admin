@@ -583,6 +583,7 @@ export default function MikvehPage() {
       </Modal>
 
       <ExcelImportModal<Mikveh>
+        neighborhoods={{ cityId, known: neighborhoods }}
         open={importOpen} onClose={() => setImportOpen(false)}
         title="ייבוא מקואות מ-Excel" templateFilename="מקואות"
         fields={[

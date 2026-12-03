@@ -5,6 +5,7 @@ import { db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import type { City, CityModules } from '../types';
 import CityModulesEditor from '../components/CityModulesEditor';
+import NeighborhoodsEditor from '../components/NeighborhoodsEditor';
 import { CityForm, calcMountainAngle, type FormState } from './CitiesMapPage';
 import { Check } from 'lucide-react';
 import AppHeaderPreview from '../components/AppHeaderPreview';
@@ -244,6 +245,10 @@ export default function CitySettingsPage() {
             </div>
           </div>
         </div>
+
+        {cityId && <div className="pt-5 mt-5 border-t border-slate-100">
+          <NeighborhoodsEditor cityId={cityId} />
+        </div>}
 
         <div className="pt-5 mt-5 border-t border-slate-100">
           <CityModulesEditor value={modules} onChange={setModules} />

@@ -377,6 +377,7 @@ export default function SynagoguesPage() {
 
       {/* Excel import */}
       <ExcelImportModal<Synagogue>
+        neighborhoods={{ cityId, known: neighborhoods }}
         open={importOpen}
         onClose={() => setImportOpen(false)}
         title="ייבוא בתי כנסת מ-Excel"

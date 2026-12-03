@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react';
-import { FileSpreadsheet, AlertCircle, CheckCircle2, Download } from 'lucide-react';
+import { FileSpreadsheet, AlertCircle, AlertTriangle, CheckCircle2, Download } from 'lucide-react';
+import { arrayUnion, doc, updateDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 import Modal from './Modal';
 import { parseExcelFile, downloadTemplate } from '../utils/excel';
 
@@ -17,9 +19,16 @@ interface Props<T> {
   fields: ImportField[];
   onImport: (rows: Partial<T>[]) => Promise<void>;
   templateFilename: string;
+  /**
+   * The city's neighbourhood list, for imports with a `neighborhood` field.
+   * Names not on it are flagged in the preview (a typo would otherwise become
+   * a second neighbourhood unnoticed) and added to the list on import, so they
+   * show up in the city settings, where they can be renamed or merged.
+   */
+  neighborhoods?: { cityId: string; known: string[] };
 }
 
-export default function ExcelImportModal<T>({ open, onClose, title, fields, onImport, templateFilename }: Props<T>) {
+export default function ExcelImportModal<T>({ open, onClose, title, fields, onImport, templateFilename, neighborhoods }: Props<T>) {
   const [rows, setRows] = useState<Record<string, string>[]>([]);
   const [mapped, setMapped] = useState<Partial<T>[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -55,10 +64,27 @@ export default function ExcelImportModal<T>({ open, onClose, title, fields, onIm
     }
   };
 
+  // Unknown neighbourhood name → how many rows use it.
+  const unknownHoods = (() => {
+    if (!neighborhoods) return [] as [string, number][];
+    const known = new Set(neighborhoods.known);
+    const counts = new Map<string, number>();
+    mapped.forEach(r => {
+      const n = ((r as Record<string, unknown>).neighborhood as string | undefined)?.trim();
+      if (n && !known.has(n)) counts.set(n, (counts.get(n) ?? 0) + 1);
+    });
+    return [...counts.entries()];
+  })();
+
   const handleConfirm = async () => {
     setSaving(true);
     try {
       await onImport(mapped);
+      if (neighborhoods && unknownHoods.length) {
+        await updateDoc(doc(db, 'cities', neighborhoods.cityId), {
+          neighborhoods: arrayUnion(...unknownHoods.map(([n]) => n)),
+        });
+      }
       setStep('done');
     } finally {
       setSaving(false);
@@ -117,6 +143,20 @@ export default function ExcelImportModal<T>({ open, onClose, title, fields, onIm
               </div>
               {errors.slice(0, 5).map((e, i) => <div key={i} className="text-xs text-red-600">{e}</div>)}
               {errors.length > 5 && <div className="text-xs text-red-400">...ועוד {errors.length - 5}</div>}
+            </div>
+          )}
+
+          {unknownHoods.length > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col gap-1">
+              <div className="flex items-center gap-2 text-amber-800 font-semibold text-sm mb-1">
+                <AlertTriangle size={15} /> {unknownHoods.length} שכונות שאינן ברשימת השכונות של העיר
+              </div>
+              <div className="text-xs text-amber-700">
+                {unknownHoods.map(([n, c]) => `${n} (${c})`).join(' · ')}
+              </div>
+              <div className="text-xs text-amber-600 mt-1">
+                אם זו טעות הקלדה, תקנו בקובץ והעלו שוב. אחרת הן יתווספו לרשימה, ואפשר לשנות את שמן או לאחד אותן בהגדרות העיר.
+              </div>
             </div>
           )}
 
