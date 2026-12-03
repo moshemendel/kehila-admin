@@ -25,7 +25,7 @@ import { useRoleCatalogue } from '../utils/roleCatalogue';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
 import { PRESET_RAV_OVADIA, ZMANIM_PRESETS } from '../utils/zmanim';
 import type { ZmanimSettings } from '../utils/zmanim';
-import { appError } from '../utils/dialogs';
+import { appAlert, appError } from '../utils/dialogs';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
