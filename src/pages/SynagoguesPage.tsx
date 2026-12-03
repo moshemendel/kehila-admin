@@ -387,6 +387,7 @@ export default function SynagoguesPage() {
           { key: 'name',         label: 'שם',          required: true },
           { key: 'nusach',       label: 'נוסח',         transform: v => v ? [v] : [] },
           { key: 'neighborhood', label: 'שכונה' },
+          { key: 'address',      label: 'כתובת',        transform: v => v ? { he: v } : undefined },
           { key: 'phone',        label: 'טלפון' },
           { key: 'rabbi',        label: 'שם הרב' },
           { key: 'rabbiPhone',   label: 'טלפון רב' },
