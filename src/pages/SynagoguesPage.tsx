@@ -101,6 +101,13 @@ export default function SynagoguesPage() {
   const nusachDisplay = (keys: unknown) =>
     toArr(keys).map(k => nusachOptions.find(o => o.key === k)?.label ?? k).join(' / ');
 
+  /** An Excel cell back to nusach keys — the reverse of nusachDisplay: "ספרדי / אשכנז"
+   *  (or a comma list, or the keys themselves) → ['sephardi', 'ashkenaz']. A name the
+   *  city has no option for is kept as written, as the form would show it. */
+  const nusachFromCell = (cell: string) =>
+    cell.split(/[/,]/).map(p => p.trim()).filter(Boolean)
+      .map(p => nusachOptions.find(o => o.label === p || o.key === p)?.key ?? p);
+
   const toggleNusach = (key: string) =>
     setForm(p => ({
       ...p,
@@ -184,9 +191,11 @@ export default function SynagoguesPage() {
     exportToExcel(
       data.map(s => ({
         'שם': s.name, 'נוסח': nusachDisplay(s.nusach ?? []), 'שכונה': s.neighborhood ?? '',
-        'כתובת': s.address?.he ?? '', 'טלפון': s.phone ?? '', 'רב': s.rabbi ?? '',
-        'טלפון רב': s.rabbiPhone ?? '', 'גבאי': s.gabbaiName ?? '',
-        'טלפון גבאי': s.gabbaiPhone ?? '', 'קו רוחב': s.latitude ?? '',
+        // Headers match the import's labels, so an exported file can be
+        // edited and imported back without losing columns.
+        'כתובת': s.address?.he ?? '', 'טלפון': s.phone ?? '', 'שם הרב': s.rabbi ?? '',
+        'טלפון רב': s.rabbiPhone ?? '', 'שם גבאי': s.gabbaim?.[0]?.name || s.gabbaiName || '',
+        'טלפון גבאי': s.gabbaim?.[0]?.phone || s.gabbaiPhone || '', 'קו רוחב': s.latitude ?? '',
         'קו אורך': s.longitude ?? '', 'הערות': s.notes ?? '',
       })),
       'בתי_כנסת'
@@ -385,7 +394,7 @@ export default function SynagoguesPage() {
         templateFilename="בתי_כנסת"
         fields={[
           { key: 'name',         label: 'שם',          required: true },
-          { key: 'nusach',       label: 'נוסח',         transform: v => v ? [v] : [] },
+          { key: 'nusach',       label: 'נוסח',         transform: nusachFromCell },
           { key: 'neighborhood', label: 'שכונה' },
           { key: 'address',      label: 'כתובת',        transform: v => v ? { he: v } : undefined },
           { key: 'phone',        label: 'טלפון' },
