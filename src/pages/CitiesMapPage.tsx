@@ -13,6 +13,7 @@ import Modal from '../components/Modal';
 import AddCouncilWizard from '../components/AddCouncilWizard';
 import { Search, ArrowLeft, X, Plus, Pencil, Trash2, ExternalLink, MapPin } from 'lucide-react';
 import MapTiles from '../components/MapTiles';
+import { appError } from '../utils/dialogs';
 
 // ─── Sunrise azimuth & mountain angle (matches astral_times.py) ──────────────
 
@@ -290,7 +291,7 @@ export default function CitiesMapPage() {
       setActionCity(null);
       load();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }
@@ -314,7 +315,7 @@ export default function CitiesMapPage() {
       setActionCity(null);
       load();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה במחיקה');
+      appError(e, 'שגיאה במחיקה');
     } finally {
       setSaving(false);
     }

@@ -13,6 +13,7 @@ import ImageUploadField from '../components/ImageUploadField';
 import { useImageTracker } from '../utils/useImageTracker';
 import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import { deleteImageByUrl } from '../utils/uploadImage';
+import { appError } from '../utils/dialogs';
 
 const CATEGORY_LABELS: Record<EventCategory, string> = {
   shiur: 'שיעור', community: 'קהילה', youth: 'נוער', charity: 'צדקה',
@@ -155,7 +156,7 @@ export default function EventsPage() {
       setPushEvent(null);
       load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'שגיאה בשליחת ההתראה');
+      appError(err, 'שגיאה בשליחת ההתראה');
     } finally {
       setPushing(false);
     }
@@ -209,7 +210,7 @@ export default function EventsPage() {
       closeCreateModal();
       load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'שגיאה בשמירת האירוע');
+      appError(err, 'שגיאה בשמירת האירוע');
     } finally {
       setSaving(false);
     }
@@ -250,7 +251,7 @@ export default function EventsPage() {
       }
       load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'שגיאה באישור האירוע');
+      appError(err, 'שגיאה באישור האירוע');
     }
   };
 
@@ -259,7 +260,7 @@ export default function EventsPage() {
       await updateDoc(doc(db, 'pending_events', id), { status: 'rejected' });
       load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'שגיאה בדחיית האירוע');
+      appError(err, 'שגיאה בדחיית האירוע');
     }
   };
 

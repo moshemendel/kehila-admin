@@ -14,6 +14,7 @@ import { useRoleCatalogue } from '../utils/roleCatalogue';
 // The same click-to-place map the synagogue page uses.
 import { MapPicker } from './SynagogueDetailPage';
 import AddressGeocodeField from '../components/AddressGeocodeField';
+import { appError } from '../utils/dialogs';
 
 const EMPTY_FORM = {
   name: '', areaIds: [] as string[], neighborhood: '', address: '',
@@ -130,7 +131,7 @@ export default function CemeteriesPage() {
       setDeleteId(null);
       await load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'שגיאה במחיקה');
+      appError(err, 'שגיאה במחיקה');
     }
   };
 

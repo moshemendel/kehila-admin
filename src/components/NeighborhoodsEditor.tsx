@@ -4,6 +4,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { Pencil, Trash2, Plus, Check, X, AlertTriangle } from 'lucide-react';
+import { appConfirm } from '../utils/dialogs';
 
 /**
  * The city's one list of neighbourhoods (City.neighborhoods), which every
@@ -152,16 +153,29 @@ export default function NeighborhoodsEditor({ cityId }: { cityId: string }) {
     });
   };
 
-  const rename = (from: string, toRaw: string) => {
+  const rename = async (from: string, toRaw: string) => {
     const to = toRaw.trim();
     if (!to || to === from) { setEditing(null); return; }
     const count = totalOf(usage[from]);
     const merging = list.includes(to) || !!usage[to];
-    if (count > 0 || merging) {
-      const msg = merging
-        ? `"${to}" כבר קיימת. לאחד את "${from}" לתוכה? ${count} פריטים יעברו ל"${to}".`
-        : `לשנות את "${from}" ל"${to}"? ${count} פריטים יעודכנו.`;
-      if (!confirm(msg)) return;
+    const what = usageText(usage[from]);
+    if (merging) {
+      const ok = await appConfirm({
+        title: 'איחוד שכונות',
+        message: (count ? `${what} יעברו מ"${from}" אל "${to}".
+` : '')
+          + `השם "${from}" יוסר${list.includes(from) ? ' מהרשימה' : ''}.`,
+        confirmLabel: 'איחוד',
+      });
+      if (!ok) return;
+    } else if (count > 0) {
+      const ok = await appConfirm({
+        title: 'שינוי שם שכונה',
+        message: `"${from}" תיקרא מעכשיו "${to}".
+${what} יעודכנו לשם החדש.`,
+        confirmLabel: 'שינוי שם',
+      });
+      if (!ok) return;
     }
     run(async () => {
       // Objects first: if this stops halfway, the old name is still on the
@@ -181,9 +195,14 @@ export default function NeighborhoodsEditor({ cityId }: { cityId: string }) {
     });
   };
 
-  const remove = (name: string) => {
+  const remove = async (name: string) => {
     if (totalOf(usage[name]) > 0) return;
-    if (!confirm(`למחוק את השכונה "${name}" מהרשימה?`)) return;
+    if (!(await appConfirm({
+      title: 'מחיקת שכונה',
+      message: `"${name}" תוסר מרשימת השכונות.`,
+      confirmLabel: 'מחיקה',
+      danger: true,
+    }))) return;
     run(() => updateList(cur => cur.filter(x => x !== name)));
   };
 

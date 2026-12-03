@@ -24,6 +24,7 @@ import 'leaflet/dist/leaflet.css';
 import { MapContainer, Marker, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import MapTiles from '../components/MapTiles';
+import { appError } from '../utils/dialogs';
 
 const TYPE_LABELS: Record<MikvehType, string> = { women: 'נשים', men: 'גברים', both: 'נשים וגברים' };
 
@@ -210,7 +211,7 @@ export default function MikvehPage() {
       setModalOpen(false);
       load();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }

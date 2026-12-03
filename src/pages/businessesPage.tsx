@@ -24,6 +24,7 @@ import { useImageTracker, type ImageTracker } from '../utils/useImageTracker';
 import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import { sendPush } from '../utils/push';
 import MapTiles from '../components/MapTiles';
+import { appError } from '../utils/dialogs';
 
 // Admin-created certs never set certifierType (that field only exists on kehila-app's
 // richer type), so this is the name-based fallback kehila-app's own isLocalRabbanut
@@ -530,7 +531,7 @@ export default function BusinessesPage() {
       setModalOpen(false);
       load();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }

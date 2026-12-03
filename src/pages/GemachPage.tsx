@@ -11,6 +11,7 @@ import DataTable, { type Column } from '../components/DataTable';
 import Modal from '../components/Modal';
 import { Plus, Trash2, CheckCircle2, XCircle, Gift } from 'lucide-react';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
+import { appError } from '../utils/dialogs';
 
 const CATEGORY_LABELS: Record<GemachCategory, string> = {
   clothing:  'ביגוד',
@@ -152,7 +153,7 @@ export default function GemachPage() {
       setDeleteId(null);
       await load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'שגיאה במחיקה');
+      appError(err, 'שגיאה במחיקה');
     }
   };
 
@@ -161,7 +162,7 @@ export default function GemachPage() {
       await updateDoc(doc(db, 'gemachs', g.id), { isActive: !g.isActive });
       await load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'שגיאה בעדכון');
+      appError(err, 'שגיאה בעדכון');
     }
   };
 
@@ -181,7 +182,7 @@ export default function GemachPage() {
       await updateDoc(doc(db, 'pending_gemachs', p.id), { status: 'approved' });
       await load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'שגיאה באישור');
+      appError(err, 'שגיאה באישור');
     }
   };
 
@@ -190,7 +191,7 @@ export default function GemachPage() {
       await updateDoc(doc(db, 'pending_gemachs', p.id), { status: 'rejected' });
       await load();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'שגיאה בדחייה');
+      appError(err, 'שגיאה בדחייה');
     }
   };
 

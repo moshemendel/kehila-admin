@@ -22,6 +22,7 @@ import {
   type LocalityEntry,
 } from '../utils/councilLookup';
 import { haversineKm } from '../utils/geocode';
+import { appConfirm, appError } from '../utils/dialogs';
 
 const EMPTY_FORM: FormState = { name: '', country: 'ישראל', timezone: 'Asia/Jerusalem', latitude: '', longitude: '', elevation: '' };
 
@@ -411,7 +412,13 @@ export default function AddCouncilWizard({ open, onClose, onDone }: Props) {
         const snap = await getDoc(doc(db, 'areas', `area-${r.cbsCode}`));
         return snap.exists() ? r.name : null;
       }))).filter((n): n is string => n !== null);
-      if (collisions.length && !confirm(`היישובים הבאים כבר קיימים במערכת: ${collisions.join(', ')}. להמשיך ולדרוס?`)) {
+      if (collisions.length && !(await appConfirm({
+        title: 'יישובים שכבר קיימים',
+        message: `היישובים הבאים כבר קיימים במערכת: ${collisions.join(', ')}.
+המשך ידרוס את הפרטים שלהם.`,
+        confirmLabel: 'להמשיך ולדרוס',
+        danger: true,
+      }))) {
         setSaving(false);
         return;
       }
@@ -455,7 +462,7 @@ export default function AddCouncilWizard({ open, onClose, onDone }: Props) {
       onDone();
       onClose();
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }

@@ -24,6 +24,7 @@ import { useRoleCatalogue } from '../utils/roleCatalogue';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
 import { PRESET_RAV_OVADIA, ZMANIM_PRESETS } from '../utils/zmanim';
 import type { ZmanimSettings } from '../utils/zmanim';
+import { appError } from '../utils/dialogs';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -594,7 +595,7 @@ export default function SynagogueDetailPage() {
       setNewNusachLabel('');
       setAddingNusach(false);
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בהוספת נוסח');
+      appError(e, 'שגיאה בהוספת נוסח');
     }
   };
 
@@ -609,7 +610,7 @@ export default function SynagogueDetailPage() {
       setNewNeighborhoodText('');
       setAddingNeighborhood(false);
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בהוספת שכונה');
+      appError(e, 'שגיאה בהוספת שכונה');
     }
   };
 
@@ -691,7 +692,7 @@ export default function SynagogueDetailPage() {
       imageTracker.commit(images);
       flash();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }
@@ -709,7 +710,7 @@ export default function SynagogueDetailPage() {
       });
       flash();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }
@@ -725,7 +726,7 @@ export default function SynagogueDetailPage() {
       });
       flash();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }
@@ -741,7 +742,7 @@ export default function SynagogueDetailPage() {
       });
       flash();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }
@@ -754,7 +755,7 @@ export default function SynagogueDetailPage() {
       await updateDoc(doc(db, 'synagogues', id), { shiurim: list, updatedAt: serverTimestamp() });
       flash();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     }
   };
 
@@ -765,7 +766,7 @@ export default function SynagogueDetailPage() {
       await updateDoc(doc(db, 'synagogues', id), { synagogueEvents: list, updatedAt: serverTimestamp() });
       flash();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     }
   };
 

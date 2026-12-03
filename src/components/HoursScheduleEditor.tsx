@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import type { DayKey, HoursBlock, ZmanimAnchor } from '../types';
 import { nanoid } from '../utils/nanoid';
+import { appAlert } from '../utils/dialogs';
 
 const DAY_CHIPS: [DayKey, string][] = [
   ['sunday', "א'"], ['monday', "ב'"], ['tuesday', "ג'"], ['wednesday', "ד'"],
@@ -56,11 +57,11 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
 
   function saveDraft() {
     if (!draft) return;
-    if (draft.days.length === 0) { alert('יש לבחור לפחות יום אחד'); return; }
+    if (draft.days.length === 0) { appAlert('יש לבחור לפחות יום אחד'); return; }
     // Can't compare unresolved anchor-relative times as strings — only
     // validate ordering when both boundaries are fixed clock times.
     if (!draft.startAnchor && !draft.endAnchor && draft.start >= draft.end) {
-      alert('שעת הפתיחה חייבת להיות לפני שעת הסגירה'); return;
+      appAlert('שעת הפתיחה חייבת להיות לפני שעת הסגירה'); return;
     }
     const exists = value.some(b => b.id === draft.id);
     onChange(exists ? value.map(b => (b.id === draft.id ? draft : b)) : [...value, draft]);

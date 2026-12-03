@@ -18,6 +18,7 @@ import { sendEruvStatusPush } from '../utils/push';
 import MapTiles from '../components/MapTiles';
 import EruvPointsImportModal from '../components/EruvPointsImportModal';
 import { exportEruvPoints } from '../utils/eruvPoints';
+import { appAlert, appConfirm } from '../utils/dialogs';
 
 // ─── Local types ──────────────────────────────────────────────────────────────
 
@@ -439,7 +440,7 @@ export default function EruvPage() {
     setOrigSegmentA(null);
   }
 
-  function handleMarkerClick(pointIdx: number) {
+  async function handleMarkerClick(pointIdx: number) {
     if (segmentMode === 'bridgeA') {
       setSegmentA(pointIdx); setSegmentMode('bridgeB'); return;
     }
@@ -450,9 +451,14 @@ export default function EruvPage() {
       const n = activePoints.length;
       const between = a < b ? b - a - 1 : (n - a - 1) + b;
       const remaining = n - between;
-      if (between === 0) { alert('הנקודות צמודות — אין נקודות ביניהן למחיקה'); resetSegment(); return; }
-      if (remaining < 3) { alert(`לא ניתן: מחיקת ${between} נקודות תשאיר פחות מ-3`); return; }
-      if (window.confirm(`${between} נקודות יימחקו בין נקודה ${a + 1} לנקודה ${b + 1}. לחבר ישירות?`)) {
+      if (between === 0) { appAlert('הנקודות צמודות — אין נקודות ביניהן למחיקה'); resetSegment(); return; }
+      if (remaining < 3) { appAlert(`לא ניתן: מחיקת ${between} נקודות תשאיר פחות מ-3`); return; }
+      if (await appConfirm({
+        title: 'חיבור ישיר',
+        message: `${between} נקודות יימחקו בין נקודה ${a + 1} לנקודה ${b + 1}.`,
+        confirmLabel: 'מחיקה וחיבור',
+        danger: true,
+      })) {
         const toDelete = new Set<number>();
         if (a < b) { for (let j = a + 1; j < b; j++) toDelete.add(j); }
         else { for (let j = a + 1; j < n; j++) toDelete.add(j); for (let j = 0; j < b; j++) toDelete.add(j); }
@@ -462,7 +468,7 @@ export default function EruvPage() {
       return;
     }
     if (segmentMode === 'deletePoint') {
-      if (activePoints.length <= 3) { alert('מצולע חייב להכיל לפחות 3 נקודות'); return; }
+      if (activePoints.length <= 3) { appAlert('מצולע חייב להכיל לפחות 3 נקודות'); return; }
       updateActivePolygon(prev => prev.filter((_, idx) => idx !== pointIdx));
       return;
     }
@@ -514,9 +520,9 @@ export default function EruvPage() {
     resetSegment();
   }
 
-  function deleteActivePolygon() {
+  async function deleteActivePolygon() {
     if (activePolygonIdx === null) return;
-    if (!window.confirm('למחוק את המצולע הנבחר?')) return;
+    if (!(await appConfirm({ title: 'מחיקת מצולע', message: 'המצולע הנבחר יימחק מהעורך.', confirmLabel: 'מחיקה', danger: true }))) return;
     if (polygons.length <= 1) { setPolygons([[]]); setPolyStyles([]); setActivePolygonIdx(0); resetSegment(); return; }
     setPolygons(polygons.filter((_, i) => i !== activePolygonIdx));
     setPolyStyles(prev => prev.filter((_, i) => i !== activePolygonIdx));
@@ -568,7 +574,7 @@ export default function EruvPage() {
   const handleSavePolygon = async () => {
     if (!activeEruvId) return;
     const valid = polygons.map((p, i) => ({ p, i })).filter(({ p }) => p.length >= 3);
-    if (valid.length === 0) { alert('יש לסמן לפחות מצולע אחד עם 3 נקודות'); return; }
+    if (valid.length === 0) { appAlert('יש לסמן לפחות מצולע אחד עם 3 נקודות'); return; }
     setSavingPolygon(true);
     setSaveError(null);
     try {

@@ -3,6 +3,7 @@ import { collection, doc, getDoc, getDocs, query, setDoc, serverTimestamp, Times
 import { Smartphone, RefreshCw } from 'lucide-react';
 import { db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
+import { appConfirm } from '../utils/dialogs';
 
 /**
  * Which app builds are in use, and which are still allowed.
@@ -104,11 +105,15 @@ export default function VersionsPage() {
   async function save() {
     if (!valid || !appUser) return;
     const raisesMin = minN > (saved?.minBuild ?? 0);
-    if (raisesMin && !window.confirm(
-      `כל מי שמותקנת אצלו גרסה נמוכה מ-${minN} ייחסם עד שיעדכן.\n`
-      + (rows ? `לפי הדיווחים: ${blocked} מתוך ${total} מכשירים פעילים.\n` : 'נתוני המכשירים לא נטענו.\n')
-      + `ודא שגרסה ${latestN} כבר זמינה לכולם ב-Google Play. להמשיך?`,
-    )) return;
+    if (raisesMin && !(await appConfirm({
+      title: 'העלאת הגרסה המינימלית',
+      confirmLabel: 'לחסום גרסאות ישנות',
+      danger: true,
+      message:
+        `כל מי שמותקנת אצלו גרסה נמוכה מ-${minN} ייחסם עד שיעדכן.\n`
+        + (rows ? `לפי הדיווחים: ${blocked} מתוך ${total} מכשירים פעילים.\n` : 'נתוני המכשירים לא נטענו.\n')
+        + `ודאו שגרסה ${latestN} כבר זמינה לכולם ב-Google Play.`,
+    }))) return;
 
     setSaving(true);
     setResult(null);

@@ -13,6 +13,7 @@ import {
   DEFAULT_HEADER_BOTTOM, HEADER_PRESETS, MIN_LOGO_SCALE, MAX_LOGO_SCALE, LOGO_SCALE_STEP, validateHeaderColor,
 } from '../utils/headerColor';
 import { uploadCityLogo, deleteCityLogoByUrl, validateLogoFile } from '../utils/uploadCityLogo';
+import { appError } from '../utils/dialogs';
 
 const EMPTY: FormState = { name: '', country: '', timezone: '', latitude: '', longitude: '', elevation: '' };
 
@@ -105,7 +106,7 @@ export default function CitySettingsPage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }

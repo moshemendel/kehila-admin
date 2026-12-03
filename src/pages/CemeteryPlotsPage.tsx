@@ -12,6 +12,7 @@ import {
   locateGrave, rectangleFromAxis, totalsFromRegister,
   type GeoPoint, type PlotShape,
 } from '../utils/graveLocator';
+import { appError } from '../utils/dialogs';
 
 type Pins = Record<string, { latitude: number; longitude: number }>;
 type Shapes = Record<string, PlotShape>;
@@ -239,7 +240,7 @@ export default function CemeteryPlotsPage() {
       onSaved();
       onClose();
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }

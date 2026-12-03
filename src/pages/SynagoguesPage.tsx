@@ -12,6 +12,7 @@ import { exportToExcel } from '../utils/excel';
 import { Plus, Trash2, Upload, Download } from 'lucide-react';
 import { nanoid } from '../utils/nanoid';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
+import { appError } from '../utils/dialogs';
 
 // The create modal deliberately collects only enough to identify the synagogue.
 // Everything else (contacts, gabbaim, coordinates, prayer times, shiurim,
@@ -155,7 +156,7 @@ export default function SynagoguesPage() {
       // record still needs contacts, coordinates and prayer times.
       navigate(`/cities/${cityId}/synagogues/${id}`);
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }

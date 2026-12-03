@@ -7,6 +7,7 @@ import type { City } from '../types';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
 import { PRESET_RAV_OVADIA, ZMANIM_CATALOG, relevantKeys, shownZmanim } from '../utils/zmanim';
 import type { ZmanimSettings } from '../utils/zmanim';
+import { appError } from '../utils/dialogs';
 
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every(k => b.has(k));
 
@@ -56,7 +57,7 @@ export default function ZmanimPage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }

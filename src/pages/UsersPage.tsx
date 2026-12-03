@@ -15,6 +15,7 @@ import {
   type Catalogue, type RoleDraft, type CityItems, emptyDraft, draftFromUser, missingAssignments, roleUpdates,
 } from '../utils/roleLogic';
 import { checkPassword, suggestPassword, MIN_LENGTH } from '../utils/passwordPolicy';
+import { appConfirm, appError } from '../utils/dialogs';
 
 // ─── Shared ───────────────────────────────────────────────────────────────────
 
@@ -210,7 +211,7 @@ function EditRoleModal({ open, user, onSave, onClose, cities, all, appointOnly, 
       await onSave(user, draft, cityId, isTest);
       onClose();
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה בשמירה');
+      appError(e, 'שגיאה בשמירה');
     } finally {
       setSaving(false);
     }
@@ -415,12 +416,17 @@ export default function UsersPage() {
   // Removes the profile document only. The Firebase Auth account is left, so the
   // person could sign in again and start over as a plain user.
   const handleDelete = async (user: AppUser) => {
-    if (!window.confirm(`למחוק את ${user.displayName || user.email} מהמסד? הפעולה אינה הפיכה.`)) return;
+    if (!(await appConfirm({
+      title: 'מחיקת משתמש',
+      message: `${user.displayName || user.email} יימחק מהמסד. הפעולה אינה הפיכה.`,
+      confirmLabel: 'מחיקה',
+      danger: true,
+    }))) return;
     try {
       await deleteDoc(doc(db, 'users', user.uid));
       setAllUsers(prev => prev.filter(u => u.uid !== user.uid));
     } catch (e: any) {
-      alert(e?.message ?? 'שגיאה במחיקה');
+      appError(e, 'שגיאה במחיקה');
     }
   };
 

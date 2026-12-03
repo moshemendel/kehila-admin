@@ -5,6 +5,7 @@ import { parseExcelFile } from '../utils/excel';
 import {
   parseEruvRows, orderByProximity, downloadEruvTemplate, type LatLng, type ParseResult,
 } from '../utils/eruvPoints';
+import { appConfirm } from '../utils/dialogs';
 
 interface Props {
   open: boolean;
@@ -58,9 +59,13 @@ export default function EruvPointsImportModal({ open, onClose, centre, hasExisti
     : [];
   const pointCount = polygons.reduce((n, p) => n + p.length, 0);
 
-  function load() {
+  async function load() {
     if (polygons.length === 0) return;
-    if (hasExisting && !window.confirm('הנקודות מהקובץ יחליפו את הגבולות שבעורך. להמשיך?')) return;
+    if (hasExisting && !(await appConfirm({
+      title: 'החלפת הגבולות',
+      message: 'הנקודות מהקובץ יחליפו את הגבולות שכבר בעורך.',
+      confirmLabel: 'החלפה',
+    }))) return;
     onLoad(polygons);
     close();
   }
