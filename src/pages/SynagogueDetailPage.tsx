@@ -5,7 +5,7 @@ import { doc, getDoc, getDocs, collection, query, where, updateDoc, serverTimest
 import { db } from '../firebase';
 import type {
   Synagogue, PrayerTimeSlot, ZmanimAnchor,
-  WeeklySchedule, ShabbatSchedule, Shiur, SynagogueAnnouncement, SynagogueEventCategory,
+  WeeklySchedule, ShabbatSchedule, ScheduleException, Shiur, SynagogueAnnouncement, SynagogueEventCategory,
   Area,
 } from '../types';
 import AddressGeocodeField from '../components/AddressGeocodeField';
@@ -24,6 +24,7 @@ import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import MapTiles from '../components/MapTiles';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
+import ScheduleExceptionsEditor from '../components/ScheduleExceptionsEditor';
 import { PRESET_RAV_OVADIA, ZMANIM_PRESETS } from '../utils/zmanim';
 import type { ZmanimSettings } from '../utils/zmanim';
 import { appAlert, appError } from '../utils/dialogs';
@@ -555,6 +556,7 @@ export default function SynagogueDetailPage() {
   // Prayer schedules
   const [weekly, setWeekly] = useState<WeeklySchedule>({ shacharit: [], mincha: [], maariv: [], selichot: [] });
   const [weeklyNotes, setWeeklyNotes] = useState('');
+  const [exceptions, setExceptions] = useState<ScheduleException[]>([]);
   const [shabbat, setShabbatSchedule] = useState<ShabbatSchedule>({});
   const [shabbatNotes, setShabbatNotes] = useState('');
 
@@ -677,6 +679,7 @@ export default function SynagogueDetailPage() {
       const ws = data.weeklySchedule ?? { shacharit: [], mincha: [], maariv: [] };
       setWeekly({ shacharit: ws.shacharit ?? [], mincha: ws.mincha ?? [], maariv: ws.maariv ?? [], selichot: ws.selichot ?? [] });
       setWeeklyNotes(ws.notes ?? '');
+      setExceptions(data.scheduleExceptions ?? []);
       const ss = data.shabbatSchedule ?? {};
       setShabbatSchedule({ minchaFriday: ss.minchaFriday ?? [], shacharit: ss.shacharit ?? [], mincha: ss.mincha ?? [], maariv: ss.maariv ?? [] });
       setShabbatNotes(ss.notes ?? '');
@@ -743,6 +746,7 @@ export default function SynagogueDetailPage() {
     try {
       await updateDoc(doc(db, 'synagogues', id), {
         weeklySchedule: { ...weekly, notes: weeklyNotes },
+        scheduleExceptions: exceptions,
         updatedAt: serverTimestamp(),
       });
       flash();
@@ -1159,6 +1163,7 @@ export default function SynagogueDetailPage() {
               onChange={s => setWeekly(p => ({ ...p, [pt.key]: s }))}
             />
           ))}
+          <ScheduleExceptionsEditor value={exceptions} onChange={setExceptions} weekly={weekly} slotLabel={slotLabel} />
           <div>
             <label className={lbl}>הערות כלליות</label>
             <textarea value={weeklyNotes} onChange={e => setWeeklyNotes(e.target.value)} rows={2} className={`${inp} resize-none`} placeholder="למשל: בחגים — לפי לוח שנה" />

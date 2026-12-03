@@ -154,6 +154,21 @@ export interface PrayerTimeSlot {
   notes?: string | null;
 }
 
+export type PrayerKind = 'shacharit' | 'mincha' | 'maariv';
+
+/** A one-off or time-boxed cancellation of a minyan. Mirrors ScheduleException in
+ *  kehila-app/src/types/index.ts — keep the two equal; it is one Firestore field. */
+export interface ScheduleException {
+  id: string;
+  from: string;          // "YYYY-MM-DD"
+  to?: string;           // inclusive; absent = just `from`
+  prayer: PrayerKind;
+  time?: string;         // legacy: cancel the minyan at this "HH:MM"
+  slotKey?: string;      // identity of one slot (see slotKeyOf); wins over `time`
+  label?: string;        // the slot as the gabbai saw it
+  reason?: string;
+}
+
 export interface WeeklySchedule {
   shacharit: PrayerTimeSlot[];
   mincha:    PrayerTimeSlot[];
@@ -230,6 +245,8 @@ export interface Synagogue {
   notes?: string;
   weeklySchedule: WeeklySchedule;
   shabbatSchedule?: ShabbatSchedule;
+  /** Cancelled minyanim — see ScheduleException. */
+  scheduleExceptions?: ScheduleException[];
   shiurim?: Shiur[];
   synagogueEvents?: SynagogueAnnouncement[];
   updatedAt?: Date;
