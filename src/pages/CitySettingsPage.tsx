@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { doc, getDoc, updateDoc, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
@@ -7,13 +7,27 @@ import type { City, CityModules } from '../types';
 import CityModulesEditor from '../components/CityModulesEditor';
 import NeighborhoodsEditor from '../components/NeighborhoodsEditor';
 import { CityForm, calcMountainAngle, type FormState } from './CitiesMapPage';
-import { Check } from 'lucide-react';
+import { Check, Building2, MapPin, Palette, LayoutGrid } from 'lucide-react';
 import AppHeaderPreview from '../components/AppHeaderPreview';
 import {
   DEFAULT_HEADER_BOTTOM, HEADER_PRESETS, MIN_LOGO_SCALE, MAX_LOGO_SCALE, LOGO_SCALE_STEP, validateHeaderColor,
 } from '../utils/headerColor';
 import { uploadCityLogo, deleteCityLogoByUrl, validateLogoFile } from '../utils/uploadCityLogo';
 import { appError } from '../utils/dialogs';
+
+/**
+ * The settings are split into tabs so the page can grow by adding one, not by
+ * getting longer. All tabs share one form and one save; neighbourhoods save
+ * themselves (a rename rewrites objects), so that tab has no save bar.
+ * The tab rides in ?tab= so a link can open it directly.
+ */
+const SETTINGS_TABS = [
+  { key: 'details',       label: 'פרטי הרשות',    icon: Building2 },
+  { key: 'neighborhoods', label: 'שכונות',        icon: MapPin },
+  { key: 'display',       label: 'לוגו ותצוגה',   icon: Palette },
+  { key: 'modules',       label: 'מודולים',       icon: LayoutGrid },
+] as const;
+type SettingsTab = typeof SETTINGS_TABS[number]['key'];
 
 const EMPTY: FormState = { name: '', country: '', timezone: '', latitude: '', longitude: '', elevation: '' };
 
@@ -23,6 +37,9 @@ const EMPTY: FormState = { name: '', country: '', timezone: '', latitude: '', lo
 export default function CitySettingsPage() {
   const { cityId } = useParams<{ cityId: string }>();
   const { appUser } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const tab: SettingsTab = SETTINGS_TABS.find(t => t.key === params.get('tab'))?.key ?? 'details';
+  const setTab = (t: SettingsTab) => setParams(t === 'details' ? {} : { tab: t }, { replace: true });
   const actorRoles = (appUser?.roles ?? (appUser?.role ? [appUser.role] : [])) as string[];
   const isSuperAdmin = actorRoles.includes('super_admin') || actorRoles.includes('dev');
   const [form, setForm]         = useState<FormState>(EMPTY);
@@ -138,12 +155,46 @@ export default function CitySettingsPage() {
   return (
     <div className="p-8 max-w-2xl" dir="rtl">
       <h1 className="text-2xl font-bold text-slate-800 mb-1">הגדרות עיר</h1>
-      <p className="text-slate-400 text-sm mb-6">עריכת פרטי העיר שלך</p>
+      <p className="text-slate-400 text-sm mb-5">עריכת פרטי העיר שלך</p>
+
+      <div role="tablist" className="flex gap-1 border-b border-slate-200 mb-5 overflow-x-auto overflow-y-hidden">
+        {SETTINGS_TABS.map(t => (
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors ${tab === t.key
+              ? 'border-[#1B3A6B] text-[#1B3A6B]' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            <t.icon size={15} /> {t.label}
+          </button>
+        ))}
+      </div>
 
       <div className="bg-white border border-slate-200 rounded-2xl p-6">
-        <CityForm form={form} setForm={setForm} maLoading={maLoading} maAngle={maAngle} />
+        {tab === 'details' && <>
+          <CityForm form={form} setForm={setForm} maLoading={maLoading} maAngle={maAngle} />
 
-        <div className="pt-5 mt-5 border-t border-slate-100">
+        {isSuperAdmin && <div className="pt-5 mt-5 border-t border-slate-100">
+          <label htmlFor="city-hidden" className="flex items-start gap-3 cursor-pointer">
+            <input
+              id="city-hidden"
+              type="checkbox"
+              checked={hidden}
+              onChange={e => setHidden(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-[#1B3A6B]"
+            />
+            <span>
+              <span className="block text-sm font-semibold text-slate-800">העיר מוסתרת מהאפליקציה</span>
+              <span className="block text-xs text-slate-500 mt-0.5">
+                תושבים לא יראו אותה ברשימת הערים עד שתבטל את הסימון. מנהלי העיר ומנהלי המערכת רואים אותה כדי לבדוק אותה לפני הפתיחה.
+              </span>
+            </span>
+          </label>
+        </div>}
+        </>}
+
+        {tab === 'neighborhoods' && cityId && <NeighborhoodsEditor cityId={cityId} />}
+
+        {tab === 'display' && <>
+          <div>
           <h3 className="text-sm font-semibold text-slate-800 mb-1">סמל המועצה הדתית</h3>
           <p className="text-xs text-slate-500 mb-3">
             העלה תמונה (PNG שקוף וריבועי מומלץ, עד 5MB). היא נשמרת בשרתי המערכת ולא תלויה באתר חיצוני.
@@ -246,34 +297,11 @@ export default function CitySettingsPage() {
             </div>
           </div>
         </div>
+        </>}
 
-        {cityId && <div className="pt-5 mt-5 border-t border-slate-100">
-          <NeighborhoodsEditor cityId={cityId} />
-        </div>}
+        {tab === 'modules' && <CityModulesEditor value={modules} onChange={setModules} />}
 
-        <div className="pt-5 mt-5 border-t border-slate-100">
-          <CityModulesEditor value={modules} onChange={setModules} />
-        </div>
-
-        {isSuperAdmin && <div className="pt-5 mt-5 border-t border-slate-100">
-          <label htmlFor="city-hidden" className="flex items-start gap-3 cursor-pointer">
-            <input
-              id="city-hidden"
-              type="checkbox"
-              checked={hidden}
-              onChange={e => setHidden(e.target.checked)}
-              className="mt-1 h-4 w-4 accent-[#1B3A6B]"
-            />
-            <span>
-              <span className="block text-sm font-semibold text-slate-800">העיר מוסתרת מהאפליקציה</span>
-              <span className="block text-xs text-slate-500 mt-0.5">
-                תושבים לא יראו אותה ברשימת הערים עד שתבטל את הסימון. מנהלי העיר ומנהלי המערכת רואים אותה כדי לבדוק אותה לפני הפתיחה.
-              </span>
-            </span>
-          </label>
-        </div>}
-
-        <div className="flex items-center gap-3 pt-4 border-t border-slate-100 mt-4">
+        {tab !== 'neighborhoods' && <div className="flex items-center gap-3 pt-4 border-t border-slate-100 mt-5">
           <button
             onClick={handleSave}
             disabled={saving || !form.name.trim() || !form.latitude || !form.longitude || !!colorError}
@@ -281,12 +309,13 @@ export default function CitySettingsPage() {
           >
             {saving ? 'שומר...' : 'שמור שינויים'}
           </button>
+          {!saved && <span className="text-xs text-slate-400">שומר את השינויים בכל הלשוניות</span>}
           {saved && (
             <span className="flex items-center gap-1.5 text-green-600 text-sm font-medium">
               <Check size={15} /> נשמר בהצלחה
             </span>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   );
