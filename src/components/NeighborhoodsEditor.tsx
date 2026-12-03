@@ -48,6 +48,32 @@ function usageText(u: Record<string, number> | undefined) {
   return COLLECTIONS.filter(c => u[c.name]).map(c => `${u[c.name]} ${c.label}`).join(' · ');
 }
 
+/** Loose form for matching: punctuation and brackets as spaces, no doubled vav/yod. */
+function loose(s: string) {
+  return s.replace(/["'`׳״()[\]\-–.,/]/g, ' ').replace(/\s+/g, ' ').replace(/וו/g, 'ו').replace(/יי/g, 'י').trim();
+}
+
+/**
+ * Existing names to offer while renaming `from`: those sharing a word with
+ * what is typed (or, before anything is typed, with the old name) first, then
+ * the rest of the list — so "מגדים (03)" offers "פרי מגדים (03)" at once.
+ */
+function suggestions(from: string, typed: string, list: string[]): string[] {
+  const q = typed.trim() && typed.trim() !== from ? typed : from;
+  const words = loose(q).split(/\s+/).filter(w => w.length >= 2);
+  const score = (n: string) => {
+    const l = loose(n);
+    return words.filter(w => l.includes(w)).length + (l.includes(loose(q)) ? 1 : 0);
+  };
+  return list
+    .filter(n => n !== from)
+    .map(n => [n, score(n)] as const)
+    .sort((a, b) => b[1] - a[1] || collator.compare(a[0], b[0]))
+    .filter(([, sc], i) => sc > 0 || i < 8)
+    .slice(0, 8)
+    .map(([n]) => n);
+}
+
 /** The city's list, and how many objects of each collection use each name. */
 async function fetchNeighborhoods(cityId: string): Promise<{ list: string[]; usage: Usage }> {
   const [citySnap, ...snaps] = await Promise.all([
@@ -167,15 +193,46 @@ export default function NeighborhoodsEditor({ cityId }: { cityId: string }) {
     return (
       <li key={name} className="flex items-center gap-2 py-2 border-b border-slate-100 last:border-0">
         {isEditing ? (
-          <>
-            <input autoFocus value={editText} onChange={e => setEditText(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') rename(name, editText); if (e.key === 'Escape') setEditing(null); }}
-              className="flex-1 border border-slate-200 rounded-lg px-2 py-1 text-sm" />
-            <button type="button" onClick={() => rename(name, editText)} disabled={busy}
-              className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="שמור"><Check size={15} /></button>
-            <button type="button" onClick={() => setEditing(null)}
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-50" title="ביטול"><X size={15} /></button>
-          </>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <input autoFocus value={editText} onChange={e => setEditText(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') rename(name, editText); if (e.key === 'Escape') setEditing(null); }}
+                className="flex-1 border border-slate-200 rounded-lg px-2 py-1 text-sm" />
+              <button type="button" onClick={() => rename(name, editText)} disabled={busy}
+                className="p-1.5 rounded-lg text-green-600 hover:bg-green-50" title="שמור"><Check size={15} /></button>
+              <button type="button" onClick={() => setEditing(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-50" title="ביטול"><X size={15} /></button>
+            </div>
+            {(() => {
+              const target = editText.trim();
+              const existing = target !== name && (list.includes(target) || !!usage[target]);
+              const options = suggestions(name, editText, list);
+              return (
+                <>
+                  {existing && (
+                    <div className="text-[11px] text-blue-700 mt-1">
+                      יאוחד אל "{target}": {count} פריטים יעברו אליה.
+                    </div>
+                  )}
+                  {options.length > 0 && (
+                    <div className="mt-1.5">
+                      <div className="text-[11px] text-slate-400 mb-1">או בחרו שכונה קיימת:</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {options.map(o => (
+                          <button key={o} type="button" onClick={() => setEditText(o)}
+                            className={`text-xs px-2 py-1 rounded-full border ${o === target
+                              ? 'bg-[#1B3A6B] text-white border-[#1B3A6B]'
+                              : 'border-slate-200 text-slate-600 bg-white hover:bg-slate-50'}`}>
+                            {o}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
         ) : (
           <>
             <div className="flex-1 min-w-0">
