@@ -4,7 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { db } from '../firebase';
 import { useMapSync } from '../contexts/MapSyncContext';
 import { useAuth } from '../contexts/AuthContext';
-import type { Synagogue, NusachOption, Area } from '../types';
+import type { Synagogue, Area } from '../types';
+import { matchNusach, useNusachList } from '../utils/nusach';
 import DataTable, { type Column } from '../components/DataTable';
 import Modal from '../components/Modal';
 import ExcelImportModal from '../components/ExcelImportModal';
@@ -46,9 +47,7 @@ export default function SynagoguesPage() {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [nusachOptions, setNusachOptions] = useState<NusachOption[]>([]);
-  const [addingNusach, setAddingNusach] = useState(false);
-  const [newNusachLabel, setNewNusachLabel] = useState('');
+  const { list: nusachList, options: nusachOptions } = useNusachList();
   const [neighborhoods, setNeighborhoods] = useState<string[]>([]);
   const [addingNeighborhood, setAddingNeighborhood] = useState(false);
   const [newNeighborhoodText, setNewNeighborhoodText] = useState('');
@@ -60,8 +59,6 @@ export default function SynagoguesPage() {
   const loadNusach = async () => {
     if (!cityId) return;
     const snap = await getDoc(doc(db, 'cities', cityId));
-    const opts = snap.data()?.nusachOptions as NusachOption[] | undefined;
-    if (opts?.length) setNusachOptions(opts);
     const hoods = snap.data()?.neighborhoods as string[] | undefined;
     setNeighborhoods((hoods ?? []).sort((a, b) => a.localeCompare(b, 'he')));
   };
@@ -83,30 +80,29 @@ export default function SynagoguesPage() {
     setAddingNeighborhood(false);
   };
 
-  const handleAddNusach = async () => {
-    const trimmed = newNusachLabel.trim();
-    if (!trimmed || nusachOptions.some(o => o.label === trimmed)) return;
-    const newOpt: NusachOption = { key: trimmed, label: trimmed };
-    await updateDoc(doc(db, 'cities', cityId), { nusachOptions: arrayUnion(newOpt) });
-    const updated = [...nusachOptions, newOpt];
-    setNusachOptions(updated);
-    setForm(p => ({ ...p, nusach: [...(p.nusach ?? []), trimmed] }));
-    setNewNusachLabel('');
-    setAddingNusach(false);
-  };
-
   const toArr = (v: unknown): string[] =>
     Array.isArray(v) ? v : (typeof v === 'string' && v ? [v] : []);
 
   const nusachDisplay = (keys: unknown) =>
     toArr(keys).map(k => nusachOptions.find(o => o.key === k)?.label ?? k).join(' / ');
 
-  /** An Excel cell back to nusach keys — the reverse of nusachDisplay: "ספרדי / אשכנז"
-   *  (or a comma list, or the keys themselves) → ['sephardi', 'ashkenaz']. A name the
-   *  city has no option for is kept as written, as the form would show it. */
+  /** An Excel cell → nusach values on the shared list: "ספרדי / אשכנז" (or a comma
+   *  list, or an older spelling such as "מרוקו") → ['ספרדי – עדות המזרח', 'אשכנז'].
+   *  A name not on the list is dropped — nusachImportWarnings names it in the
+   *  preview — since only the קהילה team adds to the list. */
+  const splitNusach = (cell: string) => cell.split(/[/,]/).map(p => p.trim()).filter(Boolean);
   const nusachFromCell = (cell: string) =>
-    cell.split(/[/,]/).map(p => p.trim()).filter(Boolean)
-      .map(p => nusachOptions.find(o => o.label === p || o.key === p)?.key ?? p);
+    [...new Set(splitNusach(cell).map(p => matchNusach(p, nusachList)).filter((n): n is string => !!n))];
+  const nusachImportWarnings = (rows: Record<string, string>[]) => {
+    const unknown = new Map<string, number>();
+    rows.forEach(r => splitNusach(r['נוסח'] ?? '').forEach(p => {
+      if (!matchNusach(p, nusachList)) unknown.set(p, (unknown.get(p) ?? 0) + 1);
+    }));
+    return unknown.size === 0 ? [] : [
+      `נוסחים שאינם ברשימה ולא ייובאו: ${[...unknown].map(([n, c]) => `${n} (${c})`).join(' · ')}.`
+      + ' אפשר לבחור נוסח מהרשימה, או להציע נוסח חדש בעמוד בית הכנסת אחרי הייבוא.',
+    ];
+  };
 
   const toggleNusach = (key: string) =>
     setForm(p => ({
@@ -299,24 +295,8 @@ export default function SynagoguesPage() {
                   </button>
                 );
               })}
-              {isAdmin && !addingNusach && (
-                <button type="button" onClick={() => { setAddingNusach(true); setNewNusachLabel(''); }}
-                  className="px-3 py-1 text-xs rounded-full border border-dashed border-slate-300 text-slate-400 hover:bg-slate-50">
-                  + הוסף נוסח
-                </button>
-              )}
             </div>
-            {isAdmin && addingNusach && (
-              <div className="flex gap-1.5 items-center">
-                <input autoFocus value={newNusachLabel} onChange={e => setNewNusachLabel(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleAddNusach(); if (e.key === 'Escape') setAddingNusach(false); }}
-                  placeholder="שם הנוסח, למשל: תימני" className={`${inp} flex-1`} />
-                <button type="button" onClick={handleAddNusach}
-                  className="px-3 py-1.5 bg-[#1B3A6B] text-white rounded-lg text-xs font-semibold">שמור</button>
-                <button type="button" onClick={() => setAddingNusach(false)}
-                  className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-500">ביטול</button>
-              </div>
-            )}
+            <p className="text-[11px] text-slate-400">הנוסח לא ברשימה? אפשר להציע נוסח חדש בעמוד בית הכנסת אחרי השמירה.</p>
             {nusachOptions.length === 0 && <p className="text-xs text-slate-400">טוען נוסחים מהמסד...</p>}
           </Field>
           <Field label="שכונה">
@@ -388,6 +368,7 @@ export default function SynagoguesPage() {
       {/* Excel import */}
       <ExcelImportModal<Synagogue>
         neighborhoods={{ cityId, known: neighborhoods }}
+        warnings={nusachImportWarnings}
         open={importOpen}
         onClose={() => setImportOpen(false)}
         title="ייבוא בתי כנסת מ-Excel"

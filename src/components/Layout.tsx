@@ -3,8 +3,10 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import type { AppUser } from '../types';
-import { LogOut, MapPin, BarChart2, Activity, Bell, Smartphone } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { LogOut, MapPin, BarChart2, Activity, Bell, Smartphone, BookOpen } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { db } from '../firebase';
 
 // city_admin (and dev accounts scoped to a single city) never land here — they reach
 // stats/analytics/notifications through the persistent links inside their city dashboard,
@@ -15,7 +17,19 @@ const NAV_ALL = [
   { to: '/analytics',     icon: Activity,  label: 'אנליטיקס',   show: (u: AppUser | null) => u?.role === 'super_admin' || (u?.role === 'dev' && !u?.cityId) },
   { to: '/notifications', icon: Bell,      label: 'התראות',      show: (u: AppUser | null) => u?.role === 'super_admin' || (u?.role === 'dev' && !u?.cityId) },
   { to: '/versions',      icon: Smartphone, label: 'גרסאות',    show: (u: AppUser | null) => u?.role === 'super_admin' || (u?.role === 'dev' && !u?.cityId) },
+  { to: '/nusach',        icon: BookOpen,  label: 'נוסחים',      show: (u: AppUser | null) => u?.role === 'super_admin' || u?.role === 'dev' },
 ];
+
+/** Nusachim gabbaim proposed that the team has not ruled on — the badge on נוסחים. */
+function usePendingNusach(enabled: boolean) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    return onSnapshot(query(collection(db, 'nusachSuggestions'), where('status', '==', 'pending')),
+      snap => setCount(snap.size), () => setCount(0));
+  }, [enabled]);
+  return enabled ? count : 0;
+}
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { appUser } = useAuth();
@@ -27,6 +41,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   };
 
   const NAV = NAV_ALL.filter(n => n.show(appUser));
+  const pendingNusach = usePendingNusach(NAV.some(n => n.to === '/nusach'));
 
   return (
     <div className="flex h-screen bg-slate-50" dir="rtl">
@@ -59,6 +74,9 @@ export default function Layout({ children }: { children: ReactNode }) {
             >
               <Icon size={18} />
               {label}
+              {to === '/nusach' && pendingNusach > 0 && (
+                <span className="mr-auto min-w-5 h-5 px-1.5 rounded-full bg-amber-400 text-[#1B3A6B] text-[11px] font-bold flex items-center justify-center">{pendingNusach}</span>
+              )}
             </NavLink>
           ))}
         </nav>

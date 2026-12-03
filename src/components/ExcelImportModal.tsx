@@ -26,9 +26,11 @@ interface Props<T> {
    * show up in the city settings, where they can be renamed or merged.
    */
   neighborhoods?: { cityId: string; known: string[] };
+  /** Page-specific notes on the file, shown in the preview (e.g. values that will be dropped). */
+  warnings?: (rows: Record<string, string>[]) => string[];
 }
 
-export default function ExcelImportModal<T>({ open, onClose, title, fields, onImport, templateFilename, neighborhoods }: Props<T>) {
+export default function ExcelImportModal<T>({ open, onClose, title, fields, onImport, templateFilename, neighborhoods, warnings }: Props<T>) {
   const [rows, setRows] = useState<Record<string, string>[]>([]);
   const [mapped, setMapped] = useState<Partial<T>[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -145,6 +147,12 @@ export default function ExcelImportModal<T>({ open, onClose, title, fields, onIm
               {errors.length > 5 && <div className="text-xs text-red-400">...ועוד {errors.length - 5}</div>}
             </div>
           )}
+
+          {warnings?.(rows).map((w, i) => (
+            <div key={i} className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-2 text-xs text-amber-800">
+              <AlertTriangle size={15} className="shrink-0 mt-0.5" /> <span>{w}</span>
+            </div>
+          ))}
 
           {unknownHoods.length > 0 && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col gap-1">

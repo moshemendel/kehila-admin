@@ -6,10 +6,11 @@ import { db } from '../firebase';
 import type {
   Synagogue, PrayerTimeSlot, ZmanimAnchor,
   WeeklySchedule, ShabbatSchedule, Shiur, SynagogueAnnouncement, SynagogueEventCategory,
-  NusachOption, Area,
+  Area,
 } from '../types';
 import AddressGeocodeField from '../components/AddressGeocodeField';
 import Modal from '../components/Modal';
+import { matchNusach, suggestNusach, useNusachList } from '../utils/nusach';
 import { ArrowRight, Plus, Trash2, Save, Pencil, MapPin } from 'lucide-react';
 import { MapContainer, Marker, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
@@ -513,7 +514,9 @@ export default function SynagogueDetailPage() {
   const [tab, setTab] = useState<Tab>('info');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [nusachOptions, setNusachOptions] = useState<NusachOption[]>([]);
+  const { list: nusachList, options: nusachOptions } = useNusachList();
+  // Nusachim this user proposed for this shul that the team has not ruled on yet.
+  const [pendingNusach, setPendingNusach] = useState<string[]>([]);
   const [addingNusach, setAddingNusach] = useState(false);
   const [newNusachLabel, setNewNusachLabel] = useState('');
   const [neighborhoods, setNeighborhoods] = useState<string[]>([]);
@@ -569,8 +572,6 @@ export default function SynagogueDetailPage() {
     if (!cityId) return;
     getDoc(doc(db, 'cities', cityId)).then(snap => {
       const data = snap.data();
-      const opts = data?.nusachOptions as NusachOption[] | undefined;
-      if (opts?.length) setNusachOptions(opts);
       const hoods = data?.neighborhoods as string[] | undefined;
       if (hoods?.length) setNeighborhoods(hoods);
       setCityName((data?.name as string) ?? '');
@@ -583,19 +584,38 @@ export default function SynagogueDetailPage() {
     });
   }, [cityId]);
 
+  useEffect(() => {
+    if (!id || !appUser?.uid) return;
+    getDocs(query(collection(db, 'nusachSuggestions'),
+      where('synagogueId', '==', id), where('submittedBy', '==', appUser.uid), where('status', '==', 'pending')))
+      .then(snap => setPendingNusach(snap.docs.map(d => d.data().label as string)))
+      .catch(() => { /* not critical: only the "waiting" chips */ });
+  }, [id, appUser?.uid]);
+
+  /** The list is shared and kept by the קהילה team: a nusach already on it is
+   *  simply selected; anything else goes to the team as a suggestion. */
   const handleAddNusach = async () => {
-    const trimmed = newNusachLabel.trim();
-    if (!trimmed || !cityId || nusachOptions.some(o => o.label === trimmed)) return;
-    try {
-      const newOpt: NusachOption = { key: trimmed, label: trimmed };
-      await updateDoc(doc(db, 'cities', cityId), { nusachOptions: arrayUnion(newOpt) });
-      const updated = [...nusachOptions, newOpt];
-      setNusachOptions(updated);
-      setInfo(p => ({ ...p, nusach: [...(p.nusach ?? []), trimmed] }));
+    const typed = newNusachLabel.trim();
+    if (!typed || !id || !cityId || !appUser) return;
+    const existing = matchNusach(typed, nusachList);
+    if (existing) {
+      setInfo(p => ({ ...p, nusach: [...new Set([...(p.nusach ?? []), existing])] }));
       setNewNusachLabel('');
       setAddingNusach(false);
-    } catch (e: any) {
-      appError(e, 'שגיאה בהוספת נוסח');
+      appAlert(`"${existing}" כבר ברשימה, וסומן עבור בית הכנסת.`, { title: 'הנוסח קיים' });
+      return;
+    }
+    try {
+      await suggestNusach({
+        label: typed, synagogueId: id, synagogueName: info.name, cityId,
+        submittedBy: appUser.uid, submittedByName: appUser.displayName || appUser.email || '',
+      });
+      setPendingNusach(p => [...p, typed]);
+      setNewNusachLabel('');
+      setAddingNusach(false);
+      appAlert(`"${typed}" נשלח לצוות קהילה לאישור. אחרי האישור הוא יתווסף לרשימה ויסומן עבור בית הכנסת.`, { title: 'ההצעה נשלחה' });
+    } catch (e) {
+      appError(e, 'שגיאה בשליחת ההצעה');
     }
   };
 
@@ -847,23 +867,32 @@ export default function SynagogueDetailPage() {
                         </button>
                       );
                     })}
-                    {isAdmin && !addingNusach && (
+                    {pendingNusach.map(n => (
+                      <span key={n} title="נשלח לצוות קהילה, ממתין לאישור"
+                        className="px-3 py-1 text-xs rounded-full border border-dashed border-amber-300 bg-amber-50 text-amber-700">
+                        {n} · ממתין לאישור
+                      </span>
+                    ))}
+                    {!addingNusach && (
                       <button type="button" onClick={() => { setAddingNusach(true); setNewNusachLabel(''); }}
                         className="px-3 py-1 text-xs rounded-full border border-dashed border-slate-300 text-slate-400 hover:bg-slate-50">
-                        + הוסף נוסח
+                        + נוסח שלא ברשימה
                       </button>
                     )}
                   </div>
-                  {isAdmin && addingNusach && (
+                  {addingNusach && (
                     <div className="flex gap-1.5 items-center">
                       <input autoFocus value={newNusachLabel} onChange={e => setNewNusachLabel(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') handleAddNusach(); if (e.key === 'Escape') setAddingNusach(false); }}
-                        placeholder="שם הנוסח, למשל: תימני" className={`${inp} flex-1`} />
+                        placeholder="שם הנוסח" className={`${inp} flex-1`} />
                       <button type="button" onClick={handleAddNusach}
-                        className="px-3 py-1.5 bg-[#1B3A6B] text-white rounded-lg text-xs font-semibold">שמור</button>
+                        className="px-3 py-1.5 bg-[#1B3A6B] text-white rounded-lg text-xs font-semibold whitespace-nowrap">שליחה לאישור</button>
                       <button type="button" onClick={() => setAddingNusach(false)}
                         className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-500">ביטול</button>
                     </div>
+                  )}
+                  {addingNusach && (
+                    <p className="text-[11px] text-slate-400 mt-1">רשימת הנוסחים משותפת לכל הרשויות. נוסח חדש נבדק על ידי צוות קהילה לפני שהוא נכנס לרשימה ולסינון באפליקציה.</p>
                   )}
                   {nusachOptions.length === 0 && <p className="text-xs text-slate-400">טוען נוסחים מהמסד...</p>}
                 </InfoField>

@@ -12,6 +12,7 @@ import StatsPage from './pages/StatsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import NotificationsPage from './pages/NotificationsPage';
 import VersionsPage from './pages/VersionsPage';
+import NusachPage from './pages/NusachPage';
 import SynagoguesPage from './pages/SynagoguesPage';
 import SynagogueDetailPage from './pages/SynagogueDetailPage';
 import MikvehPage from './pages/MikvehPage';
@@ -52,6 +53,7 @@ function AppRoutes() {
       <Route path="/analytics"      element={<ProtectedLayout><AnalyticsPage /></ProtectedLayout>} />
       <Route path="/notifications"  element={<ProtectedLayout><NotificationsPage /></ProtectedLayout>} />
       <Route path="/versions"       element={<ProtectedLayout><VersionsPage /></ProtectedLayout>} />
+      <Route path="/nusach"         element={<ProtectedLayout><NusachPage /></ProtectedLayout>} />
 
       {/* City-scoped routes (split map+content layout) */}
       <Route path="/cities/:cityId" element={<ProtectedCityLayout />}>
