@@ -164,6 +164,10 @@ export interface ScheduleException {
   to?: string;           // inclusive; absent = just `from`
   prayer: PrayerKind;
   time?: string;         // legacy: cancel the minyan at this "HH:MM"
+  /** Stable identity so a shiur can say "after THIS minyan" — assigned by the app. Keep it when editing. */
+  id?: string;
+  /** How long the prayer runs (minutes), set by the gabbai. */
+  durationMin?: number;
   slotKey?: string;      // identity of one slot (see slotKeyOf); wins over `time`
   label?: string;        // the slot as the gabbai saw it
   reason?: string;
@@ -217,7 +221,7 @@ export interface SynagogueAnnouncement {
   endTime?: string;
   /** Start relative to one of the shul's own minyanim ("30 min after Maariv");
    *  negative offsetMin = before. `time` is '' then. Mirrors the app's Shiur. */
-  relativeTo?: { prayer: 'shacharit' | 'mincha' | 'maariv'; offsetMin: number };
+  relativeTo?: { prayer: 'shacharit' | 'mincha' | 'maariv'; slotId?: string; edge?: 'start' | 'end'; offsetMin: number };
   createdAt: string;
 }
 
