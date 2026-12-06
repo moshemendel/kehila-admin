@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { MapPin, Loader2, AlertTriangle } from 'lucide-react';
-import { geocodeAddress, type GeocodeResult } from '../utils/geocode';
+import { geocodeAddress, isHouseLevelHit as isHouseLevel, type GeocodeResult } from '../utils/geocode';
 import { fetchOfficialStreets } from '../utils/officialStreets';
 
 interface Props {
@@ -63,6 +63,9 @@ export default function AddressGeocodeField({
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<GeocodeResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A street-level hit for an address that has a house number: the pin is on
+  // the street, not at the number — say so rather than showing a plain "found".
+  const [approx, setApprox] = useState(false);
 
   // Street and number are kept apart while editing (so "האלמוג " with a
   // trailing space survives a keystroke) and re-split only when the value
@@ -81,6 +84,7 @@ export default function AddressGeocodeField({
     onChange(joined);
     setResults(null);
     setError(null);
+    setApprox(false);
   };
 
   const [officialStreets, setOfficialStreets] = useState<string[] | null>(null);
@@ -153,6 +157,7 @@ export default function AddressGeocodeField({
     setBusy(true);
     setError(null);
     setResults(null);
+    setApprox(false);
     try {
       const hits = await geocodeAddress(value, { cityName, latitude: cityLat, longitude: cityLon });
       if (hits.length === 0) {
@@ -163,6 +168,7 @@ export default function AddressGeocodeField({
       } else if (hits.length === 1) {
         onPick(hits[0]);
         setResults(hits); // keep it visible so the user can confirm the match
+        setApprox(!!num.trim() && !isHouseLevel(hits[0]));
       } else {
         setResults(hits);
       }
@@ -244,8 +250,9 @@ export default function AddressGeocodeField({
       {error && <p className="mt-1 text-xs text-amber-600">{error}</p>}
 
       {results && results.length === 1 && (
-        <p className="mt-1 text-xs text-emerald-600">
+        <p className={`mt-1 text-xs ${approx ? 'text-amber-600' : 'text-emerald-600'}`}>
           נמצא: {results[0].label}
+          {approx && ' — מיקום ברמת הרחוב בלבד, לא בית מספר ' + num.trim() + '. לדיוק לחצו "בחר במפה" וסמנו את הבניין.'}
         </p>
       )}
 
@@ -256,7 +263,7 @@ export default function AddressGeocodeField({
             <button
               key={i}
               type="button"
-              onClick={() => { onPick(r); setResults([r]); }}
+              onClick={() => { onPick(r); setResults([r]); setApprox(!!num.trim() && !isHouseLevel(r)); }}
               className="w-full text-right px-3 py-2 text-xs text-slate-700 hover:bg-blue-50 border-t border-slate-100"
             >
               {r.label}

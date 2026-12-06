@@ -94,16 +94,78 @@ export async function geocodeAddress(
   limit = 5,
   maxDistanceKm: number = MAX_DISTANCE_KM,
 ): Promise<GeocodeResult[]> {
-  const hits = await searchNominatim(address, bias, limit, maxDistanceKm);
-  if (hits.length > 0) return hits;
-  // The official registry says "בעלי מלאכה" where OSM has "בעלי המלאכה":
-  // retry with the definite article added to a later word of the street name.
-  for (const alt of articleVariants(address)) {
-    await new Promise((r) => setTimeout(r, 1100)); // Nominatim: ~1 request/second
-    const alt_hits = await searchNominatim(alt, bias, limit, maxDistanceKm);
-    if (alt_hits.length > 0) return alt_hits;
+  let hits = await searchNominatim(address, bias, limit, maxDistanceKm);
+  if (hits.length === 0) {
+    // The official registry says "בעלי מלאכה" where OSM has "בעלי המלאכה":
+    // retry with the definite article added to a later word of the street name.
+    for (const alt of articleVariants(address)) {
+      await new Promise((r) => setTimeout(r, 1100)); // Nominatim: ~1 request/second
+      hits = await searchNominatim(alt, bias, limit, maxDistanceKm);
+      if (hits.length > 0) break;
+    }
   }
-  return [];
+  // OSM has few Israeli house numbers: with a number typed, a street-level hit
+  // (or none) is retried on Google, which usually places the building itself.
+  // Paid per request, hence only here and only on a button press.
+  if (hasHouseNumber(address) && !hits.some(isHouseLevelHit)) {
+    const g = await searchGoogle(address, bias, limit, maxDistanceKm);
+    if (g.length > 0) return g;
+  }
+  return hits;
+}
+
+const hasHouseNumber = (address: string) => /\s\d+\s*[א-ת]?(\/\d+)?\s*$/.test(address.trim());
+
+/** A hit on the building itself, not just the street it is on. */
+export const isHouseLevelHit = (r: GeocodeResult) =>
+  r.class === 'building' || r.type === 'house' || r.type === 'apartments' || r.type === 'street_address'
+  || r.type === 'premise' || r.type === 'subpremise' || /^\s*\d/.test(r.label);
+
+const GOOGLE_KEY: string | undefined = import.meta.env.VITE_GOOGLE_MAPS_KEY;
+
+/**
+ * Google's Geocoding API, with the same key as the satellite tiles — that key
+ * must also allow the "Geocoding API" (Google Cloud → Credentials). Anything
+ * wrong (no key, API not enabled, quota, offline) yields [] so the caller keeps
+ * what OSM found, or its normal "pin it on the map" message.
+ */
+async function searchGoogle(
+  address: string,
+  bias: GeocodeBias,
+  limit: number,
+  maxDistanceKm: number,
+): Promise<GeocodeResult[]> {
+  if (!GOOGLE_KEY || !address.trim()) return [];
+  const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
+  url.searchParams.set('address', [address.trim(), bias.cityName].filter(Boolean).join(', '));
+  url.searchParams.set('language', 'he');
+  url.searchParams.set('region', 'il');
+  url.searchParams.set('key', GOOGLE_KEY);
+  if (Number.isFinite(bias.latitude) && Number.isFinite(bias.longitude)) {
+    const lat = bias.latitude as number;
+    const lon = bias.longitude as number;
+    const d = VIEWBOX_DEGREES;
+    url.searchParams.set('bounds', `${lat - d},${lon - d}|${lat + d},${lon + d}`);
+  }
+  try {
+    const json = await (await fetch(url.toString())).json() as {
+      status: string;
+      results?: Array<{ formatted_address: string; types?: string[]; geometry: { location: { lat: number; lng: number }; location_type?: string } }>;
+    };
+    if (debugOn()) console.log('[geocode] google', json.status, json.results?.length ?? 0);
+    const out: GeocodeResult[] = [];
+    for (const r of json.results ?? []) {
+      const { lat, lng } = r.geometry.location;
+      if (Number.isFinite(bias.latitude) && Number.isFinite(bias.longitude)
+          && haversineKm(bias.latitude as number, bias.longitude as number, lat, lng) > maxDistanceKm) continue;
+      // ROOFTOP / RANGE_INTERPOLATED = at the number; GEOMETRIC_CENTER = just the street.
+      const exact = r.geometry.location_type === 'ROOFTOP' || r.geometry.location_type === 'RANGE_INTERPOLATED';
+      out.push({ latitude: lat, longitude: lng, label: r.formatted_address, type: exact ? 'street_address' : r.types?.[0] });
+    }
+    return out.slice(0, limit);
+  } catch {
+    return [];
+  }
 }
 
 /** "בעלי מלאכה 3" → ["בעלי המלאכה 3"]: the street part only, house number untouched. */
