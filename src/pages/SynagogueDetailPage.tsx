@@ -84,6 +84,15 @@ function daysLabel(days: number[] | undefined, all: typeof ALL_DAYS) {
 }
 
 // ─── Slot edit modal ──────────────────────────────────────────────────────────
+/** One side of a slot's timing while it is being edited. */
+interface SlotTiming { mode: 'fixed' | 'anchor'; time: string; anchor: ZmanimAnchor; offset: number; proportional: boolean }
+const timingToDraft = (t: SeasonTiming): SlotTiming => ({
+  mode: t.anchor ? 'anchor' : 'fixed', time: t.time ?? '', anchor: t.anchor ?? 'shkia', offset: t.offsetMin ?? 0, proportional: t.proportional ?? false,
+});
+const timingToStored = (t: SlotTiming): SeasonTiming => t.mode === 'fixed'
+  ? { time: t.time }
+  : { time: '', anchor: t.anchor, offsetMin: t.offset, ...(t.proportional ? { proportional: true } : {}) };
+const timingOk = (t: SlotTiming) => t.mode === 'anchor' || /^\d{1,2}:\d{2}$/.test(t.time);
 function SlotModal({
   open, slot, onSave, onClose, hideWeekdays = false,
 }: {
@@ -102,10 +111,18 @@ function SlotModal({
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5, 6]);
   const [notes, setNotes] = useState('');
   const [season, setSeason] = useState<PrayerTimeSlot['season']>(undefined);
+  // One entry may hold a summer and a winter timing: the fields edit `side`,
+  // the other side waits in `other`.
+  const [split, setSplit] = useState(false);
+  const [side, setSide] = useState<'summer' | 'winter'>('summer');
+  const [other, setOther] = useState<SlotTiming | undefined>(undefined);
 
   useEffect(() => {
     if (!open) return;
     setSeason(slot?.season);
+    setSplit(!!slot?.winter);
+    setSide('summer');
+    setOther(slot?.winter ? timingToDraft(slot.winter) : undefined);
     if (slot) {
       setMode(slot.anchor ? 'anchor' : 'fixed');
       setTime(slot.time || '');
@@ -123,23 +140,72 @@ function SlotModal({
   const toggleDay = (d: number) =>
     setDays(p => p.includes(d) ? p.filter(x => x !== d) : [...p, d].sort((a, b) => a - b));
 
+  const cur = (): SlotTiming => ({ mode, time, anchor, offset, proportional });
+  const load = (t: SlotTiming) => { setMode(t.mode); setTime(t.time); setAnchor(t.anchor); setOffset(t.offset); setProportional(t.proportional); };
+  const summerSide = side === 'summer' ? cur() : (other ?? cur());
+  const winterSide = side === 'summer' ? (other ?? cur()) : cur();
+  const pickSeason = (key: 'all' | 'summer' | 'winter' | 'split') => {
+    if (key === 'split') {
+      if (split) return;
+      setSplit(true); setSide('summer'); setOther(cur()); setSeason(undefined);
+      return;
+    }
+    setSplit(false); setSide('summer'); setOther(undefined); setSeason(key === 'all' ? undefined : key);
+  };
+  const switchSide = (next: 'summer' | 'winter') => {
+    if (next === side) return;
+    const now = cur();
+    load(other ?? now);
+    setOther(now);
+    setSide(next);
+  };
+
   const handleSave = () => {
     const s: PrayerTimeSlot = {
-      time: mode === 'fixed' ? time : '',
-      ...(mode === 'anchor' ? { anchor, offsetMin: offset, proportional: proportional || undefined } : {}),
+      ...timingToStored(summerSide),
+      ...(split ? { winter: timingToStored(winterSide) } : {}),
       ...(!hideWeekdays ? { days } : {}),
-      ...(season ? { season } : {}),
+      ...(!split && season ? { season } : {}),
       ...(notes ? { notes } : {}),
     };
     onSave(s);
     onClose();
   };
 
-  const valid = mode === 'fixed' ? /^\d{1,2}:\d{2}$/.test(time) : true;
+  const valid = split ? timingOk(summerSide) && timingOk(winterSide) : timingOk(cur());
 
   return (
     <Modal open={open} title={slot ? 'עריכת זמן' : 'הוספת זמן'} onClose={onClose} size="md">
       <div className="flex flex-col gap-4">
+        {/* Season — one entry holds a summer and a winter time, so a minyan that
+            moves with the clock change is entered once. */}
+        <div>
+          <label className={lbl}>באיזו עונה</label>
+          <div className="flex rounded-lg border border-slate-200 overflow-hidden">
+            {([
+              { key: 'all', label: 'כל השנה', active: !split && !season },
+              { key: 'summer', label: 'קיץ בלבד', active: !split && season === 'summer' },
+              { key: 'winter', label: 'חורף בלבד', active: !split && season === 'winter' },
+              { key: 'split', label: 'שונה בקיץ ובחורף', active: split },
+            ] as const).map(({ key, label, active }) => (
+              <button key={key} type="button" onClick={() => pickSeason(key)}
+                className={`flex-1 py-2 text-sm font-medium transition-colors ${active ? 'bg-[#1B3A6B] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {split && (
+            <div className="flex rounded-lg border border-slate-200 overflow-hidden mt-2">
+              {(['summer', 'winter'] as const).map(k => (
+                <button key={k} type="button" onClick={() => switchSide(k)}
+                  className={`flex-1 py-2 text-sm font-medium transition-colors ${side === k ? 'bg-amber-500 text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+                  {SEASON_LABEL[k]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Mode toggle */}
         <div className="flex rounded-lg border border-slate-200 overflow-hidden">
           {(['fixed', 'anchor'] as const).map(m => (
@@ -209,20 +275,6 @@ function SlotModal({
           </div>
         )}
 
-        {/* Clock season — set once instead of editing at every clock change.
-            Fixed and anchored slots alike. */}
-        <div>
-          <label className={lbl}>באיזו עונה</label>
-          <div className="flex rounded-lg border border-slate-200 overflow-hidden">
-            {([undefined, 'summer', 'winter'] as const).map(s => (
-              <button key={s ?? 'all'} type="button" onClick={() => setSeason(s)}
-                className={`flex-1 py-2 text-sm font-medium transition-colors ${season === s ? 'bg-[#1B3A6B] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
-                {s ? SEASON_LABEL[s] : 'כל השנה'}
-              </button>
-            ))}
-          </div>
-        </div>
-
         <div>
           <label className={lbl}>הערה (אופציונלי)</label>
           <input value={notes} onChange={e => setNotes(e.target.value)} placeholder="למשל: קבלת שבת בקיץ" className={inp} />
@@ -272,12 +324,12 @@ function PrayerSection({
         {slots.map((s, i) => (
           <div key={i} className="flex items-center justify-between bg-white/70 rounded-lg px-3 py-2">
             <div>
-              <span className="text-sm font-semibold">{slotLabel(s)}</span>
+              <span className="text-sm font-semibold">{s.winter ? `${slotLabel(s)} · ${slotLabel(s.winter)}` : slotLabel(s)}</span>
               {!hideWeekdays && s.days && s.days.length < 6 && (
                 <span className="text-xs opacity-60 mr-2">{daysLabel(s.days, WEEKDAYS)}</span>
               )}
-              {s.season && (
-                <span className="text-xs mr-2 px-1.5 py-0.5 rounded-full border border-current opacity-70">{SEASON_LABEL[s.season]}</span>
+              {(s.winter || s.season) && (
+                <span className="text-xs mr-2 px-1.5 py-0.5 rounded-full border border-current opacity-70">{s.winter ? 'קיץ / חורף' : SEASON_LABEL[s.season!]}</span>
               )}
               {s.notes && <span className="text-xs opacity-60 mr-2">· {s.notes}</span>}
             </div>
@@ -408,10 +460,17 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
   const [topic, setTopic] = useState('');
   const [audience, setAudience] = useState<'men' | 'women' | 'all'>('all');
   const [season, setSeason] = useState<Shiur['season']>(undefined);
+  // One entry may hold a summer and a winter time: time/endTime edit `side`, the other waits in `other`.
+  const [split, setSplit] = useState(false);
+  const [side, setSide] = useState<'summer' | 'winter'>('summer');
+  const [other, setOther] = useState<{ time: string; endTime: string } | undefined>(undefined);
 
   useEffect(() => {
     if (!open) return;
     setSeason(shiur?.season);
+    setSplit(!!shiur?.winter);
+    setSide('summer');
+    setOther(shiur?.winter ? { time: shiur.winter.time ?? '', endTime: shiur.winter.endTime ?? '' } : undefined);
     setTopic(shiur?.topic ?? '');
     setAudience(shiur?.audience ?? 'all');
     if (shiur) {
@@ -427,13 +486,37 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
   const toggleDay = (d: number) =>
     setDays(p => p.includes(d) ? p.filter(x => x !== d) : [...p, d].sort((a, b) => a - b));
 
+  const cur = { time, endTime };
+  const summerSide = side === 'summer' ? cur : (other ?? cur);
+  const winterSide = side === 'summer' ? (other ?? cur) : cur;
+  const pickSeason = (key: 'all' | 'summer' | 'winter' | 'split') => {
+    if (key === 'split') {
+      if (split) return;
+      setSplit(true); setSide('summer'); setOther(cur); setSeason(undefined);
+      return;
+    }
+    setSplit(false); setSide('summer'); setOther(undefined); setSeason(key === 'all' ? undefined : key);
+  };
+  const switchSide = (next: 'summer' | 'winter') => {
+    if (next === side) return;
+    const now = cur;
+    const o = other ?? now;
+    setTime(o.time); setEndTime(o.endTime);
+    setOther(now);
+    setSide(next);
+  };
+  const timeOk = (t: string) => /^\d{1,2}:\d{2}$/.test(t.trim());
+
   const handleSave = () => {
-    if (!time.trim() && !shiur?.anchor &&
+    if (split) {
+      if (!timeOk(summerSide.time) || !timeOk(winterSide.time)) { window.alert('יש להזין שעה (למשל 20:00) גם לקיץ וגם לחורף.'); return; }
+    } else if (!time.trim() && !shiur?.anchor &&
         !window.confirm('בלי זמן, השיעור לא יוצג ברשימת השיעורים היומית שמוצגת לציבור, כי היא תלויה בזמן. הוא יוצג רק בדף בית הכנסת.\n\nלשמור בלי זמן?')) return;
     // Spread first: a shiur may carry fields this form has no input for (anchor,
     // offsetMin, lastPushAt) and rebuilding it from scratch would drop them.
-    onSave({ ...shiur, id: shiur?.id ?? nanoid(), title, rabbi, time, endTime: endTime || undefined,
-      season, days: daily ? 'daily' : days, description: desc || undefined, topic: topic || undefined, audience });
+    onSave({ ...shiur, id: shiur?.id ?? nanoid(), title, rabbi, time: summerSide.time, endTime: summerSide.endTime || undefined,
+      winter: split ? { time: winterSide.time, endTime: winterSide.endTime || undefined } : undefined,
+      season: split ? undefined : season, days: daily ? 'daily' : days, description: desc || undefined, topic: topic || undefined, audience });
     onClose();
   };
 
@@ -444,28 +527,47 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
           <label className={lbl}>כותרת *</label>
           <input value={title} onChange={e => setTitle(e.target.value)} className={inp} />
         </div>
+        {/* Season — one entry holds a summer and a winter time, so a minyan that
+            moves with the clock change is entered once. */}
+        <div>
+          <label className={lbl}>באיזו עונה</label>
+          <div className="flex rounded-lg border border-slate-200 overflow-hidden">
+            {([
+              { key: 'all', label: 'כל השנה', active: !split && !season },
+              { key: 'summer', label: 'קיץ בלבד', active: !split && season === 'summer' },
+              { key: 'winter', label: 'חורף בלבד', active: !split && season === 'winter' },
+              ...(shiur?.anchor ? [] : [{ key: 'split', label: 'שונה בקיץ ובחורף', active: split }]),
+            ] as { key: 'all' | 'summer' | 'winter' | 'split'; label: string; active: boolean }[]).map(({ key, label, active }) => (
+              <button key={key} type="button" onClick={() => pickSeason(key)}
+                className={`flex-1 py-2 text-sm font-medium transition-colors ${active ? 'bg-[#1B3A6B] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {split && (
+            <div className="flex rounded-lg border border-slate-200 overflow-hidden mt-2">
+              {(['summer', 'winter'] as const).map(k => (
+                <button key={k} type="button" onClick={() => switchSide(k)}
+                  className={`flex-1 py-2 text-sm font-medium transition-colors ${side === k ? 'bg-amber-500 text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+                  {SEASON_LABEL[k]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={lbl}>שם הרב</label>
             <input value={rabbi} onChange={e => setRabbi(e.target.value)} className={inp} />
           </div>
           <div>
-            <label className={lbl}>שעה</label>
+            <label className={lbl}>שעה{split ? ` — ${SEASON_LABEL[side]}` : ''}</label>
             <div className="flex items-center gap-2">
               <input value={time} onChange={e => setTime(e.target.value)} placeholder="20:00" className={inp} />
               <span className="text-slate-400">–</span>
               <input value={endTime} onChange={e => setEndTime(e.target.value)} placeholder="סיום" className={inp} />
             </div>
           </div>
-        </div>
-        <div>
-          <label className={lbl}>עונה</label>
-          <select value={season ?? ''} onChange={e => setSeason((e.target.value || undefined) as Shiur['season'])} className={inp}>
-            <option value="">כל השנה</option>
-            <option value="summer">שעון קיץ</option>
-            <option value="winter">שעון חורף</option>
-          </select>
-          <p className="text-xs text-slate-400 mt-1">אם השעה משתנה בין קיץ לחורף, הוסיפו את השיעור פעמיים — אחד לכל עונה.</p>
         </div>
         <div>
           <div className="flex items-center gap-3 mb-2">

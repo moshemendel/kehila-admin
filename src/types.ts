@@ -159,6 +159,15 @@ export type NusachType = string[];
 
 export type ZmanimAnchor = 'netz' | 'shkia' | 'tzeit' | 'chatzot' | 'plagHamincha' | 'plagHaminchaMga' | 'plagHaminchaBeforeTzet' | 'minchaGedola' | 'minchaKetana';
 
+/** One timing of a slot or shiur: a clock time, or a zman anchor. */
+export interface SeasonTiming {
+  time: string;
+  endTime?: string;
+  anchor?: ZmanimAnchor;
+  offsetMin?: number;
+  proportional?: boolean;
+}
+
 export interface PrayerTimeSlot {
   time: string;           // "HH:MM" for fixed; empty string for anchor-relative
   anchor?: ZmanimAnchor;
@@ -171,6 +180,9 @@ export interface PrayerTimeSlot {
   /** Which half of the year the slot runs in (Israel's clock change); absent =
    *  all year. Fixed and anchored slots alike. See kehila-app/src/types/index.ts. */
   season?: 'summer' | 'winter';
+  /** A different timing for the winter clock; time/anchor above are then the summer
+   *  timing and `season` is ignored. Mirrors the app's PrayerTimeSlot. */
+  winter?: SeasonTiming;
   notes?: string | null;
 }
 
@@ -217,6 +229,8 @@ export interface Shiur {
   endTime?: string;
   /** Runs only on this side of Israel's clock change; absent = all year. Mirrors the app's Shiur. */
   season?: 'summer' | 'winter';
+  /** Winter timing of the same shiur; time/anchor/endTime above are then the summer one. */
+  winter?: SeasonTiming;
   description?: string;
   /** One of the app's SHIUR_TOPICS; absent = the app infers it from the title. */
   topic?: string;
