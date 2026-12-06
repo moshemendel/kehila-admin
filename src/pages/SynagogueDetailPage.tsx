@@ -23,6 +23,7 @@ import { useImageTracker } from '../utils/useImageTracker';
 import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import MapTiles from '../components/MapTiles';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
+import TranslationsEditor from '../components/TranslationsEditor';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
 import ScheduleExceptionsEditor from '../components/ScheduleExceptionsEditor';
 import { PRESET_RAV_OVADIA, ZMANIM_PRESETS } from '../utils/zmanim';
@@ -425,6 +426,8 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
     setDays(p => p.includes(d) ? p.filter(x => x !== d) : [...p, d].sort((a, b) => a - b));
 
   const handleSave = () => {
+    if (!time.trim() && !shiur?.anchor &&
+        !window.confirm('בלי זמן השיעור לא יופיע ברשימת השיעורים של העיר, אלא רק בדף בית הכנסת.\nלשמור בלי זמן?')) return;
     // Spread first: a shiur may carry fields this form has no input for (anchor,
     // offsetMin, lastPushAt) and rebuilding it from scratch would drop them.
     onSave({ ...shiur, id: shiur?.id ?? nanoid(), title, rabbi, time, endTime: endTime || undefined, days: daily ? 'daily' : days, description: desc || undefined, topic: topic || undefined, audience });
@@ -608,7 +611,7 @@ export function MapPicker({ lat, lng, onPick }: { lat: number | null; lng: numbe
 }
 
 // ─── Main page ────────────────────────────────────────────────────────────────
-type Tab = 'info' | 'weekday' | 'shabbat' | 'zmanim' | 'shiurim' | 'announcements';
+type Tab = 'info' | 'weekday' | 'shabbat' | 'zmanim' | 'shiurim' | 'announcements' | 'translations';
 
 export default function SynagogueDetailPage() {
   const { id, cityId } = useParams<{ id: string; cityId: string }>();
@@ -959,6 +962,7 @@ export default function SynagogueDetailPage() {
     { key: 'zmanim',        label: 'שיטת זמנים' },
     { key: 'shiurim',       label: `שיעורים (${shiurim.length})` },
     { key: 'announcements', label: `אירועים (${announcements.length})` },
+    { key: 'translations',  label: 'תרגומים' },
   ];
 
   // The locality whose official street list applies to whatever's in the
@@ -1355,6 +1359,10 @@ export default function SynagogueDetailPage() {
                     <span>{s.days === 'daily' ? 'יומי' : daysLabel(s.days, ALL_DAYS)}</span>
                   </div>
                   {s.description && <p className="text-xs text-slate-400 mt-1">הערות: {s.description}</p>}
+                  {!s.anchor && !/^\d{1,2}:\d{2}$/.test(s.time ?? '') && (
+                    <p className="text-xs text-amber-600 font-medium mt-1">⚠ חסר זמן — בלי זמן השיעור לא יופיע ברשימת השיעורים של העיר</p>
+                  )}
+                  {!s.rabbi?.trim() && <p className="text-xs text-amber-600 font-medium mt-1">⚠ חסר שם מוסר השיעור</p>}
                 </div>
                 <div className="flex gap-1 flex-shrink-0">
                   <button onClick={() => { setEditShiur(s); setShiurModal(true); }} className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-600"><Pencil size={14} /></button>
@@ -1400,6 +1408,8 @@ export default function SynagogueDetailPage() {
       )}
 
       {/* ── Announcements ──────────────────────────────────────────────────────── */}
+      {tab === 'translations' && id && <TranslationsEditor synagogueId={id} />}
+
       {tab === 'announcements' && (() => {
         // Announcements without a startDate can't be judged past, so they stay "upcoming".
         const now = new Date();
