@@ -210,6 +210,8 @@ export interface SynagogueAnnouncement {
   category: SynagogueEventCategory;
   startDate: string;
   location?: string;
+  /** "HH:MM" end of a fixed-time shiur; absent = not stated. */
+  endTime?: string;
   isAlert: boolean;
   createdAt: string;
 }
@@ -218,6 +220,19 @@ export interface Synagogue {
   imageUrl?: string;              // primary / mood image
   images?: string[];              // additional gallery images
   /** Pan/zoom of the primary image; applies only while url === imageUrl. See utils/moodCrop. */
+/** A kollel or midrashia — a standing study framework that is not a shiur (see the app's types). */
+export interface StudyFramework {
+  id: string;
+  kind: 'kollel' | 'midrashia';
+  title: string;
+  rabbi?: string;
+  days: number[] | 'daily';
+  time: string;
+  endTime?: string;
+  audience?: 'baalei-batim' | 'avrechim' | 'all';
+  notes?: string;
+}
+
   imageCrop?: { url: string; zoom: number; fx: number; fy: number };
   /** Which custom decides when this shul's selichot begin — re-derived yearly.
    *  See kehila-app/src/types/index.ts. */
@@ -265,6 +280,7 @@ export type DayKey = 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' 
 // A day can appear in more than one block (e.g. split morning/evening hours).
 // Each boundary can independently be a fixed clock time or anchor-relative
 // (e.g. "shkia -30"), mirroring PrayerTimeSlot's anchor/offsetMin/proportional
+  studyFrameworks?: StudyFramework[];
 // convention: the string field ('start'/'end') is '' when the corresponding
 // anchor field is set.
 export interface HoursBlock {

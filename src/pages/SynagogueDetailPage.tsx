@@ -1,11 +1,11 @@
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doc, getDoc, getDocs, collection, query, where, updateDoc, serverTimestamp, arrayUnion, deleteField } from 'firebase/firestore';
+import { doc, getDoc, getDocs, addDoc, collection, query, where, updateDoc, serverTimestamp, arrayUnion, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
 import type {
   Synagogue, PrayerTimeSlot, ZmanimAnchor,
-  WeeklySchedule, ShabbatSchedule, ScheduleException, Shiur, SynagogueAnnouncement, SynagogueEventCategory,
+  WeeklySchedule, ShabbatSchedule, ScheduleException, Shiur, StudyFramework, SynagogueAnnouncement, SynagogueEventCategory,
   Area,
 } from '../types';
 import AddressGeocodeField from '../components/AddressGeocodeField';
@@ -296,6 +296,100 @@ function PrayerSection({
   );
 }
 
+// ─── Kollel / midrashia modal ─────────────────────────────────────────────────
+const FW_KIND = { kollel: 'כולל', midrashia: 'מדרשיה' } as const;
+const FW_AUD = { 'baalei-batim': 'בעלי בתים', avrechim: 'אברכים', all: 'כולם' } as const;
+function FrameworkModal({ open, fw, onSave, onClose }: {
+  open: boolean; fw: StudyFramework | null;
+  onSave: (f: StudyFramework) => void; onClose: () => void;
+}) {
+  const [kind, setKind] = useState<StudyFramework['kind']>('kollel');
+  const [audience, setAudience] = useState<NonNullable<StudyFramework['audience']>>('baalei-batim');
+  const [title, setTitle] = useState('');
+  const [rabbi, setRabbi] = useState('');
+  const [time, setTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [daily, setDaily] = useState(false);
+  const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setKind(fw?.kind ?? 'kollel'); setAudience(fw?.audience ?? 'baalei-batim');
+    setTitle(fw?.title ?? ''); setRabbi(fw?.rabbi ?? '');
+    setTime(fw?.time ?? ''); setEndTime(fw?.endTime ?? '');
+    setDaily(fw?.days === 'daily'); setDays(Array.isArray(fw?.days) ? fw!.days as number[] : [1, 2, 3, 4, 5]);
+    setNotes(fw?.notes ?? '');
+  }, [open, fw]);
+
+  const toggleDay = (d: number) =>
+    setDays(p => p.includes(d) ? p.filter(x => x !== d) : [...p, d].sort((a, b) => a - b));
+  const valid = /^\d{1,2}:\d{2}$/.test(time) && (!endTime || /^\d{1,2}:\d{2}$/.test(endTime));
+  const pad = (v: string) => v.split(':').map(x => x.padStart(2, '0')).join(':');
+
+  const handleSave = () => {
+    if (!valid) return;
+    onSave({
+      ...fw, id: fw?.id ?? nanoid(), kind, audience,
+      title: title.trim() || FW_KIND[kind], rabbi: rabbi.trim() || undefined,
+      time: pad(time), endTime: endTime ? pad(endTime) : undefined,
+      days: daily ? 'daily' : days, notes: notes.trim() || undefined,
+    });
+    onClose();
+  };
+
+  const pill = (on: boolean) => `px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors ${on ? 'bg-[#1B3A6B] text-white border-[#1B3A6B]' : 'border-slate-200 text-slate-500 hover:border-slate-400'}`;
+  return (
+    <Modal open={open} title={fw ? 'עריכה' : 'הוספת כולל / מדרשיה'} onClose={onClose} size="md">
+      <div className="flex flex-col gap-4">
+        <div>
+          <label className={lbl}>סוג</label>
+          <div className="flex gap-2">
+            {(Object.keys(FW_KIND) as (keyof typeof FW_KIND)[]).map(k =>
+              <button key={k} onClick={() => setKind(k)} className={pill(kind === k)}>{FW_KIND[k]}</button>)}
+          </div>
+        </div>
+        <div>
+          <label className={lbl}>מיועד ל</label>
+          <div className="flex gap-2">
+            {(Object.keys(FW_AUD) as (keyof typeof FW_AUD)[]).map(a =>
+              <button key={a} onClick={() => setAudience(a)} className={pill(audience === a)}>{FW_AUD[a]}</button>)}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className={lbl}>שם (לא חובה)</label><input value={title} onChange={e => setTitle(e.target.value)} className={inp} /></div>
+          <div><label className={lbl}>רב</label><input value={rabbi} onChange={e => setRabbi(e.target.value)} className={inp} /></div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label className={lbl}>שעת התחלה *</label><input value={time} onChange={e => setTime(e.target.value)} placeholder="09:00" className={inp} /></div>
+          <div><label className={lbl}>שעת סיום</label><input value={endTime} onChange={e => setEndTime(e.target.value)} placeholder="13:00" className={inp} /></div>
+        </div>
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <input type="checkbox" id="fwdaily" checked={daily} onChange={e => setDaily(e.target.checked)} className="w-4 h-4 accent-blue-600" />
+            <label htmlFor="fwdaily" className={lbl + ' mb-0 cursor-pointer'}>יומי</label>
+          </div>
+          {!daily && (
+            <div className="flex gap-2 flex-wrap">
+              {ALL_DAYS.map(d => (
+                <button key={d.num} onClick={() => toggleDay(d.num)}
+                  className={`w-9 h-9 rounded-full text-sm font-bold border transition-colors ${days.includes(d.num) ? 'bg-[#1B3A6B] text-white border-[#1B3A6B]' : 'border-slate-200 text-slate-500 hover:border-slate-400'}`}>
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div><label className={lbl}>הערות</label><input value={notes} onChange={e => setNotes(e.target.value)} className={inp} /></div>
+        <div className="flex justify-end gap-2">
+          <button onClick={onClose} className="px-4 py-2 rounded-xl text-sm text-slate-500 hover:bg-slate-100">ביטול</button>
+          <button onClick={handleSave} disabled={!valid} className="px-4 py-2 rounded-xl text-sm font-semibold bg-[#1B3A6B] text-white disabled:opacity-40">שמור</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 // ─── Shiur modal ──────────────────────────────────────────────────────────────
 // Mirrors SHIUR_TOPICS in the app (src/utils/shiurim.ts) — keep the two lists equal.
 const SHIUR_TOPICS = ['גמרא', 'הלכה', 'פרשת שבוע', 'מוסר ומחשבה', 'תנ"ך', 'חסידות', 'אמונה', 'אחר'];
@@ -306,6 +400,7 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
   const [title, setTitle] = useState('');
   const [rabbi, setRabbi] = useState('');
   const [time, setTime] = useState('');
+  const [endTime, setEndTime] = useState('');
   const [daily, setDaily] = useState(false);
   const [days, setDays] = useState<number[]>([]);
   const [desc, setDesc] = useState('');
@@ -317,12 +412,12 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
     setTopic(shiur?.topic ?? '');
     setAudience(shiur?.audience ?? 'all');
     if (shiur) {
-      setTitle(shiur.title); setRabbi(shiur.rabbi); setTime(shiur.time);
+      setTitle(shiur.title); setRabbi(shiur.rabbi); setTime(shiur.time); setEndTime(shiur.endTime ?? '');
       setDaily(shiur.days === 'daily');
       setDays(Array.isArray(shiur.days) ? shiur.days : []);
       setDesc(shiur.description ?? '');
     } else {
-      setTitle(''); setRabbi(''); setTime(''); setDaily(false); setDays([]); setDesc('');
+      setTitle(''); setRabbi(''); setTime(''); setEndTime(''); setDaily(false); setDays([]); setDesc('');
     }
   }, [open, shiur]);
 
@@ -330,7 +425,9 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
     setDays(p => p.includes(d) ? p.filter(x => x !== d) : [...p, d].sort((a, b) => a - b));
 
   const handleSave = () => {
-    onSave({ id: shiur?.id ?? nanoid(), title, rabbi, time, days: daily ? 'daily' : days, description: desc || undefined, topic: topic || undefined, audience });
+    // Spread first: a shiur may carry fields this form has no input for (anchor,
+    // offsetMin, lastPushAt) and rebuilding it from scratch would drop them.
+    onSave({ ...shiur, id: shiur?.id ?? nanoid(), title, rabbi, time, endTime: endTime || undefined, days: daily ? 'daily' : days, description: desc || undefined, topic: topic || undefined, audience });
     onClose();
   };
 
@@ -348,7 +445,11 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
           </div>
           <div>
             <label className={lbl}>שעה</label>
-            <input value={time} onChange={e => setTime(e.target.value)} placeholder="20:00" className={inp} />
+            <div className="flex items-center gap-2">
+              <input value={time} onChange={e => setTime(e.target.value)} placeholder="20:00" className={inp} />
+              <span className="text-slate-400">–</span>
+              <input value={endTime} onChange={e => setEndTime(e.target.value)} placeholder="סיום" className={inp} />
+            </div>
           </div>
         </div>
         <div>
@@ -403,8 +504,9 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
 // ─── Announcement modal ───────────────────────────────────────────────────────
 function AnnouncementModal({ open, item, onSave, onClose }: {
   open: boolean; item: SynagogueAnnouncement | null;
-  onSave: (a: SynagogueAnnouncement) => void; onClose: () => void;
+  onSave: (a: SynagogueAnnouncement, submitForApproval: boolean) => void; onClose: () => void;
 }) {
+  const [submitForApproval, setSubmitForApproval] = useState(false);
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
   const [category, setCategory] = useState<SynagogueEventCategory>('announcement');
@@ -414,6 +516,7 @@ function AnnouncementModal({ open, item, onSave, onClose }: {
 
   useEffect(() => {
     if (!open) return;
+    setSubmitForApproval(false);
     if (item) {
       setTitle(item.title); setDesc(item.description); setCategory(item.category);
       setStartDate(item.startDate ? item.startDate.slice(0, 16) : '');
@@ -424,7 +527,7 @@ function AnnouncementModal({ open, item, onSave, onClose }: {
   }, [open, item]);
 
   const handleSave = () => {
-    onSave({ id: item?.id ?? nanoid(), title, description: desc, category, startDate, location: location || undefined, isAlert, createdAt: item?.createdAt ?? new Date().toISOString() });
+    onSave({ id: item?.id ?? nanoid(), title, description: desc, category, startDate, location: location || undefined, isAlert, createdAt: item?.createdAt ?? new Date().toISOString() }, submitForApproval);
     onClose();
   };
 
@@ -458,6 +561,15 @@ function AnnouncementModal({ open, item, onSave, onClose }: {
         <div className="flex items-center gap-3">
           <input type="checkbox" id="isAlert" checked={isAlert} onChange={e => setIsAlert(e.target.checked)} className="w-4 h-4 accent-red-600" />
           <label htmlFor="isAlert" className="text-sm text-slate-600 cursor-pointer">סמן כהודעה דחופה</label>
+        </div>
+        <div className="flex items-start gap-3 border-t border-slate-100 pt-3">
+          <input type="checkbox" id="submitForApproval" checked={submitForApproval} onChange={e => setSubmitForApproval(e.target.checked)} className="w-4 h-4 mt-0.5 accent-blue-600" />
+          <label htmlFor="submitForApproval" className="text-sm text-slate-600 cursor-pointer">
+            הגש לפרסום קהילתי
+            <span className="block text-xs text-slate-400">
+              {submitForApproval ? 'האירוע יופיע בדף בית הכנסת וישלח לאישור מנהל האירועים או מנהל העיר לפרסום בפיד הקהילתי' : 'האירוע יופיע רק בדף בית הכנסת'}
+            </span>
+          </label>
         </div>
         <div className="flex gap-3 pt-2">
           <button onClick={handleSave} disabled={!title.trim()}
@@ -562,6 +674,9 @@ export default function SynagogueDetailPage() {
 
   // Shiurim
   const [shiurim, setShiurim] = useState<Shiur[]>([]);
+  const [frameworks, setFrameworks] = useState<StudyFramework[]>([]);
+  const [fwModal, setFwModal] = useState(false);
+  const [editFw, setEditFw] = useState<StudyFramework | null>(null);
   const [shiurModal, setShiurModal] = useState(false);
   const [editShiur, setEditShiur] = useState<Shiur | null>(null);
 
@@ -569,6 +684,8 @@ export default function SynagogueDetailPage() {
   const [announcements, setAnnouncements] = useState<SynagogueAnnouncement[]>([]);
   const [annModal, setAnnModal] = useState(false);
   const [editAnn, setEditAnn] = useState<SynagogueAnnouncement | null>(null);
+  // Announcement ids the gabbai flagged for city-wide approval; submitted on save.
+  const [approvalQueue, setApprovalQueue] = useState<string[]>([]);
   const [annView, setAnnView] = useState<'upcoming' | 'archive'>('upcoming');
 
   useEffect(() => {
@@ -684,6 +801,7 @@ export default function SynagogueDetailPage() {
       setShabbatSchedule({ minchaFriday: ss.minchaFriday ?? [], shacharit: ss.shacharit ?? [], mincha: ss.mincha ?? [], maariv: ss.maariv ?? [] });
       setShabbatNotes(ss.notes ?? '');
       setShiurim(data.shiurim ?? []);
+      setFrameworks(data.studyFrameworks ?? []);
       setAnnouncements(data.synagogueEvents ?? []);
       setSynZmanim(data.zmanimSettings ?? null);
       setLoading(false);
@@ -773,39 +891,64 @@ export default function SynagogueDetailPage() {
     }
   };
 
-  const saveShiurim = async (list: Shiur[]) => {
+  // Shiurim and events are staged locally like the prayer tabs — nothing is
+  // written until the gabbai presses "שמור שינויים".
+  const saveShiurim = async () => {
     if (!id) return;
-    setShiurim(list);
+    setSaving(true);
     try {
-      await updateDoc(doc(db, 'synagogues', id), { shiurim: list, updatedAt: serverTimestamp() });
+      await updateDoc(doc(db, 'synagogues', id), { shiurim, studyFrameworks: frameworks, updatedAt: serverTimestamp() });
       flash();
     } catch (e: any) {
       appError(e, 'שגיאה בשמירה');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const saveAnnouncements = async (list: SynagogueAnnouncement[]) => {
+  const saveAnnouncements = async () => {
     if (!id) return;
-    setAnnouncements(list);
+    setSaving(true);
     try {
-      await updateDoc(doc(db, 'synagogues', id), { synagogueEvents: list, updatedAt: serverTimestamp() });
+      await updateDoc(doc(db, 'synagogues', id), { synagogueEvents: announcements, updatedAt: serverTimestamp() });
+      // Events flagged "send for city approval" are submitted only now, on save.
+      const toSubmit = announcements.filter(a => approvalQueue.includes(a.id));
+      if (toSubmit.length && cityId) {
+        for (const a of toSubmit) {
+          // Same payload the app's gabbai screen submits; event_manager / city admin approve it in the Events page.
+          await addDoc(collection(db, 'pending_events'), {
+            status: 'pending', submittedAt: serverTimestamp(),
+            cityId, synagogueId: id, synagogueName: syn?.name ?? '',
+            submittedBy: appUser?.uid ?? '', submittedByName: appUser?.displayName ?? '',
+            title: a.title, description: a.description, category: a.category, startDate: a.startDate,
+            ...(a.location ? { location: a.location } : {}),
+            organizer: syn?.name ?? '', isAlert: a.isAlert, audience: 'all',
+          });
+        }
+        setApprovalQueue([]);
+        appAlert('האירועים נשמרו ונשלחו לאישור מנהל האירועים או מנהל העיר לפרסום קהילתי.');
+      }
       flash();
     } catch (e: any) {
       appError(e, 'שגיאה בשמירה');
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleShiurSave = (s: Shiur) => {
-    const list = editShiur ? shiurim.map(x => (x.id === s.id ? s : x)) : [...shiurim, s];
-    saveShiurim(list);
+    setShiurim(editShiur ? shiurim.map(x => (x.id === s.id ? s : x)) : [...shiurim, s]);
   };
-  const deleteShiur = (id: string) => saveShiurim(shiurim.filter(x => x.id !== id));
+  const deleteShiur = (id: string) => setShiurim(shiurim.filter(x => x.id !== id));
 
-  const handleAnnSave = (a: SynagogueAnnouncement) => {
-    const list = editAnn ? announcements.map(x => (x.id === a.id ? a : x)) : [...announcements, a];
-    saveAnnouncements(list);
+  const handleAnnSave = (a: SynagogueAnnouncement, submitForApproval = false) => {
+    setAnnouncements(editAnn ? announcements.map(x => (x.id === a.id ? a : x)) : [...announcements, a]);
+    setApprovalQueue(q => submitForApproval ? [...q.filter(x => x !== a.id), a.id] : q.filter(x => x !== a.id));
   };
-  const deleteAnn = (id: string) => saveAnnouncements(announcements.filter(x => x.id !== id));
+  const deleteAnn = (id: string) => {
+    setAnnouncements(announcements.filter(x => x.id !== id));
+    setApprovalQueue(q => q.filter(x => x !== id));
+  };
 
   if (loading) return <div className="flex items-center justify-center h-64 text-slate-400">טוען...</div>;
 
@@ -1208,7 +1351,7 @@ export default function SynagogueDetailPage() {
                   <div className="font-semibold text-slate-800">נושא: {s.title}</div>
                   <div className="text-sm text-slate-500 mt-0.5">
                     {s.rabbi && <span className="ml-3">מוסר השיעור: {s.rabbi}</span>}
-                    <span className="ml-3">⏰ {s.time}</span>
+                    <span className="ml-3">⏰ {s.endTime ? `${s.time}–${s.endTime}` : s.time}</span>
                     <span>{s.days === 'daily' ? 'יומי' : daysLabel(s.days, ALL_DAYS)}</span>
                   </div>
                   {s.description && <p className="text-xs text-slate-400 mt-1">הערות: {s.description}</p>}
@@ -1221,6 +1364,38 @@ export default function SynagogueDetailPage() {
             ))}
           </div>
           <ShiurModal open={shiurModal} shiur={editShiur} onSave={handleShiurSave} onClose={() => setShiurModal(false)} />
+
+          <div className="flex items-center justify-between mt-8 mb-3">
+            <h3 className="font-bold text-slate-700">כוללים ומדרשיות</h3>
+            <button onClick={() => { setEditFw(null); setFwModal(true); }}
+              className="flex items-center gap-2 px-4 py-2 bg-[#1B3A6B] text-white rounded-xl text-sm font-semibold hover:bg-[#15306a]">
+              <Plus size={15} /> הוסף כולל / מדרשיה
+            </button>
+          </div>
+          {frameworks.length === 0 && <p className="text-slate-400 text-sm">אין כוללים</p>}
+          <div className="flex flex-col gap-3">
+            {frameworks.map(f => (
+              <div key={f.id} className="bg-white rounded-xl border border-slate-100 shadow-sm p-4 flex items-start justify-between">
+                <div>
+                  <div className="font-semibold text-slate-800">{f.title} <span className="text-xs font-normal text-slate-400">· {FW_KIND[f.kind]}{f.audience ? ` · ל${FW_AUD[f.audience]}` : ''}</span></div>
+                  <div className="text-sm text-slate-500 mt-0.5">
+                    {f.rabbi && <span className="ml-3">{f.rabbi}</span>}
+                    <span className="ml-3">⏰ {f.endTime ? `${f.time}–${f.endTime}` : f.time}</span>
+                    <span>{f.days === 'daily' ? 'יומי' : daysLabel(f.days, ALL_DAYS)}</span>
+                  </div>
+                  {f.notes && <p className="text-xs text-slate-400 mt-1">{f.notes}</p>}
+                </div>
+                <div className="flex gap-1 flex-shrink-0">
+                  <button onClick={() => { setEditFw(f); setFwModal(true); }} className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-600"><Pencil size={14} /></button>
+                  <button onClick={() => setFrameworks(frameworks.filter(x => x.id !== f.id))} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500"><Trash2 size={14} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <FrameworkModal open={fwModal} fw={editFw}
+            onSave={f => setFrameworks(editFw ? frameworks.map(x => (x.id === f.id ? f : x)) : [...frameworks, f])}
+            onClose={() => setFwModal(false)} />
+          <SaveBar onSave={saveShiurim} saving={saving} />
         </div>
       )}
 
@@ -1272,6 +1447,7 @@ export default function SynagogueDetailPage() {
             ))}
           </div>
           <AnnouncementModal open={annModal} item={editAnn} onSave={handleAnnSave} onClose={() => setAnnModal(false)} />
+          <SaveBar onSave={saveAnnouncements} saving={saving} />
         </div>
         );
       })()}
