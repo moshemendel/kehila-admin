@@ -164,10 +164,6 @@ export interface PrayerTimeSlot {
   anchor?: ZmanimAnchor;
   offsetMin?: number;     // minutes after anchor (negative = before)
   proportional?: boolean; // if true, offsetMin is in sha'ot zmaniyot / 60 units
-  /** Stable identity so a shiur can say "after THIS minyan" — assigned by the app. Keep it when editing. */
-  id?: string;
-  /** How long the prayer runs (minutes), set by the gabbai. */
-  durationMin?: number;
   days?: number[];
   /** Specific dates "YYYY-MM-DD"; when non-empty the slot happens only on those
    *  and `days` is ignored. See kehila-app/src/types/index.ts for rationale. */
@@ -219,9 +215,8 @@ export interface Shiur {
   time: string;
   /** "HH:MM" end of a fixed-time shiur; absent = not stated. */
   endTime?: string;
-  /** Start relative to one of the shul's own minyanim ("30 min after Maariv");
-   *  negative offsetMin = before. `time` is '' then. Mirrors the app's Shiur. */
-  relativeTo?: { prayer: 'shacharit' | 'mincha' | 'maariv'; slotId?: string; edge?: 'start' | 'end'; offsetMin: number };
+  /** Runs only on this side of Israel's clock change; absent = all year. Mirrors the app's Shiur. */
+  season?: 'summer' | 'winter';
   description?: string;
   /** One of the app's SHIUR_TOPICS; absent = the app infers it from the title. */
   topic?: string;
