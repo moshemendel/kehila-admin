@@ -392,6 +392,9 @@ function FrameworkModal({ open, fw, onSave, onClose }: {
 }
 
 // ─── Shiur modal ──────────────────────────────────────────────────────────────
+const PRAYER_LABEL = { shacharit: 'שחרית', mincha: 'מנחה', maariv: 'ערבית' } as const;
+const prayerRefLabel = (r: NonNullable<Shiur['relativeTo']>) =>
+  r.offsetMin === 0 ? `עם ${PRAYER_LABEL[r.prayer]}` : `${Math.abs(r.offsetMin)} דקות ${r.offsetMin > 0 ? 'אחרי' : 'לפני'} ${PRAYER_LABEL[r.prayer]}`;
 // Mirrors SHIUR_TOPICS in the app (src/utils/shiurim.ts) — keep the two lists equal.
 const SHIUR_TOPICS = ['גמרא', 'הלכה', 'פרשת שבוע', 'מוסר ומחשבה', 'תנ"ך', 'חסידות', 'אמונה', 'אחר'];
 function ShiurModal({ open, shiur, onSave, onClose }: {
@@ -407,9 +410,16 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
   const [desc, setDesc] = useState('');
   const [topic, setTopic] = useState('');
   const [audience, setAudience] = useState<'men' | 'women' | 'all'>('all');
+  // Relative to one of the shul's minyanim; '' = a clock time (or none).
+  const [relPrayer, setRelPrayer] = useState<'' | 'shacharit' | 'mincha' | 'maariv'>('');
+  const [relBefore, setRelBefore] = useState(false);
+  const [relMin, setRelMin] = useState(0);
 
   useEffect(() => {
     if (!open) return;
+    setRelPrayer(shiur?.relativeTo?.prayer ?? '');
+    setRelBefore((shiur?.relativeTo?.offsetMin ?? 0) < 0);
+    setRelMin(Math.abs(shiur?.relativeTo?.offsetMin ?? 0));
     setTopic(shiur?.topic ?? '');
     setAudience(shiur?.audience ?? 'all');
     if (shiur) {
@@ -426,11 +436,12 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
     setDays(p => p.includes(d) ? p.filter(x => x !== d) : [...p, d].sort((a, b) => a - b));
 
   const handleSave = () => {
-    if (!time.trim() && !shiur?.anchor &&
-        !window.confirm('בלי זמן השיעור לא יופיע ברשימת השיעורים של העיר, אלא רק בדף בית הכנסת.\nלשמור בלי זמן?')) return;
+    if (!relPrayer && !time.trim() && !shiur?.anchor &&
+        !window.confirm('בלי זמן, השיעור לא יוצג ברשימת השיעורים היומית שמוצגת לציבור, כי היא תלויה בזמן. הוא יוצג רק בדף בית הכנסת.\n(אפשר גם לקבוע זמן יחסי לתפילה.)\n\nלשמור בלי זמן?')) return;
     // Spread first: a shiur may carry fields this form has no input for (anchor,
     // offsetMin, lastPushAt) and rebuilding it from scratch would drop them.
-    onSave({ ...shiur, id: shiur?.id ?? nanoid(), title, rabbi, time, endTime: endTime || undefined, days: daily ? 'daily' : days, description: desc || undefined, topic: topic || undefined, audience });
+    onSave({ ...shiur, id: shiur?.id ?? nanoid(), title, rabbi, time: relPrayer ? '' : time, endTime: relPrayer ? undefined : (endTime || undefined),
+      relativeTo: relPrayer ? { prayer: relPrayer, offsetMin: relBefore ? -relMin : relMin } : undefined, days: daily ? 'daily' : days, description: desc || undefined, topic: topic || undefined, audience });
     onClose();
   };
 
@@ -453,6 +464,27 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
               <span className="text-slate-400">–</span>
               <input value={endTime} onChange={e => setEndTime(e.target.value)} placeholder="סיום" className={inp} />
             </div>
+          </div>
+        </div>
+        <div>
+          <label className={lbl}>או: זמן יחסי לתפילה בבית הכנסת</label>
+          <div className="flex items-center gap-2">
+            <select value={relPrayer} onChange={e => setRelPrayer(e.target.value as typeof relPrayer)} className={inp}>
+              <option value="">— שעה קבועה —</option>
+              <option value="shacharit">שחרית</option>
+              <option value="mincha">מנחה</option>
+              <option value="maariv">ערבית</option>
+            </select>
+            {relPrayer && (
+              <>
+                <input type="number" min={0} value={relMin} onChange={e => setRelMin(Math.max(0, Number(e.target.value)))} className={inp + ' w-20'} />
+                <span className="text-slate-500 text-sm">דקות</span>
+                <select value={relBefore ? 'before' : 'after'} onChange={e => setRelBefore(e.target.value === 'before')} className={inp}>
+                  <option value="after">אחרי</option>
+                  <option value="before">לפני</option>
+                </select>
+              </>
+            )}
           </div>
         </div>
         <div>
@@ -1355,12 +1387,12 @@ export default function SynagogueDetailPage() {
                   <div className="font-semibold text-slate-800">נושא: {s.title}</div>
                   <div className="text-sm text-slate-500 mt-0.5">
                     {s.rabbi && <span className="ml-3">מוסר השיעור: {s.rabbi}</span>}
-                    <span className="ml-3">⏰ {s.endTime ? `${s.time}–${s.endTime}` : s.time}</span>
+                    <span className="ml-3">⏰ {s.relativeTo ? prayerRefLabel(s.relativeTo) : s.endTime ? `${s.time}–${s.endTime}` : s.time}</span>
                     <span>{s.days === 'daily' ? 'יומי' : daysLabel(s.days, ALL_DAYS)}</span>
                   </div>
                   {s.description && <p className="text-xs text-slate-400 mt-1">הערות: {s.description}</p>}
-                  {!s.anchor && !/^\d{1,2}:\d{2}$/.test(s.time ?? '') && (
-                    <p className="text-xs text-amber-600 font-medium mt-1">⚠ חסר זמן — בלי זמן השיעור לא יופיע ברשימת השיעורים של העיר</p>
+                  {!s.anchor && !s.relativeTo && !/^\d{1,2}:\d{2}$/.test(s.time ?? '') && (
+                    <p className="text-xs text-amber-600 font-medium mt-1">⚠ חסר זמן — בלי זמן השיעור לא יוצג ברשימת השיעורים היומית של הציבור</p>
                   )}
                   {!s.rabbi?.trim() && <p className="text-xs text-amber-600 font-medium mt-1">⚠ חסר שם מוסר השיעור</p>}
                 </div>

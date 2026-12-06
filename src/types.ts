@@ -213,6 +213,11 @@ export interface SynagogueAnnouncement {
   /** "HH:MM" end of a fixed-time shiur; absent = not stated. */
   endTime?: string;
   isAlert: boolean;
+  /** "HH:MM" end of a fixed-time shiur; absent = not stated. */
+  endTime?: string;
+  /** Start relative to one of the shul's own minyanim ("30 min after Maariv");
+   *  negative offsetMin = before. `time` is '' then. Mirrors the app's Shiur. */
+  relativeTo?: { prayer: 'shacharit' | 'mincha' | 'maariv'; offsetMin: number };
   createdAt: string;
 }
 
