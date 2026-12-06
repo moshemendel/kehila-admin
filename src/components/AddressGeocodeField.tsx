@@ -34,8 +34,10 @@ function splitAddress(v: string): [string, string] {
 const joinAddress = (street: string, num: string) => [street.trim(), num.trim()].filter(Boolean).join(' ');
 
 /** Loose form for matching typed text with official names: quotes, hyphens and
- *  dots ignored, final letters folded. */
+ *  dots ignored, final letters folded, and the definite article dropped from
+ *  each word — the registry says "בעלי מלאכה" where Google says "בעלי המלאכה". */
 const loose = (s: string) => s.replace(/["'`׳״\-–.,()]/g, ' ').replace(/\s+/g, ' ')
+  .split(' ').map((w) => (w.length > 3 && w.startsWith('ה') ? w.slice(1) : w)).join(' ')
   .replace(/ם/g, 'מ').replace(/ן/g, 'נ').replace(/ך/g, 'כ').replace(/ף/g, 'פ').replace(/ץ/g, 'צ').trim();
 
 const PANEL_MAX = 256;
