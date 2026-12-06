@@ -26,6 +26,8 @@ import EruvPage   from './pages/EruvPage';
 import ReportsPage             from './pages/ReportsPage';
 import GemachPage from './pages/GemachPage';
 import CemeteriesPage from './pages/CemeteriesPage';
+import MourningServicesPage from './pages/MourningServicesPage';
+import MarriageServicesPage from './pages/MarriageServicesPage';
 
 function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { firebaseUser, appUser, loading } = useAuth();
@@ -67,6 +69,8 @@ function AppRoutes() {
         <Route path="eruv"          element={<EruvPage />} />
         <Route path="gemach"        element={<GemachPage />} />
         <Route path="cemeteries"    element={<CemeteriesPage />} />
+        <Route path="mourning"      element={<MourningServicesPage />} />
+        <Route path="marriage"      element={<MarriageServicesPage />} />
         <Route path="cemeteries/:id/plots" element={<CemeteryPlotsPage />} />
         <Route path="reports"       element={<ReportsPage />} />
         <Route path="users"         element={<UsersPage />} />

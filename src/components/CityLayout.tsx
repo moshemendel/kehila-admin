@@ -11,7 +11,7 @@ import type { City, UserRole } from '../types';
 import {
   Building2, Droplets, UtensilsCrossed, CalendarDays,
   Users, LayoutDashboard, Map, LogOut, Store, Shield, Gift,
-  BarChart2, Activity, Bell, Settings, Flag, Flower2, Clock,
+  BarChart2, Activity, Bell, Settings, Flag, Flower2, Clock, HeartHandshake, Heart,
 } from 'lucide-react';
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
@@ -47,7 +47,9 @@ const TABS = [
   { sub: 'eruv',       label: 'עירוב',      icon: Shield,          access: 'content', specialist: ['eruv_manager'] },
   { sub: 'gemach',     label: 'גמ"ח',       icon: Gift,            access: 'content' },
   { sub: 'cemeteries', label: 'בתי עלמין',  icon: Flower2,         access: 'content' },
-  { sub: 'reports',    label: 'דיווחים',     icon: Flag,            access: 'content',
+  { sub: 'mourning',   label: 'שירותי אבלות', icon: HeartHandshake, access: 'authority' },
+  { sub: 'marriage',   label: 'שירותי נישואין', icon: Heart,      access: 'authority' },
+  { sub: 'reports',    label: 'דיווחים',    icon: Flag,            access: 'content',
     specialist: ['synagogue_manager','gabbai','business_manager','kosher_manager','mashgiach','mikveh_manager','mikveh_attendant','event_manager'] },
   { sub: 'users',      label: 'משתמשים',    icon: Users,           access: 'authority', delegators: true },
   { sub: 'zmanim',     label: 'זמני העיר',   icon: Clock,           access: 'authority' },

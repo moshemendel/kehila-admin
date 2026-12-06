@@ -79,6 +79,20 @@ export interface NusachOption {
   label: string;
 }
 
+/** Mirrors MourningServiceKind / MourningService in the app's types. */
+export type MourningServiceKind = 'register' | 'gemach' | 'info' | 'other';
+
+export interface MourningService {
+  id: string;
+  kind: MourningServiceKind;
+  title: string;
+  description?: string;
+  phone?: string;
+  email?: string;
+  /** https registration form or page. */
+  url?: string;
+}
+
 export interface City {
   id: string;
   name: string;
@@ -103,6 +117,12 @@ export interface City {
   zmanimSettings?: ZmanimSettings;
   /** A line shown under the city's zmanim. Mirrors City.zmanimNote. */
   zmanimNote?: string;
+  /** Council services for the bereaved, shown in the app's mourning tab.
+   *  Mirrors City.mourningServices in the app. */
+  mourningServices?: MourningService[];
+  /** Council marriage-registration services, shown in the app's mikveh tab.
+   *  Mirrors City.marriageServices in the app. No console editor yet — set by script. */
+  marriageServices?: MourningService[];
   /** Religious council emblem (https image) — the app's home screen and the
    *  headers of its section lists. */
   religiousCouncilLogoUrl?: string;
@@ -144,6 +164,10 @@ export interface PrayerTimeSlot {
   anchor?: ZmanimAnchor;
   offsetMin?: number;     // minutes after anchor (negative = before)
   proportional?: boolean; // if true, offsetMin is in sha'ot zmaniyot / 60 units
+  /** Stable identity so a shiur can say "after THIS minyan" — assigned by the app. Keep it when editing. */
+  id?: string;
+  /** How long the prayer runs (minutes), set by the gabbai. */
+  durationMin?: number;
   days?: number[];
   /** Specific dates "YYYY-MM-DD"; when non-empty the slot happens only on those
    *  and `days` is ignored. See kehila-app/src/types/index.ts for rationale. */
@@ -164,10 +188,6 @@ export interface ScheduleException {
   to?: string;           // inclusive; absent = just `from`
   prayer: PrayerKind;
   time?: string;         // legacy: cancel the minyan at this "HH:MM"
-  /** Stable identity so a shiur can say "after THIS minyan" — assigned by the app. Keep it when editing. */
-  id?: string;
-  /** How long the prayer runs (minutes), set by the gabbai. */
-  durationMin?: number;
   slotKey?: string;      // identity of one slot (see slotKeyOf); wins over `time`
   label?: string;        // the slot as the gabbai saw it
   reason?: string;
@@ -197,6 +217,11 @@ export interface Shiur {
   rabbi: string;
   days: number[] | 'daily';
   time: string;
+  /** "HH:MM" end of a fixed-time shiur; absent = not stated. */
+  endTime?: string;
+  /** Start relative to one of the shul's own minyanim ("30 min after Maariv");
+   *  negative offsetMin = before. `time` is '' then. Mirrors the app's Shiur. */
+  relativeTo?: { prayer: 'shacharit' | 'mincha' | 'maariv'; slotId?: string; edge?: 'start' | 'end'; offsetMin: number };
   description?: string;
   /** One of the app's SHIUR_TOPICS; absent = the app infers it from the title. */
   topic?: string;
@@ -205,30 +230,6 @@ export interface Shiur {
   lastPushAt?: unknown;
 }
 
-export type SynagogueEventCategory = 'shiur' | 'community' | 'youth' | 'charity' | 'holiday' | 'announcement' | 'alert';
-
-export interface SynagogueAnnouncement {
-  id: string;
-  title: string;
-  description: string;
-  category: SynagogueEventCategory;
-  startDate: string;
-  location?: string;
-  /** "HH:MM" end of a fixed-time shiur; absent = not stated. */
-  endTime?: string;
-  isAlert: boolean;
-  /** "HH:MM" end of a fixed-time shiur; absent = not stated. */
-  endTime?: string;
-  /** Start relative to one of the shul's own minyanim ("30 min after Maariv");
-   *  negative offsetMin = before. `time` is '' then. Mirrors the app's Shiur. */
-  relativeTo?: { prayer: 'shacharit' | 'mincha' | 'maariv'; slotId?: string; edge?: 'start' | 'end'; offsetMin: number };
-  createdAt: string;
-}
-
-export interface Synagogue {
-  imageUrl?: string;              // primary / mood image
-  images?: string[];              // additional gallery images
-  /** Pan/zoom of the primary image; applies only while url === imageUrl. See utils/moodCrop. */
 /** A kollel or midrashia — a standing study framework that is not a shiur (see the app's types). */
 export interface StudyFramework {
   id: string;
@@ -242,6 +243,23 @@ export interface StudyFramework {
   notes?: string;
 }
 
+export type SynagogueEventCategory = 'shiur' | 'community' | 'youth' | 'charity' | 'holiday' | 'announcement' | 'alert';
+
+export interface SynagogueAnnouncement {
+  id: string;
+  title: string;
+  description: string;
+  category: SynagogueEventCategory;
+  startDate: string;
+  location?: string;
+  isAlert: boolean;
+  createdAt: string;
+}
+
+export interface Synagogue {
+  imageUrl?: string;              // primary / mood image
+  images?: string[];              // additional gallery images
+  /** Pan/zoom of the primary image; applies only while url === imageUrl. See utils/moodCrop. */
   imageCrop?: { url: string; zoom: number; fx: number; fy: number };
   /** Which custom decides when this shul's selichot begin — re-derived yearly.
    *  See kehila-app/src/types/index.ts. */
@@ -272,6 +290,7 @@ export interface StudyFramework {
   /** Cancelled minyanim — see ScheduleException. */
   scheduleExceptions?: ScheduleException[];
   shiurim?: Shiur[];
+  studyFrameworks?: StudyFramework[];
   synagogueEvents?: SynagogueAnnouncement[];
   updatedAt?: Date;
 }
@@ -289,7 +308,6 @@ export type DayKey = 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' 
 // A day can appear in more than one block (e.g. split morning/evening hours).
 // Each boundary can independently be a fixed clock time or anchor-relative
 // (e.g. "shkia -30"), mirroring PrayerTimeSlot's anchor/offsetMin/proportional
-  studyFrameworks?: StudyFramework[];
 // convention: the string field ('start'/'end') is '' when the corresponding
 // anchor field is set.
 export interface HoursBlock {
