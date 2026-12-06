@@ -94,6 +94,36 @@ export async function geocodeAddress(
   limit = 5,
   maxDistanceKm: number = MAX_DISTANCE_KM,
 ): Promise<GeocodeResult[]> {
+  const hits = await searchNominatim(address, bias, limit, maxDistanceKm);
+  if (hits.length > 0) return hits;
+  // The official registry says "בעלי מלאכה" where OSM has "בעלי המלאכה":
+  // retry with the definite article added to a later word of the street name.
+  for (const alt of articleVariants(address)) {
+    await new Promise((r) => setTimeout(r, 1100)); // Nominatim: ~1 request/second
+    const alt_hits = await searchNominatim(alt, bias, limit, maxDistanceKm);
+    if (alt_hits.length > 0) return alt_hits;
+  }
+  return [];
+}
+
+/** "בעלי מלאכה 3" → ["בעלי המלאכה 3"]: the street part only, house number untouched. */
+function articleVariants(address: string): string[] {
+  const m = address.trim().match(/^(.*?)(\s+\d.*)?$/);
+  const words = (m?.[1] ?? '').split(/\s+/).filter(Boolean);
+  const out: string[] = [];
+  for (let i = words.length - 1; i >= 1 && out.length < 3; i--) {
+    if (words[i].length < 3 || words[i].startsWith('ה')) continue;
+    out.push([...words.slice(0, i), 'ה' + words[i], ...words.slice(i + 1)].join(' ') + (m?.[2] ?? ''));
+  }
+  return out;
+}
+
+async function searchNominatim(
+  address: string,
+  bias: GeocodeBias,
+  limit: number,
+  maxDistanceKm: number,
+): Promise<GeocodeResult[]> {
   if (!address.trim()) return [];
   const q = [address.trim(), bias.cityName].filter(Boolean).join(', ');
 

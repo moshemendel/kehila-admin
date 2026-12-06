@@ -227,6 +227,10 @@ export interface Shiur {
   time: string;
   /** "HH:MM" end of a fixed-time shiur; absent = not stated. */
   endTime?: string;
+  /** Start relative to a zman (the app's Shiur): same convention as PrayerTimeSlot; time is then ''. */
+  anchor?: ZmanimAnchor;
+  offsetMin?: number;
+  proportional?: boolean;
   /** Runs only on this side of Israel's clock change; absent = all year. Mirrors the app's Shiur. */
   season?: 'summer' | 'winter';
   /** Winter timing of the same shiur; time/anchor/endTime above are then the summer one. */

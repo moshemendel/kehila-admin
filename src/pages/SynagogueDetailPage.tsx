@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, getDocs, addDoc, collection, query, where, updateDoc, serverTimestamp, arrayUnion, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
 import type {
-  Synagogue, PrayerTimeSlot, ZmanimAnchor,
+  Synagogue, PrayerTimeSlot, ZmanimAnchor, SeasonTiming,
   WeeklySchedule, ShabbatSchedule, ScheduleException, Shiur, StudyFramework, SynagogueAnnouncement, SynagogueEventCategory,
   Area,
 } from '../types';
