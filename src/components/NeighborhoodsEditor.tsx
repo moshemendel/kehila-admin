@@ -31,6 +31,7 @@ const COLLECTIONS: { name: string; label: string }[] = [
   { name: 'mikvaot',    label: 'מקוואות' },
   { name: 'businesses', label: 'עסקים' },
   { name: 'gemachs',    label: 'גמ"חים' },
+  { name: 'halls',      label: 'אולמות' },
   { name: 'cemeteries', label: 'בתי עלמין' },
   { name: 'events',     label: 'אירועים' },
 ];

@@ -167,6 +167,9 @@ export default function SynagoguesPage() {
   };
 
   const handleDelete = async (id: string) => {
+    // The hall first: its rule reads the synagogue, so once that is gone a
+    // synagogue manager may no longer remove it.
+    await deleteDoc(doc(db, 'halls', id)).catch(() => {}); // most shuls have none
     await deleteDoc(doc(db, 'synagogues', id));
     setDeleteId(null);
     load();

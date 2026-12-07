@@ -10,7 +10,7 @@ import { MapSyncProvider } from '../contexts/MapSyncContext';
 import type { City, UserRole } from '../types';
 import {
   Building2, Droplets, UtensilsCrossed, CalendarDays,
-  Users, LayoutDashboard, Map, LogOut, Store, Shield, Gift,
+  Users, LayoutDashboard, Map, LogOut, Store, Shield, Gift, PartyPopper,
   BarChart2, Activity, Bell, Settings, Flag, Flower2, Clock, HeartHandshake, Heart,
 } from 'lucide-react';
 
@@ -46,6 +46,7 @@ const TABS = [
   { sub: 'events',     label: 'אירועים',    icon: CalendarDays,    access: 'content', specialist: ['event_manager'] },
   { sub: 'eruv',       label: 'עירוב',      icon: Shield,          access: 'content', specialist: ['eruv_manager'] },
   { sub: 'gemach',     label: 'גמ"ח',       icon: Gift,            access: 'content' },
+  { sub: 'halls',      label: 'אולמות',     icon: PartyPopper,     access: 'content' },
   { sub: 'cemeteries', label: 'בתי עלמין',  icon: Flower2,         access: 'content' },
   { sub: 'mourning',   label: 'שירותי אבלות', icon: HeartHandshake, access: 'authority' },
   { sub: 'marriage',   label: 'שירותי נישואין', icon: Heart,      access: 'authority' },

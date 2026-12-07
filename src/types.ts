@@ -373,6 +373,23 @@ export type KosherLevel = 'mehadrin' | 'regular' | 'chalav_israel' | 'bishul_isr
 
 /** Meat / dairy / pareve — a kashrut fact, never the business's own choice. */
 export type FoodType = 'meat' | 'dairy' | 'pareve';
+export type HallFood = 'caterer' | 'self';
+/** An event hall with no kashrut certificate. Mirrors kehila-app's Hall. */
+export interface Hall {
+  id: string;
+  cityId: string;
+  kind: 'synagogue' | 'event';
+  name: string;
+  synagogueId?: string;
+  neighborhood?: string;
+  address?: string;
+  contactName?: string;
+  phone?: string;
+  food?: HallFood[];
+  capacity?: number;
+  notes?: string;
+}
+
 export type BusinessType = 'serving' | 'store' | 'catering' | 'hall' | 'factory' | 'other';
 
 export interface KosherCertificate {

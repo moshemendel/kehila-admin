@@ -25,6 +25,7 @@ import CemeteryPlotsPage from './pages/CemeteryPlotsPage';
 import EruvPage   from './pages/EruvPage';
 import ReportsPage             from './pages/ReportsPage';
 import GemachPage from './pages/GemachPage';
+import HallsPage from './pages/HallsPage';
 import CemeteriesPage from './pages/CemeteriesPage';
 import MourningServicesPage from './pages/MourningServicesPage';
 import MarriageServicesPage from './pages/MarriageServicesPage';
@@ -68,6 +69,7 @@ function AppRoutes() {
         <Route path="events"        element={<EventsPage />} />
         <Route path="eruv"          element={<EruvPage />} />
         <Route path="gemach"        element={<GemachPage />} />
+        <Route path="halls"         element={<HallsPage />} />
         <Route path="cemeteries"    element={<CemeteriesPage />} />
         <Route path="mourning"      element={<MourningServicesPage />} />
         <Route path="marriage"      element={<MarriageServicesPage />} />
