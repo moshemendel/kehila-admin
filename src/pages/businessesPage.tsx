@@ -513,8 +513,11 @@ export default function BusinessesPage() {
       const rabbanutDeactivated = changes.some(c => c.certType === 'local_rabbanut' && c.direction === 'down' && c.tags.includes('הושבתה'));
       const rabbanutReactivated = changes.some(c => c.certType === 'local_rabbanut' && c.direction === 'up'   && c.tags.includes('הופעלה'));
 
-      await setDoc(doc(db, 'businesses', id), {
-        ...editing,
+      // `editing` carries the id the list added from the document's key. Most
+      // documents have no such field, and writing it is refused by the rules.
+      const { id: _key, ...stored } = editing ?? ({} as Partial<business>);
+      const payload: Record<string, unknown> = {
+        ...stored,
         ...(canManageKash ? {
           name: form.name, neighborhood: form.neighborhood,
           categories: form.categories,
@@ -543,10 +546,30 @@ export default function BusinessesPage() {
           imageCrop: cropToStore(imageCrop, images[0], true) ?? deleteField(),
           images: images.slice(1),
         } : {}),
-        id, cityId,
+        ...(editing ? {} : { id }), cityId,
         kosherCertificates: newCerts,
         updatedAt: serverTimestamp(),
-      }, { merge: true });
+      };
+      if (editing) {
+        // The rules judge a save by the fields it changes, and refuse all of it
+        // for one the role may not write — so leave out what the user did not
+        // touch but the form would otherwise add or recompute.
+        const had = editing as unknown as Record<string, unknown>;
+        for (const [key, value] of Object.entries(payload)) {
+          const empty = value === '' || value === false || (Array.isArray(value) && value.length === 0);
+          if (empty && had[key] === undefined) delete payload[key];
+        }
+        if (form.businessTypes.join() === businessTypesOf(editing).join()) {
+          payload.businessType = editing.businessType;
+          payload.businessTypes = editing.businessTypes;
+        }
+        if (form.categories.join() === allCategoryKeys(editing).join()) {
+          payload.categories = editing.categories;
+          payload.category = editing.category;
+        }
+        for (const key of Object.keys(payload)) if (payload[key] === undefined) delete payload[key];
+      }
+      await setDoc(doc(db, 'businesses', id), payload, { merge: true });
 
       // Saved: now it is safe to delete pictures the document no longer references.
       imageTracker.commit([...images, ...newCerts.map(c => c.imageUrl ?? '')]);
