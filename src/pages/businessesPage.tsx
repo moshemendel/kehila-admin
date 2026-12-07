@@ -27,7 +27,7 @@ import MapTiles from '../components/MapTiles';
 import { appError } from '../utils/dialogs';
 import {
   BUSINESS_TYPES, CATEGORY_LABELS, DIET_CATEGORIES, FOOD_TYPES, allCategoryKeys, categoryText,
-  isLegacyFoodTypeKey, kindCategoriesFor, parseCategories, businessTypesOf,
+  isLegacyFoodTypeKey, kindCategoriesFor, parseCategories, businessTypesOf, businessTypesText, foodTypesText,
 } from '../utils/businessCategories';
 
 // Admin-created certs never set certifierType (that field only exists on kehila-app's
@@ -178,6 +178,9 @@ function Chips<K extends string>({ options, value, onChange }: {
 }
 
 const categoryChips = (keys: string[]) => keys.map(key => ({ key, label: CATEGORY_LABELS[key] ?? key }));
+
+/** The computed list columns, so the search box finds what they show. */
+const listSearchText = (r: business) => [businessTypesText(r), categoryText(r), foodTypesText(r)].join(' ');
 
 const foodTypeText = (types?: FoodType[]) => FOOD_TYPES.filter(t => types?.includes(t.key)).map(t => t.label).join(' / ');
 
@@ -664,7 +667,7 @@ export default function BusinessesPage() {
   const handleExport = () => {
     exportToExcel(
       data.map(r => ({
-        'שם': r.name, 'קטגוריה': categoryText(r), 'שכונה': r.neighborhood ?? '',
+        'שם': r.name, 'קטגוריה': categoryText(r), 'סוג עסק': businessTypesText(r), 'בשרי/חלבי': foodTypesText(r), 'שכונה': r.neighborhood ?? '',
         'כתובת': r.address, 'טלפון': r.phone ?? '', 'אתר': r.website ?? '',
         'מוסתר': r.isHidden ? 'כן' : 'לא',
         'תעודות': r.kosherCertificates.filter(c => c.isActive).map(c => c.issuedBy).join(', '),
@@ -708,7 +711,15 @@ export default function BusinessesPage() {
 
   const columns: Column<business>[] = [
     { key: 'name',     header: 'שם',       sortable: true },
-    { key: 'category', header: 'קטגוריה', render: r => categoryText(r) || '—' },
+    {
+      key: 'businessType', header: 'סוג עסק', sortable: true, sortValue: businessTypesText,
+      // The app lists a business with no stored type as a restaurant, so say which it is.
+      render: r => r.businessType
+        ? businessTypesText(r)
+        : <span className="text-amber-600">{businessTypesText(r)} (ברירת מחדל)</span>,
+    },
+    { key: 'category', header: 'סוג אוכל', sortable: true, sortValue: categoryText, render: r => categoryText(r) || '—' },
+    { key: 'foodTypes', header: 'בשרי/חלבי', sortable: true, sortValue: foodTypesText, render: r => foodTypesText(r) || '—' },
     { key: 'neighborhood', header: 'שכונה', sortable: true },
     ...(areas.length > 1 ? [{ key: 'areaId', header: 'יישוב', render: (r: business) => areaName(r.areaId) } as Column<business>] : []),
     { key: 'address',  header: 'כתובת' },
@@ -805,7 +816,7 @@ export default function BusinessesPage() {
         </div>
       ) : (
         <DataTable
-          data={filteredData} columns={columns} searchKeys={['name', 'neighborhood', 'address']} searchText={categoryText}
+          data={filteredData} columns={columns} searchKeys={['name', 'neighborhood', 'address']} searchText={listSearchText}
           onRowClick={row => canEdit(row) ? openEdit(row) : undefined}
           actionsHeader="מחיקה"
           actions={canManageKash ? (row => canEdit(row) ? (

@@ -6,6 +6,8 @@ export interface Column<T> {
   header: string;
   render?: (row: T) => React.ReactNode;
   sortable?: boolean;
+  /** What to sort by when the cell is computed rather than a stored field. */
+  sortValue?: (row: T) => string;
   width?: string;
 }
 
@@ -52,12 +54,14 @@ export default function DataTable<T extends { id: string }>({
 
   const sorted = useMemo(() => {
     if (!sortKey) return filtered;
+    const sortValue = columns.find(c => String(c.key) === sortKey)?.sortValue
+      ?? ((row: T) => String((row as any)[sortKey] ?? ''));
     return [...filtered].sort((a, b) => {
-      const av = String((a as any)[sortKey] ?? '');
-      const bv = String((b as any)[sortKey] ?? '');
+      const av = sortValue(a);
+      const bv = sortValue(b);
       return sortDir === 'asc' ? av.localeCompare(bv, 'he') : bv.localeCompare(av, 'he');
     });
-  }, [filtered, sortKey, sortDir]);
+  }, [filtered, sortKey, sortDir, columns]);
 
   const pages = Math.ceil(sorted.length / pageSize);
   const pageData = sorted.slice(page * pageSize, (page + 1) * pageSize);

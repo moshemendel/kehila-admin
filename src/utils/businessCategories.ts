@@ -1,5 +1,5 @@
 // Mirrors kehila-app's services/businesses.ts — keep the keys and groups in sync.
-import type { BusinessType, FoodType } from '../types';
+import type { BusinessDepartment, BusinessType, FoodType, KosherCertificate } from '../types';
 
 /** Meat / dairy / pareve — set on certificates and departments only. */
 export const FOOD_TYPES: { key: FoodType; label: string }[] = [
@@ -7,6 +7,18 @@ export const FOOD_TYPES: { key: FoodType; label: string }[] = [
   { key: 'dairy', label: 'חלבי' },
   { key: 'pareve', label: 'פרווה' },
 ];
+
+/** What the active, unexpired certificates and the departments state. Same rule as the app. */
+export function businessFoodTypes(r: { kosherCertificates?: KosherCertificate[]; departments?: BusinessDepartment[] }): FoodType[] {
+  const today = new Date().toISOString().slice(0, 10);
+  const found = new Set<FoodType>();
+  for (const c of r.kosherCertificates ?? []) {
+    if (!c.isActive || (c.validUntil && c.validUntil < today)) continue;
+    c.foodTypes?.forEach(t => found.add(t));
+  }
+  for (const d of r.departments ?? []) d.foodTypes?.forEach(t => found.add(t));
+  return FOOD_TYPES.map(t => t.key).filter(k => found.has(k));
+}
 
 export const BUSINESS_TYPES: { key: BusinessType; label: string }[] = [
   { key: 'serving', label: 'מסעדה / בית קפה' },
@@ -57,3 +69,9 @@ export function parseCategories(cell: string): string[] {
   const byLabel = Object.fromEntries(Object.entries(CATEGORY_LABELS).map(([k, v]) => [v, k]));
   return cell.split(/[,;]/).map(w => w.trim()).map(w => byLabel[w] ?? (CATEGORY_LABELS[w] ? w : '')).filter(Boolean);
 }
+
+export const foodTypesText = (r: Parameters<typeof businessFoodTypes>[0]): string =>
+  businessFoodTypes(r).map(k => FOOD_TYPES.find(t => t.key === k)!.label).join(', ');
+
+export const businessTypesText = (r: Parameters<typeof businessTypesOf>[0]): string =>
+  businessTypesOf(r).map(k => BUSINESS_TYPES.find(t => t.key === k)?.label ?? k).join(', ');
