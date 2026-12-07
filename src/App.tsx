@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { CityProvider } from './contexts/CityContext';
 import Layout from './components/Layout';
@@ -17,6 +17,8 @@ import SynagoguesPage from './pages/SynagoguesPage';
 import SynagogueDetailPage from './pages/SynagogueDetailPage';
 import MikvehPage from './pages/MikvehPage';
 import BusinessesPage from './pages/businessesPage';
+import MikvehDetailPage from './pages/MikvehDetailPage';
+import BusinessDetailPage from './pages/BusinessDetailPage';
 import EventsPage from './pages/EventsPage';
 import UsersPage from './pages/UsersPage';
 import CitySettingsPage from './pages/CitySettingsPage';
@@ -29,6 +31,11 @@ import HallsPage from './pages/HallsPage';
 import CemeteriesPage from './pages/CemeteriesPage';
 import MourningServicesPage from './pages/MourningServicesPage';
 import MarriageServicesPage from './pages/MarriageServicesPage';
+
+function KosherRedirect() {
+  const { id } = useParams<{ id: string }>();
+  return <Navigate to={`../businesses/${id}`} replace />;
+}
 
 function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { firebaseUser, appUser, loading } = useAuth();
@@ -64,8 +71,11 @@ function AppRoutes() {
         <Route path="synagogues"    element={<SynagoguesPage />} />
         <Route path="synagogues/:id" element={<SynagogueDetailPage />} />
         <Route path="mikvaot"       element={<MikvehPage />} />
-        <Route path="kosher"         element={<BusinessesPage />} />
+        <Route path="kosher"         element={<Navigate to="../businesses" replace />} />
         <Route path="businesses"    element={<BusinessesPage />} />
+        <Route path="mikvaot/:id"   element={<MikvehDetailPage />} />
+        <Route path="kosher/:id"    element={<KosherRedirect />} />
+        <Route path="businesses/:id" element={<BusinessDetailPage />} />
         <Route path="events"        element={<EventsPage />} />
         <Route path="eruv"          element={<EruvPage />} />
         <Route path="gemach"        element={<GemachPage />} />

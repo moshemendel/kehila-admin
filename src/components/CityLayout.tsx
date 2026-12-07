@@ -10,7 +10,7 @@ import { MapSyncProvider } from '../contexts/MapSyncContext';
 import type { City, UserRole } from '../types';
 import {
   Building2, Droplets, UtensilsCrossed, CalendarDays,
-  Users, LayoutDashboard, Map, LogOut, Store, Shield, Gift, PartyPopper,
+  Users, LayoutDashboard, Map, LogOut, Shield, Gift, PartyPopper,
   BarChart2, Activity, Bell, Settings, Flag, Flower2, Clock, HeartHandshake, Heart,
 } from 'lucide-react';
 
@@ -41,8 +41,7 @@ const TABS = [
   { sub: '',           label: 'סקירה',      icon: LayoutDashboard, access: 'authority' },
   { sub: 'synagogues', label: 'בתי כנסת',   icon: Building2,       access: 'content', specialist: ['synagogue_manager', 'gabbai'] },
   { sub: 'mikvaot',    label: 'מקואות',     icon: Droplets,        access: 'content', specialist: ['mikveh_manager', 'mikveh_attendant'] },
-  { sub: 'kosher',     label: 'כשרות',      icon: UtensilsCrossed, access: 'content', specialist: ['kosher_manager', 'mashgiach'] },
-  { sub: 'businesses', label: 'בתי עסק',    icon: Store,           access: 'content', specialist: ['business_manager'] },
+  { sub: 'businesses', label: 'עסקים וכשרות', icon: UtensilsCrossed, access: 'content', specialist: ['kosher_manager', 'mashgiach', 'business_manager'] },
   { sub: 'events',     label: 'אירועים',    icon: CalendarDays,    access: 'content', specialist: ['event_manager'] },
   { sub: 'eruv',       label: 'עירוב',      icon: Shield,          access: 'content', specialist: ['eruv_manager'] },
   { sub: 'gemach',     label: 'גמ"ח',       icon: Gift,            access: 'content' },

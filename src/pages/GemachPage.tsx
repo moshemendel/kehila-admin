@@ -12,6 +12,7 @@ import Modal from '../components/Modal';
 import { Plus, Trash2, CheckCircle2, XCircle, Gift } from 'lucide-react';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
 import { appError } from '../utils/dialogs';
+import TranslationsButton from '../components/TranslationsButton';
 
 const CATEGORY_LABELS: Record<GemachCategory, string> = {
   clothing:  'ביגוד',
@@ -281,9 +282,11 @@ export default function GemachPage() {
             columns={gemachCols}
             data={filteredGemachs}
             onRowClick={isAdmin ? openEdit : undefined}
-            actionsHeader="מחיקה"
             actions={isAdmin ? (g) => (
-              <button onClick={() => setDeleteId(g.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500"><Trash2 size={14} /></button>
+              <div className="flex items-center gap-1">
+                <TranslationsButton collectionName="gemachs" docId={g.id} name={g.name} />
+                <button onClick={() => setDeleteId(g.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500" title="מחיקה"><Trash2 size={14} /></button>
+              </div>
             ) : undefined}
           />
         )

@@ -12,7 +12,7 @@ import AddressGeocodeField from '../components/AddressGeocodeField';
 import Modal from '../components/Modal';
 import { matchNusach, suggestNusach, useNusachList } from '../utils/nusach';
 import MultiSelectDropdown from '../components/MultiSelectDropdown';
-import { ArrowRight, Plus, Trash2, Save, Pencil, MapPin } from 'lucide-react';
+import { Plus, Trash2, Pencil, MapPin } from 'lucide-react';
 import { MapContainer, Marker, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { useMapSync } from '../contexts/MapSyncContext';
@@ -24,6 +24,7 @@ import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import MapTiles from '../components/MapTiles';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
 import TranslationsEditor from '../components/TranslationsEditor';
+import { DetailHeader, SaveBar, Tabs } from '../components/detail';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
 import ScheduleExceptionsEditor from '../components/ScheduleExceptionsEditor';
 import { PRESET_RAV_OVADIA, ZMANIM_PRESETS } from '../utils/zmanim';
@@ -1089,27 +1090,9 @@ export default function SynagogueDetailPage() {
 
   return (
     <div className="p-8" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate(`/cities/${cityId}/synagogues`)} className="p-2 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors">
-          <ArrowRight size={18} />
-        </button>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">{syn?.name}</h1>
-          <p className="text-slate-400 text-sm">{syn?.neighborhood} · {nusachDisplay(syn?.nusach ?? [])}</p>
-        </div>
-        {saved && <span className="mr-auto text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-medium">נשמר ✓</span>}
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-1 bg-slate-100 rounded-xl p-1 w-fit mb-6 flex-wrap">
-        {TABS.map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${tab === t.key ? 'bg-white shadow-sm text-slate-800' : 'text-slate-500 hover:text-slate-700'}`}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <DetailHeader title={syn?.name ?? ''} subtitle={`${syn?.neighborhood ?? ''} · ${nusachDisplay(syn?.nusach ?? [])}`}
+        saved={saved} onBack={() => navigate(`/cities/${cityId}/synagogues`)} />
+      <Tabs tabs={TABS} value={tab} onChange={setTab} />
 
       {/* ── Basic info ─────────────────────────────────────────────────────────── */}
       {tab === 'info' && (
@@ -1533,7 +1516,7 @@ export default function SynagogueDetailPage() {
       )}
 
       {/* ── Announcements ──────────────────────────────────────────────────────── */}
-      {tab === 'translations' && canEditTranslations && id && <TranslationsEditor synagogueId={id} />}
+      {tab === 'translations' && canEditTranslations && id && <TranslationsEditor collectionName="synagogues" docId={id} />}
 
       {tab === 'announcements' && (() => {
         // Announcements without a startDate can't be judged past, so they stay "upcoming".
@@ -1596,16 +1579,4 @@ const lbl = 'block text-xs font-semibold text-slate-600 mb-1.5';
 
 function InfoField({ label, children, colSpan }: { label: string; children: React.ReactNode; colSpan?: boolean }) {
   return <div className={colSpan ? 'col-span-2' : ''}><label className={lbl}>{label}</label>{children}</div>;
-}
-
-function SaveBar({ onSave, saving }: { onSave: () => void; saving: boolean }) {
-  return (
-    <div className="pt-4 border-t border-slate-100 mt-2">
-      <button onClick={onSave} disabled={saving}
-        className="flex items-center gap-2 px-6 py-2.5 bg-[#1B3A6B] text-white rounded-xl font-semibold text-sm hover:bg-[#15306a] disabled:opacity-50 transition-colors">
-        <Save size={15} />
-        {saving ? 'שומר...' : 'שמור שינויים'}
-      </button>
-    </div>
-  );
 }

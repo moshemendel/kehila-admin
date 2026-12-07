@@ -14,6 +14,7 @@ import { useImageTracker } from '../utils/useImageTracker';
 import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import { deleteImageByUrl } from '../utils/uploadImage';
 import { appError } from '../utils/dialogs';
+import TranslationsButton from '../components/TranslationsButton';
 
 const CATEGORY_LABELS: Record<EventCategory, string> = {
   shiur: 'שיעור', community: 'קהילה', youth: 'נוער', charity: 'צדקה',
@@ -346,6 +347,7 @@ export default function EventsPage() {
             actionsHeader="פעולות"
             actions={row => (
               <div className="flex items-center gap-1">
+                <TranslationsButton collectionName="events" docId={row.id} name={row.title} />
                 <button onClick={() => setPushEvent(row)} className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-600" title="שלח התראה"><BellRing size={14} /></button>
                 <button onClick={() => openEdit(row)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700" title="עריכה"><Pencil size={14} /></button>
                 <button onClick={() => setDeleteId(row.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500" title="מחיקה"><Trash2 size={14} /></button>
@@ -357,6 +359,7 @@ export default function EventsPage() {
             actionsHeader="פעולות"
             actions={row => (
               <div className="flex items-center gap-1">
+                <TranslationsButton collectionName="events" docId={row.id} name={row.title} />
                 <button onClick={() => setPushEvent(row)} className="p-1.5 rounded-lg hover:bg-blue-50 text-slate-400 hover:text-blue-600" title="שלח התראה"><BellRing size={14} /></button>
                 <button onClick={() => openEdit(row)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700" title="עריכה"><Pencil size={14} /></button>
                 <button onClick={() => setDeleteId(row.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500" title="מחיקה"><Trash2 size={14} /></button>

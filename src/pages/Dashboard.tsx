@@ -4,7 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 
 const ROLE_LANDING: Record<string, string> = {
   business_manager: 'businesses',
-  kosher_manager:   'kosher',
+  kosher_manager:   'businesses',
+  mashgiach:        'businesses',
   event_manager:    'events',
   gabbai:           'synagogues',
   eruv_manager:     'eruv',

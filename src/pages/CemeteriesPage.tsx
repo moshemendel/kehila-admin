@@ -15,6 +15,7 @@ import { useRoleCatalogue } from '../utils/roleCatalogue';
 import { MapPicker } from './SynagogueDetailPage';
 import AddressGeocodeField from '../components/AddressGeocodeField';
 import { appError } from '../utils/dialogs';
+import TranslationsButton from '../components/TranslationsButton';
 
 const EMPTY_FORM = {
   name: '', areaIds: [] as string[], neighborhood: '', address: '',
@@ -198,6 +199,7 @@ export default function CemeteriesPage() {
           actionsHeader="פעולות"
           actions={isAdmin ? (c) => (
             <div className="flex items-center gap-1">
+              <TranslationsButton collectionName="cemeteries" docId={c.id} name={c.name} />
               <button
                 onClick={(e) => { e.stopPropagation(); navigate(`/cities/${cityId}/cemeteries/${c.id}/plots`); }}
                 title="מיקום חלקות"

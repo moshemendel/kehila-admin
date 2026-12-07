@@ -5,7 +5,9 @@ import { db } from '../firebase';
 import { appError } from '../utils/dialogs';
 
 /**
- * The app's English / French / Spanish text for one synagogue.
+ * The app's English / French / Spanish text for one document (synagogue,
+ * business, event, mikveh, gemach, cemetery or hall). TRANSLATABLE must match
+ * FIELDS and NESTED in the function.
  *
  * A Cloud Function (kehila-app/functions/src/translateContent.ts) fills
  * `translations` on the document whenever it is saved; this tab shows what it
@@ -22,53 +24,90 @@ const LANGS = [
 ] as const;
 type Lang = (typeof LANGS)[number]['key'];
 
-const FIELDS: { key: string; label: string }[] = [
-  { key: 'name', label: 'שם בית הכנסת' },
-  { key: 'neighborhood', label: 'שכונה' },
-  { key: 'rabbi', label: 'רב' },
-  { key: 'rabbiName', label: 'רב' },
-  { key: 'gabbaiName', label: 'גבאי' },
-  { key: 'notes', label: 'הערות' },
-  { key: 'navigationNote', label: 'הערת ניווט' },
-];
+type Field = { key: string; label: string };
+type Nested = { list: string; label: string; fields: Field[] };
 
-const NESTED: { list: string; label: string; fields: { key: string; label: string }[] }[] = [
-  { list: 'gabbaim', label: 'גבאי', fields: [{ key: 'name', label: 'שם' }] },
-  { list: 'shiurim', label: 'שיעור', fields: [
-    { key: 'title', label: 'נושא' }, { key: 'rabbi', label: 'מגיש' }, { key: 'description', label: 'תיאור' }] },
-  { list: 'studyFrameworks', label: 'כולל / מדרשיה', fields: [
-    { key: 'title', label: 'שם' }, { key: 'rabbi', label: 'ר״מ' }, { key: 'notes', label: 'הערות' }] },
-  { list: 'synagogueEvents', label: 'אירוע', fields: [
-    { key: 'title', label: 'כותרת' }, { key: 'description', label: 'תיאור' }, { key: 'location', label: 'מקום' }] },
-];
+const NAME: Field = { key: 'name', label: 'שם' };
+const NEIGHBORHOOD: Field = { key: 'neighborhood', label: 'שכונה' };
+const ADDRESS: Field = { key: 'address', label: 'כתובת' };
+const DESCRIPTION: Field = { key: 'description', label: 'תיאור' };
+const NOTES: Field = { key: 'notes', label: 'הערות' };
+const CONTACT: Field = { key: 'contactName', label: 'איש קשר' };
+
+const TRANSLATABLE = {
+  synagogues: {
+    group: 'פרטי בית הכנסת',
+    fields: [
+      { key: 'name', label: 'שם בית הכנסת' },
+      NEIGHBORHOOD,
+      { key: 'rabbi', label: 'רב' },
+      { key: 'rabbiName', label: 'רב' },
+      { key: 'gabbaiName', label: 'גבאי' },
+      NOTES,
+      { key: 'navigationNote', label: 'הערת ניווט' },
+    ] as Field[],
+    nested: [
+      { list: 'gabbaim', label: 'גבאי', fields: [{ key: 'name', label: 'שם' }] },
+      { list: 'shiurim', label: 'שיעור', fields: [
+        { key: 'title', label: 'נושא' }, { key: 'rabbi', label: 'מגיש' }, { key: 'description', label: 'תיאור' }] },
+      { list: 'studyFrameworks', label: 'כולל / מדרשיה', fields: [
+        { key: 'title', label: 'שם' }, { key: 'rabbi', label: 'ר״מ' }, { key: 'notes', label: 'הערות' }] },
+      { list: 'synagogueEvents', label: 'אירוע', fields: [
+        { key: 'title', label: 'כותרת' }, { key: 'description', label: 'תיאור' }, { key: 'location', label: 'מקום' }] },
+    ] as Nested[],
+  },
+  businesses: { group: 'פרטי העסק', fields: [NAME, DESCRIPTION, NEIGHBORHOOD, ADDRESS], nested: [] as Nested[] },
+  events: {
+    group: 'פרטי האירוע',
+    fields: [{ key: 'title', label: 'כותרת' }, DESCRIPTION, { key: 'location', label: 'מקום' }, { key: 'organizer', label: 'מארגן' }],
+    nested: [] as Nested[],
+  },
+  mikvaot: { group: 'פרטי המקווה', fields: [NAME, NEIGHBORHOOD, ADDRESS, NOTES, DESCRIPTION], nested: [] as Nested[] },
+  gemachs: {
+    group: 'פרטי הגמ״ח',
+    fields: [NAME, DESCRIPTION, NEIGHBORHOOD, CONTACT, { key: 'hours', label: 'שעות' }],
+    nested: [] as Nested[],
+  },
+  cemeteries: { group: 'פרטי בית העלמין', fields: [NAME, NEIGHBORHOOD, ADDRESS, CONTACT, NOTES], nested: [] as Nested[] },
+  halls: { group: 'פרטי האולם', fields: [NAME, NEIGHBORHOOD, ADDRESS, CONTACT, NOTES], nested: [] as Nested[] },
+};
+export type TranslatableCollection = keyof typeof TRANSLATABLE;
 
 const HEB = /[א-ת]/;
 type Values = Record<Lang, string>;
 
 interface Row { id: string; group: string; label: string; he: string; kind: 'field' | 'phrase'; field?: string; values: Values }
 
-export default function TranslationsEditor({ synagogueId }: { synagogueId: string }) {
+interface Props {
+  collectionName: TranslatableCollection;
+  docId: string;
+  onDirtyChange?: (dirty: boolean) => void;
+}
+
+export default function TranslationsEditor({ collectionName, docId, onDirtyChange }: Props) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const snap = await getDoc(doc(db, 'synagogues', synagogueId));
+      const config = TRANSLATABLE[collectionName];
+      const snap = await getDoc(doc(db, collectionName, docId));
       const data = (snap.data() ?? {}) as Record<string, any>;
       const tr = (data.translations ?? {}) as Record<string, any>;
       const out: Row[] = [];
 
       const seenFields = new Set<string>();
-      for (const f of FIELDS) {
+      for (const f of config.fields) {
         const v = data[f.key];
         if (typeof v !== 'string' || !HEB.test(v) || seenFields.has(v + f.label)) continue;
         seenFields.add(v + f.label);
         out.push({
-          id: `f:${f.key}`, group: 'פרטי בית הכנסת', label: f.label, he: v, kind: 'field', field: f.key,
+          id: `f:${f.key}`, group: config.group, label: f.label, he: v, kind: 'field', field: f.key,
           values: { en: tr.en?.[f.key] ?? '', fr: tr.fr?.[f.key] ?? '', es: tr.es?.[f.key] ?? '' },
         });
       }
@@ -80,8 +119,8 @@ export default function TranslationsEditor({ synagogueId }: { synagogueId: strin
         const k = he.trim();
         if (!phrases.has(k)) phrases.set(k, where);
       };
-      addPhrase(data.address?.he, 'כתובת');
-      for (const n of NESTED) {
+      if (collectionName === 'synagogues') addPhrase(data.address?.he, 'כתובת');
+      for (const n of config.nested) {
         const arr = data[n.list];
         if (!Array.isArray(arr)) continue;
         for (const item of arr) for (const f of n.fields) addPhrase(item?.[f.key], `${n.label} · ${f.label}`);
@@ -100,7 +139,7 @@ export default function TranslationsEditor({ synagogueId }: { synagogueId: strin
     } finally {
       setLoading(false);
     }
-  }, [synagogueId]);
+  }, [collectionName, docId]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -114,7 +153,7 @@ export default function TranslationsEditor({ synagogueId }: { synagogueId: strin
     setSaving(true);
     try {
       // Re-read so a translation the function wrote meanwhile is not lost.
-      const snap = await getDoc(doc(db, 'synagogues', synagogueId));
+      const snap = await getDoc(doc(db, collectionName, docId));
       const cur = ((snap.data() ?? {}).translations ?? {}) as Record<string, any>;
       const next: Record<string, any> = { ...cur };
       for (const l of LANGS) next[l.key] = { ...(cur[l.key] ?? {}) };
@@ -132,8 +171,8 @@ export default function TranslationsEditor({ synagogueId }: { synagogueId: strin
           if (Object.keys(p).length) phrases[r.he] = p; else delete phrases[r.he];
         }
       }
-      next.phrases = phrases;
-      await updateDoc(doc(db, 'synagogues', synagogueId), { translations: next });
+      if (Object.keys(phrases).length) next.phrases = phrases; else delete next.phrases;
+      await updateDoc(doc(db, collectionName, docId), { translations: next });
       setDirty(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
@@ -151,9 +190,9 @@ export default function TranslationsEditor({ synagogueId }: { synagogueId: strin
   return (
     <div className="max-w-5xl">
       <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-slate-600 mb-5 leading-relaxed">
-        התרגום לאנגלית, צרפתית וספרדית נוצר אוטומטית בכל שמירה של בית הכנסת. אפשר לתקן כאן כל תרגום:
-        התיקון נשמר ויוצג באפליקציה. שדה ריק — האפליקציה תציג את התעתיק האוטומטי, או את העברית.
-        תיקון של שם, שכונה, רב והערות נשמר עד שהעברית עצמה תשונה; תיקון של גבאים, שיעורים ואירועים נשמר תמיד.
+        התרגום לאנגלית, צרפתית וספרדית נוצר אוטומטית בכל שמירה. אפשר לתקן כאן כל תרגום:
+        התיקון נשמר ויוצג באפליקציה. שדה ריק — האפליקציה תציג תעתיק אוטומטי, או את העברית.
+        תיקון של שדה נשמר עד שהעברית שלו תשונה; תיקון של גבאים, שיעורים ואירועים של בית כנסת נשמר תמיד.
         אם התרגומים עדיין לא הופיעו אחרי שמירה, המתן כמה שניות ולחץ על "רענן".
       </div>
 
@@ -170,6 +209,11 @@ export default function TranslationsEditor({ synagogueId }: { synagogueId: strin
       </div>
 
       {rows.length === 0 && <div className="text-slate-400 text-sm">אין טקסט בעברית לתרגום.</div>}
+      {!dirty && rows.length > 0 && rows.every(r => LANGS.every(l => !r.values[l.key])) && (
+        <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-sm text-amber-800 mb-4">
+          עדיין לא שמורים כאן תרגומים. הטקסט שמוצג באפליקציה בשפה אחרת הוא תעתיק אוטומטי שאינו נשמר.
+        </div>
+      )}
 
       {groups.map(g => (
         <div key={g} className="mb-6">

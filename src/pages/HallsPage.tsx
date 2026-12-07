@@ -9,6 +9,7 @@ import Modal from '../components/Modal';
 import { Plus, Trash2, PartyPopper } from 'lucide-react';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
 import { appError } from '../utils/dialogs';
+import TranslationsButton from '../components/TranslationsButton';
 
 // Event halls WITHOUT a kashrut certificate. A certified hall is a business
 // (type "אולם אירועים") and is edited in the businesses / kashrut pages.
@@ -160,9 +161,11 @@ export default function HallsPage() {
           columns={columns}
           data={halls}
           onRowClick={isAdmin ? openEdit : undefined}
-          actionsHeader="מחיקה"
           actions={isAdmin ? (h) => (
-            <button onClick={() => setDeleteId(h.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500"><Trash2 size={14} /></button>
+            <div className="flex items-center gap-1">
+              <TranslationsButton collectionName="halls" docId={h.id} name={h.name} />
+              <button onClick={() => setDeleteId(h.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500" title="מחיקה"><Trash2 size={14} /></button>
+            </div>
           ) : undefined}
         />
       )}
