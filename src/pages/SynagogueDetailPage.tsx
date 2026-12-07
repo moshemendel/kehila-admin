@@ -29,6 +29,7 @@ import ScheduleExceptionsEditor from '../components/ScheduleExceptionsEditor';
 import { PRESET_RAV_OVADIA, ZMANIM_PRESETS } from '../utils/zmanim';
 import type { ZmanimSettings } from '../utils/zmanim';
 import { appAlert, appError } from '../utils/dialogs';
+import SynagogueHallSection from '../components/SynagogueHallSection';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -1225,6 +1226,38 @@ export default function SynagogueDetailPage() {
                   />
                 </InfoField>
 
+                {/* Location — lat + lng on same row + map toggle */}
+                <div className="col-span-2">
+                  <label className={lbl}>מיקום</label>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1">
+                      <input
+                        value={info.latitude} onChange={e => setInfo(p => ({ ...p, latitude: e.target.value }))}
+                        type="number" step="any" placeholder="קו רוחב" className={inp}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <input
+                        value={info.longitude} onChange={e => setInfo(p => ({ ...p, longitude: e.target.value }))}
+                        type="number" step="any" placeholder="קו אורך" className={inp}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const lat = parseFloat(info.latitude);
+                        const lng = parseFloat(info.longitude);
+                        setPendingPick((lat && lng) ? { lat, lng } : null);
+                        setMapModalOpen(true);
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors flex-shrink-0"
+                    >
+                      <MapPin size={13} />
+                      בחר במפה
+                    </button>
+                  </div>
+                </div>
+
                 {/* Rabbi — name + phone on same row */}
                 <div className="col-span-2 grid grid-cols-2 gap-4">
                   <InfoField label="שם הרב">
@@ -1272,38 +1305,6 @@ export default function SynagogueDetailPage() {
                   >
                     <Plus size={12} /> הוסף גבאי
                   </button>
-                </div>
-
-                {/* Location — lat + lng on same row + map toggle */}
-                <div className="col-span-2">
-                  <label className={lbl}>מיקום</label>
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1">
-                      <input
-                        value={info.latitude} onChange={e => setInfo(p => ({ ...p, latitude: e.target.value }))}
-                        type="number" step="any" placeholder="קו רוחב" className={inp}
-                      />
-                    </div>
-                    <div className="flex-1">
-                      <input
-                        value={info.longitude} onChange={e => setInfo(p => ({ ...p, longitude: e.target.value }))}
-                        type="number" step="any" placeholder="קו אורך" className={inp}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const lat = parseFloat(info.latitude);
-                        const lng = parseFloat(info.longitude);
-                        setPendingPick((lat && lng) ? { lat, lng } : null);
-                        setMapModalOpen(true);
-                      }}
-                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors flex-shrink-0"
-                    >
-                      <MapPin size={13} />
-                      בחר במפה
-                    </button>
-                  </div>
                 </div>
 
                 {/* Pictures */}
@@ -1366,6 +1367,13 @@ export default function SynagogueDetailPage() {
               </button>
             </div>
           </Modal>
+        </div>
+      )}
+
+      {/* Hidden rather than unmounted, so what was typed survives a tab switch. */}
+      {id && cityId && (
+        <div hidden={tab !== 'info'}>
+          <SynagogueHallSection key={id} cityId={cityId} synagogueId={id} name={info.name} neighborhood={info.neighborhood} />
         </div>
       )}
 
