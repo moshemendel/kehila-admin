@@ -9,7 +9,7 @@ export const FOOD_TYPES: { key: FoodType; label: string }[] = [
 ];
 
 export const BUSINESS_TYPES: { key: BusinessType; label: string }[] = [
-  { key: 'serving', label: 'מסעדה / מזון מהיר' },
+  { key: 'serving', label: 'מסעדה / בית קפה' },
   { key: 'store', label: 'חנות מזון' },
   { key: 'catering', label: 'קייטרינג' },
   { key: 'hall', label: 'אולם אירועים' },
@@ -30,11 +30,17 @@ const FOOD = ['pizza', 'italian', 'burger', 'grill', 'shawarma', 'falafel', 'asi
 const STORE = ['butcher', 'fish', 'produce', 'grocery', 'deli', 'bakery', 'prepared', 'nuts', 'wine'];
 export const DIET_CATEGORIES = ['vegan', 'vegetarian', 'glutenfree'];
 
-export function kindCategoriesFor(type?: BusinessType): string[] {
-  const t = type ?? 'serving';
-  if (t === 'store') return STORE;
-  if (t === 'serving' || t === 'catering') return FOOD;
-  return [...new Set([...FOOD, ...STORE])];
+export function kindCategoriesFor(types: BusinessType[]): string[] {
+  return [...new Set(types.flatMap(t => t === 'store' ? STORE
+    : t === 'serving' || t === 'catering' ? FOOD
+    : [...FOOD, ...STORE]))];
+}
+
+/** A list that no longer contains businessType was left behind by an editor that
+ *  only knows the single field, so that field wins. Same rule as the app. */
+export function businessTypesOf(r: { businessType?: BusinessType; businessTypes?: BusinessType[] }): BusinessType[] {
+  const main = r.businessType ?? 'serving';
+  return r.businessTypes?.includes(main) ? r.businessTypes : [main];
 }
 
 /** meat/dairy/pareve once lived in `categories`: kept in the data, never shown. */

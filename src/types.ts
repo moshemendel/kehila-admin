@@ -419,6 +419,8 @@ export interface BusinessDepartment {
 
 export interface business {
   businessType?: BusinessType;
+  /** Everything the place is; businessType mirrors the first (see kehila-app). */
+  businessTypes?: BusinessType[];
   /** Framed crop of the main picture; absent = shown whole. A default crop (zoom 1, centred) is kept: it means cover. */
   imageCrop?: { url: string; zoom: number; fx: number; fy: number };
   id: string;

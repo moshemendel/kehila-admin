@@ -27,7 +27,7 @@ import MapTiles from '../components/MapTiles';
 import { appError } from '../utils/dialogs';
 import {
   BUSINESS_TYPES, CATEGORY_LABELS, DIET_CATEGORIES, FOOD_TYPES, allCategoryKeys, categoryText,
-  isLegacyFoodTypeKey, kindCategoriesFor, parseCategories,
+  isLegacyFoodTypeKey, kindCategoriesFor, parseCategories, businessTypesOf,
 } from '../utils/businessCategories';
 
 // Admin-created certs never set certifierType (that field only exists on kehila-app's
@@ -197,7 +197,7 @@ const DAYS_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי
 const DAYS_EN = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
 const EMPTY_FORM = {
-  name: '', categories: [] as string[], businessType: 'serving' as BusinessType, neighborhood: '', areaId: '', address: '',
+  name: '', categories: [] as string[], businessTypes: ['serving'] as BusinessType[], neighborhood: '', areaId: '', address: '',
   phone: '', website: '', description: '', isHidden: false,
   latitude:  undefined as number | undefined,
   longitude: undefined as number | undefined,
@@ -475,7 +475,7 @@ export default function BusinessesPage() {
     setEditing(row);
     setPendingId(row.id);
     setForm({
-      name: row.name, categories: allCategoryKeys(row), businessType: row.businessType ?? 'serving', neighborhood: row.neighborhood ?? '',
+      name: row.name, categories: allCategoryKeys(row), businessTypes: businessTypesOf(row), neighborhood: row.neighborhood ?? '',
       areaId: row.areaId ?? '',
       address: row.address ?? '', phone: row.phone ?? '', website: row.website ?? '',
       description: row.description ?? '', isHidden: row.isHidden ?? false,
@@ -519,7 +519,8 @@ export default function BusinessesPage() {
           name: form.name, neighborhood: form.neighborhood,
           categories: form.categories,
           category: form.categories.find(c => !isLegacyFoodTypeKey(c)) ?? form.categories[0] ?? '',
-          businessType: form.businessType,
+          businessType: form.businessTypes[0],
+          businessTypes: form.businessTypes,
           areaId: form.areaId || deleteField(),
           address: form.address,
           latitude:  form.latitude  ?? deleteField(),
@@ -809,16 +810,16 @@ export default function BusinessesPage() {
           {canManageKash && (
             <div className="grid grid-cols-2 gap-4">
               <Field label="שם *" colSpan><input value={form.name} onChange={f('name')} className={inp} /></Field>
-              <Field label="סוג עסק">
-                <select value={form.businessType} onChange={e => setForm(p => ({ ...p, businessType: e.target.value as BusinessType }))} className={inp}>
-                  {BUSINESS_TYPES.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
-                </select>
+              <Field label="סוג עסק (אפשר כמה)" colSpan>
+                {/* A business is at least one thing, so the last chip stays on. */}
+                <Chips options={BUSINESS_TYPES} value={form.businessTypes}
+                  onChange={businessTypes => { if (businessTypes.length) setForm(p => ({ ...p, businessTypes })); }} />
               </Field>
-              <Field label={form.businessType === 'store' ? 'סוג חנות' : 'סוג אוכל'} colSpan>
-                <Chips options={categoryChips(kindCategoriesFor(form.businessType))} value={form.categories}
+              <Field label={!form.businessTypes.includes('store') ? 'סוג אוכל' : form.businessTypes.length === 1 ? 'סוג חנות' : 'סוג אוכל / חנות'} colSpan>
+                <Chips options={categoryChips(kindCategoriesFor(form.businessTypes))} value={form.categories}
                   onChange={categories => setForm(p => ({ ...p, categories }))} />
               </Field>
-              {(form.businessType === 'serving' || form.businessType === 'catering') && (
+              {(form.businessTypes.includes('serving') || form.businessTypes.includes('catering')) && (
                 <Field label="אפשרויות בתפריט" colSpan>
                   <Chips options={categoryChips(DIET_CATEGORIES)} value={form.categories}
                     onChange={categories => setForm(p => ({ ...p, categories }))} />
