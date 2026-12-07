@@ -371,8 +371,14 @@ export interface Mikveh {
 
 export type KosherLevel = 'mehadrin' | 'regular' | 'chalav_israel' | 'bishul_israel' | 'glatt';
 
+/** Meat / dairy / pareve — a kashrut fact, never the business's own choice. */
+export type FoodType = 'meat' | 'dairy' | 'pareve';
+export type BusinessType = 'serving' | 'store' | 'catering' | 'hall' | 'factory' | 'other';
+
 export interface KosherCertificate {
   id: string;
+  /** What this certificate covers; absent = not stated yet. */
+  foodTypes?: FoodType[];
   issuedBy: string;
   kosherLevel: KosherLevel[];
   validFrom: string;
@@ -403,6 +409,7 @@ export interface BusinessDepartment {
   id: string;
   name: string;
   categories?: string[];
+  foodTypes?: FoodType[];
   kosherLevel: KosherLevel[];
   issuedBy?: string;
   mashgiachName?: string;
@@ -411,6 +418,7 @@ export interface BusinessDepartment {
 }
 
 export interface business {
+  businessType?: BusinessType;
   /** Framed crop of the main picture; absent = shown whole. A default crop (zoom 1, centred) is kept: it means cover. */
   imageCrop?: { url: string; zoom: number; fx: number; fy: number };
   id: string;

@@ -7,7 +7,7 @@ import { db } from '../firebase';
 import { useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useMapSync } from '../contexts/MapSyncContext';
-import type { business, BusinessDepartment, KosherCertificate, KosherLevel, City, KashrutUpdate, Area } from '../types';
+import type { business, BusinessDepartment, BusinessType, FoodType, KosherCertificate, KosherLevel, City, KashrutUpdate, Area } from '../types';
 import DataTable, { type Column } from '../components/DataTable';
 import Modal from '../components/Modal';
 import AddressGeocodeField from '../components/AddressGeocodeField';
@@ -25,6 +25,10 @@ import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import { sendPush } from '../utils/push';
 import MapTiles from '../components/MapTiles';
 import { appError } from '../utils/dialogs';
+import {
+  BUSINESS_TYPES, CATEGORY_LABELS, DIET_CATEGORIES, FOOD_TYPES, allCategoryKeys, categoryText,
+  isLegacyFoodTypeKey, kindCategoriesFor, parseCategories,
+} from '../utils/businessCategories';
 
 // Admin-created certs never set certifierType (that field only exists on kehila-app's
 // richer type), so this is the name-based fallback kehila-app's own isLocalRabbanut
@@ -154,7 +158,28 @@ function MapPicker({ lat, lng, onPick }: { lat: number | null; lng: number | nul
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const CATEGORIES = ['בשרי', 'חלבי', 'פרווה', 'טבעוני', 'קפה', 'מאפייה'];
+/** Multi-choice pill buttons. */
+function Chips<K extends string>({ options, value, onChange }: {
+  options: { key: K; label: string }[]; value: K[]; onChange: (next: K[]) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {options.map(({ key, label }) => {
+        const on = value.includes(key);
+        return (
+          <button key={key} type="button" onClick={() => onChange(on ? value.filter(v => v !== key) : [...value, key])}
+            className={`px-2.5 py-1 rounded-lg text-xs border ${on ? 'bg-[#1B3A6B] text-white border-[#1B3A6B]' : 'bg-white text-slate-600 border-slate-200'}`}>
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const categoryChips = (keys: string[]) => keys.map(key => ({ key, label: CATEGORY_LABELS[key] ?? key }));
+
+const foodTypeText = (types?: FoodType[]) => FOOD_TYPES.filter(t => types?.includes(t.key)).map(t => t.label).join(' / ');
 
 const KOSHER_LEVELS: { value: KosherLevel; label: string }[] = [
   { value: 'mehadrin',      label: 'מהדרין'      },
@@ -172,7 +197,7 @@ const DAYS_HE = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי
 const DAYS_EN = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
 const EMPTY_FORM = {
-  name: '', category: 'בשרי', neighborhood: '', areaId: '', address: '',
+  name: '', categories: [] as string[], businessType: 'serving' as BusinessType, neighborhood: '', areaId: '', address: '',
   phone: '', website: '', description: '', isHidden: false,
   latitude:  undefined as number | undefined,
   longitude: undefined as number | undefined,
@@ -226,6 +251,11 @@ function CertForm({ draft, onChange, onSave, onCancel, isNew, imageDir, tracker 
           <input type="date" value={draft.validUntil}
             onChange={e => onChange({ ...draft, validUntil: e.target.value })} className={inp} />
         </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-slate-600 mb-2">בשרי / חלבי / פרווה</label>
+        <Chips options={FOOD_TYPES} value={draft.foodTypes ?? []} onChange={foodTypes => onChange({ ...draft, foodTypes })} />
       </div>
 
       <div>
@@ -445,7 +475,7 @@ export default function BusinessesPage() {
     setEditing(row);
     setPendingId(row.id);
     setForm({
-      name: row.name, category: row.category, neighborhood: row.neighborhood ?? '',
+      name: row.name, categories: allCategoryKeys(row), businessType: row.businessType ?? 'serving', neighborhood: row.neighborhood ?? '',
       areaId: row.areaId ?? '',
       address: row.address ?? '', phone: row.phone ?? '', website: row.website ?? '',
       description: row.description ?? '', isHidden: row.isHidden ?? false,
@@ -486,7 +516,10 @@ export default function BusinessesPage() {
       await setDoc(doc(db, 'businesses', id), {
         ...editing,
         ...(canManageKash ? {
-          name: form.name, category: form.category, neighborhood: form.neighborhood,
+          name: form.name, neighborhood: form.neighborhood,
+          categories: form.categories,
+          category: form.categories.find(c => !isLegacyFoodTypeKey(c)) ?? form.categories[0] ?? '',
+          businessType: form.businessType,
           areaId: form.areaId || deleteField(),
           address: form.address,
           latitude:  form.latitude  ?? deleteField(),
@@ -494,6 +527,7 @@ export default function BusinessesPage() {
           isHidden: rabbanutDeactivated ? true : rabbanutReactivated ? false : form.isHidden,
           departments: departments.filter(d => d.name.trim()).map(d => ({
             id: d.id, name: d.name.trim(), categories: d.categories ?? [],
+            ...(d.foodTypes?.length ? { foodTypes: d.foodTypes } : {}),
             kosherLevel: d.kosherLevel.length ? d.kosherLevel : ['regular'],
             ...(d.mashgiachName?.trim() ? { mashgiachName: d.mashgiachName.trim() } : {}),
             ...(d.mashgiachPhone?.trim() ? { mashgiachPhone: d.mashgiachPhone.trim() } : {}),
@@ -595,8 +629,9 @@ export default function BusinessesPage() {
   const handleImport = async (rows: Partial<business>[]) => {
     await Promise.all(rows.map(row => {
       const id = nanoid();
+      const categories = parseCategories(String(row.category ?? ''));
       return setDoc(doc(db, 'businesses', id), {
-        ...row, id, cityId, kosherCertificates: [], openingHours: {}, updatedAt: serverTimestamp(),
+        ...row, categories, category: categories[0] ?? '', id, cityId, kosherCertificates: [], openingHours: {}, updatedAt: serverTimestamp(),
       });
     }));
     load();
@@ -605,7 +640,7 @@ export default function BusinessesPage() {
   const handleExport = () => {
     exportToExcel(
       data.map(r => ({
-        'שם': r.name, 'קטגוריה': r.category, 'שכונה': r.neighborhood ?? '',
+        'שם': r.name, 'קטגוריה': categoryText(r), 'שכונה': r.neighborhood ?? '',
         'כתובת': r.address, 'טלפון': r.phone ?? '', 'אתר': r.website ?? '',
         'מוסתר': r.isHidden ? 'כן' : 'לא',
         'תעודות': r.kosherCertificates.filter(c => c.isActive).map(c => c.issuedBy).join(', '),
@@ -619,7 +654,7 @@ export default function BusinessesPage() {
 
   const startAddCert  = () => { setCertDraft(EMPTY_CERT); setCertNewId(nanoid()); setCertEditId('new'); };
   const startEditCert = (c: KosherCertificate) => {
-    setCertDraft({ issuedBy: c.issuedBy, kosherLevel: [...c.kosherLevel], validFrom: c.validFrom, validUntil: c.validUntil, isActive: c.isActive, notes: c.notes ?? '', imageUrl: c.imageUrl ?? '' });
+    setCertDraft({ foodTypes: c.foodTypes ?? [], issuedBy: c.issuedBy, kosherLevel: [...c.kosherLevel], validFrom: c.validFrom, validUntil: c.validUntil, isActive: c.isActive, notes: c.notes ?? '', imageUrl: c.imageUrl ?? '' });
     setCertEditId(c.id);
   };
   const saveCert = () => {
@@ -649,7 +684,7 @@ export default function BusinessesPage() {
 
   const columns: Column<business>[] = [
     { key: 'name',     header: 'שם',       sortable: true },
-    { key: 'category', header: 'קטגוריה' },
+    { key: 'category', header: 'קטגוריה', render: r => categoryText(r) || '—' },
     { key: 'neighborhood', header: 'שכונה', sortable: true },
     ...(areas.length > 1 ? [{ key: 'areaId', header: 'יישוב', render: (r: business) => areaName(r.areaId) } as Column<business>] : []),
     { key: 'address',  header: 'כתובת' },
@@ -746,7 +781,7 @@ export default function BusinessesPage() {
         </div>
       ) : (
         <DataTable
-          data={filteredData} columns={columns} searchKeys={['name', 'category', 'neighborhood', 'address']}
+          data={filteredData} columns={columns} searchKeys={['name', 'neighborhood', 'address']} searchText={categoryText}
           onRowClick={row => canEdit(row) ? openEdit(row) : undefined}
           actionsHeader="מחיקה"
           actions={canManageKash ? (row => canEdit(row) ? (
@@ -766,7 +801,7 @@ export default function BusinessesPage() {
             <div className="bg-slate-50 rounded-xl px-4 py-3 flex items-center gap-3 border border-slate-100">
               <span className="font-bold text-slate-800 text-sm">{editing.name}</span>
               <span className="text-slate-300">·</span>
-              <span className="text-slate-500 text-xs">{editing.category}</span>
+              <span className="text-slate-500 text-xs">{categoryText(editing)}</span>
             </div>
           )}
 
@@ -774,11 +809,21 @@ export default function BusinessesPage() {
           {canManageKash && (
             <div className="grid grid-cols-2 gap-4">
               <Field label="שם *" colSpan><input value={form.name} onChange={f('name')} className={inp} /></Field>
-              <Field label="קטגוריה">
-                <select value={form.category} onChange={f('category')} className={inp}>
-                  {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+              <Field label="סוג עסק">
+                <select value={form.businessType} onChange={e => setForm(p => ({ ...p, businessType: e.target.value as BusinessType }))} className={inp}>
+                  {BUSINESS_TYPES.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
                 </select>
               </Field>
+              <Field label={form.businessType === 'store' ? 'סוג חנות' : 'סוג אוכל'} colSpan>
+                <Chips options={categoryChips(kindCategoriesFor(form.businessType))} value={form.categories}
+                  onChange={categories => setForm(p => ({ ...p, categories }))} />
+              </Field>
+              {(form.businessType === 'serving' || form.businessType === 'catering') && (
+                <Field label="אפשרויות בתפריט" colSpan>
+                  <Chips options={categoryChips(DIET_CATEGORIES)} value={form.categories}
+                    onChange={categories => setForm(p => ({ ...p, categories }))} />
+                </Field>
+              )}
               <Field label="שכונה">
                 {addingNeighborhood ? (
                   <div className="flex gap-1.5">
@@ -942,7 +987,7 @@ export default function BusinessesPage() {
                           {cert.issuedBy}
                         </div>
                         <div className="text-xs text-slate-500 mt-0.5">
-                          {cert.kosherLevel.map(l => KL_LABEL[l]).join(' · ')}
+                          {[foodTypeText(cert.foodTypes) || 'בשרי/חלבי לא צוין', ...cert.kosherLevel.map(l => KL_LABEL[l])].join(' · ')}
                           {cert.validUntil && ` · תוקף עד ${cert.validUntil}`}
                         </div>
                       </div>
@@ -995,6 +1040,7 @@ export default function BusinessesPage() {
                           <Trash2 size={14} />
                         </button>
                       </div>
+                      <Chips options={FOOD_TYPES} value={d.foodTypes ?? []} onChange={foodTypes => patch({ foodTypes })} />
                       <div className="flex flex-wrap gap-1.5">
                         {KOSHER_LEVELS.map(l => (
                           <button key={l.value} onClick={() => toggle(l.value)}
@@ -1114,7 +1160,7 @@ export default function BusinessesPage() {
         title="ייבוא עסקים מ-Excel" templateFilename="עסקים_כשרים"
         fields={[
           { key: 'name', label: 'שם', required: true },
-          { key: 'category', label: 'קטגוריה', required: true },
+          { key: 'category', label: 'קטגוריה' },
           { key: 'neighborhood', label: 'שכונה' },
           { key: 'address', label: 'כתובת', required: true },
           { key: 'phone', label: 'טלפון' },

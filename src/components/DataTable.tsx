@@ -14,6 +14,8 @@ interface Props<T extends { id: string }> {
   columns: Column<T>[];
   onRowClick?: (row: T) => void;
   searchKeys?: (keyof T)[];
+  /** Extra text to search per row, e.g. translated labels of stored keys. */
+  searchText?: (row: T) => string;
   actions?: (row: T) => React.ReactNode;
   /**
    * Header for the actions column. Defaults to the generic "פעולות" — pass
@@ -31,7 +33,7 @@ interface Props<T extends { id: string }> {
 }
 
 export default function DataTable<T extends { id: string }>({
-  data, columns, onRowClick, searchKeys = [], actions, actionsHeader = 'פעולות', pageSize = 20,
+  data, columns, onRowClick, searchKeys = [], searchText, actions, actionsHeader = 'פעולות', pageSize = 20,
   rowId, highlightId,
 }: Props<T>) {
   const [query, setQuery] = useState('');
@@ -44,8 +46,9 @@ export default function DataTable<T extends { id: string }>({
     const q = query.toLowerCase();
     return data.filter(row =>
       searchKeys.some(k => String((row as any)[k] ?? '').toLowerCase().includes(q))
+      || (searchText?.(row) ?? '').toLowerCase().includes(q)
     );
-  }, [data, query, searchKeys]);
+  }, [data, query, searchKeys, searchText]);
 
   const sorted = useMemo(() => {
     if (!sortKey) return filtered;
