@@ -711,6 +711,9 @@ export default function BusinessesPage() {
 
   const columns: Column<business>[] = [
     { key: 'name',     header: 'שם',       sortable: true },
+    { key: 'neighborhood', header: 'שכונה', sortable: true },
+    ...(areas.length > 1 ? [{ key: 'areaId', header: 'יישוב', render: (r: business) => areaName(r.areaId) } as Column<business>] : []),
+    { key: 'address',  header: 'כתובת' },
     {
       key: 'businessType', header: 'סוג עסק', sortable: true, sortValue: businessTypesText,
       // The app lists a business with no stored type as a restaurant, so say which it is.
@@ -720,9 +723,6 @@ export default function BusinessesPage() {
     },
     { key: 'category', header: 'סוג אוכל', sortable: true, sortValue: categoryText, render: r => categoryText(r) || '—' },
     { key: 'foodTypes', header: 'בשרי/חלבי', sortable: true, sortValue: foodTypesText, render: r => foodTypesText(r) || '—' },
-    { key: 'neighborhood', header: 'שכונה', sortable: true },
-    ...(areas.length > 1 ? [{ key: 'areaId', header: 'יישוב', render: (r: business) => areaName(r.areaId) } as Column<business>] : []),
-    { key: 'address',  header: 'כתובת' },
     {
       key: 'kosherCertificates', header: 'כשרות',
       render: r => (
