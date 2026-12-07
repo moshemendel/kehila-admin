@@ -741,6 +741,8 @@ export default function SynagogueDetailPage() {
   // content_admin and synagogue_manager could open this page (read is public)
   // but every save attempt failed with permission-denied.
   const isAdmin = roles.some(r => cat.byKey(r)?.content) || roles.includes('synagogue_manager');
+  // Correcting the app's translations is for the dev team and super admins only.
+  const canEditTranslations = roles.includes('super_admin') || roles.includes('dev');
   const [syn, setSyn] = useState<Synagogue | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('info');
@@ -1077,7 +1079,7 @@ export default function SynagogueDetailPage() {
     { key: 'zmanim',        label: 'שיטת זמנים' },
     { key: 'shiurim',       label: `שיעורים (${shiurim.length})` },
     { key: 'announcements', label: `אירועים (${announcements.length})` },
-    { key: 'translations',  label: 'תרגומים' },
+    ...(canEditTranslations ? [{ key: 'translations' as const, label: 'תרגומים' }] : []),
   ];
 
   // The locality whose official street list applies to whatever's in the
@@ -1531,7 +1533,7 @@ export default function SynagogueDetailPage() {
       )}
 
       {/* ── Announcements ──────────────────────────────────────────────────────── */}
-      {tab === 'translations' && id && <TranslationsEditor synagogueId={id} />}
+      {tab === 'translations' && canEditTranslations && id && <TranslationsEditor synagogueId={id} />}
 
       {tab === 'announcements' && (() => {
         // Announcements without a startDate can't be judged past, so they stay "upcoming".
