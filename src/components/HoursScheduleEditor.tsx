@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
-import type { DayKey, HoursBlock, ZmanimAnchor } from '../types';
+import type { DayKey, HoursBlock, HoursTiming, ZmanimAnchor } from '../types';
 import { nanoid } from '../utils/nanoid';
 import { appAlert } from '../utils/dialogs';
 
@@ -22,10 +22,28 @@ function anchorFormula(anchor: ZmanimAnchor, offsetMin = 0, proportional = false
   return `${base} ${offsetMin > 0 ? '+' : ''}${offsetMin}${suffix}`;
 }
 
-function blockFormula(block: HoursBlock): string {
+const SEASON_LABEL = { summer: 'שעון קיץ', winter: 'שעון חורף' } as const;
+
+function blockFormula(block: HoursTiming): string {
   const start = block.startAnchor ? anchorFormula(block.startAnchor, block.startOffsetMin, block.startProportional) : block.start;
   const end   = block.endAnchor   ? anchorFormula(block.endAnchor,   block.endOffsetMin,   block.endProportional)   : block.end;
   return `${start}–${end}`;
+}
+
+/** The block's hours with its season, or both seasons' hours. */
+function describeBlock(block: HoursBlock): string {
+  if (block.winter) {
+    return `${SEASON_LABEL.summer} ${blockFormula(block)} · ${SEASON_LABEL.winter} ${blockFormula(block.winter)}`;
+  }
+  return block.season ? `${blockFormula(block)} · ${SEASON_LABEL[block.season]}` : blockFormula(block);
+}
+
+function timingOf(b: HoursTiming): HoursTiming {
+  return {
+    start: b.start, end: b.end,
+    startAnchor: b.startAnchor, startOffsetMin: b.startOffsetMin, startProportional: b.startProportional,
+    endAnchor: b.endAnchor, endOffsetMin: b.endOffsetMin, endProportional: b.endProportional,
+  };
 }
 
 export interface HoursScheduleEditorProps {
@@ -42,9 +60,31 @@ export interface HoursScheduleEditorProps {
 // SlotModal). Formula-only display here — no zmanim engine in this app.
 export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEditorProps) {
   const [draft, setDraft] = useState<HoursBlock | null>(null);
+  const [side, setSide] = useState<'summer' | 'winter'>('summer');
+  // The hours the two boundary fields show and change.
+  const timing = draft ? (side === 'winter' && draft.winter ? draft.winter : draft) : null;
+
+  function setTiming(patch: Partial<HoursTiming>) {
+    setDraft(d => {
+      if (!d) return d;
+      return side === 'winter' && d.winter ? { ...d, winter: { ...d.winter, ...patch } } : { ...d, ...patch };
+    });
+  }
+
+  function editBlock(block: HoursBlock) {
+    setSide('summer');
+    setDraft(block);
+  }
+
+  function pickSeason(key: 'all' | 'summer' | 'winter' | 'split') {
+    if (!draft) return;
+    setSide('summer');
+    if (key === 'split') setDraft({ ...draft, season: undefined, winter: draft.winter ?? timingOf(draft) });
+    else setDraft({ ...draft, season: key === 'all' ? undefined : key, winter: undefined });
+  }
 
   function openNew() {
-    setDraft({ id: nanoid(8), days: [], start: '18:00', end: '22:00' });
+    editBlock({ id: nanoid(8), days: [], start: '18:00', end: '22:00' });
   }
 
   function toggleDay(day: DayKey) {
@@ -60,7 +100,8 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
     if (draft.days.length === 0) { appAlert('יש לבחור לפחות יום אחד'); return; }
     // Can't compare unresolved anchor-relative times as strings — only
     // validate ordering when both boundaries are fixed clock times.
-    if (!draft.startAnchor && !draft.endAnchor && draft.start >= draft.end) {
+    const badOrder = (t: HoursTiming) => !t.startAnchor && !t.endAnchor && t.start >= t.end;
+    if (badOrder(draft) || (draft.winter && badOrder(draft.winter))) {
       appAlert('שעת הפתיחה חייבת להיות לפני שעת הסגירה'); return;
     }
     const exists = value.some(b => b.id === draft.id);
@@ -92,8 +133,8 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
               </span>
             ))}
           </div>
-          <span className="flex-1 text-sm font-semibold text-slate-700">{blockFormula(block)}</span>
-          <button type="button" onClick={() => setDraft({ ...block })} className="p-1 text-slate-400 hover:text-blue-600">
+          <span className="flex-1 text-sm font-semibold text-slate-700">{describeBlock(block)}</span>
+          <button type="button" onClick={() => editBlock({ ...block })} className="p-1 text-slate-400 hover:text-blue-600">
             <Pencil size={14} />
           </button>
           <button type="button" onClick={() => deleteBlock(block.id)} className="p-1 text-slate-400 hover:text-red-500">
@@ -125,28 +166,57 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
             </div>
           </div>
 
+          <div>
+            <label className="block text-xs font-semibold text-slate-500 mb-1">באיזו עונה</label>
+            <div className="flex rounded-lg border border-slate-200 overflow-hidden">
+              {([
+                { key: 'all', label: 'כל השנה', active: !draft.winter && !draft.season },
+                { key: 'summer', label: 'קיץ בלבד', active: !draft.winter && draft.season === 'summer' },
+                { key: 'winter', label: 'חורף בלבד', active: !draft.winter && draft.season === 'winter' },
+                { key: 'split', label: 'שונה בקיץ ובחורף', active: !!draft.winter },
+              ] as const).map(({ key, label, active }) => (
+                <button key={key} type="button" onClick={() => pickSeason(key)}
+                  className={`flex-1 py-1.5 text-xs font-semibold ${active ? 'bg-[#1B3A6B] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {draft.winter && (
+              <div className="flex rounded-lg border border-slate-200 overflow-hidden mt-1.5">
+                {(['summer', 'winter'] as const).map(k => (
+                  <button key={k} type="button" onClick={() => setSide(k)}
+                    className={`flex-1 py-1.5 text-xs font-semibold ${side === k ? 'bg-[#1B3A6B] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+                    {SEASON_LABEL[k]}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           <BoundaryField
+            key={`start-${side}`}
             label="פתיחה"
-            time={draft.start}
-            anchor={draft.startAnchor}
-            offsetMin={draft.startOffsetMin}
-            proportional={draft.startProportional}
-            onSetFixed={t => setDraft({ ...draft, start: t, startAnchor: undefined, startOffsetMin: undefined, startProportional: undefined })}
-            onSetAnchor={a => setDraft({ ...draft, start: '', startAnchor: a, startOffsetMin: draft.startOffsetMin ?? 0 })}
-            onSetOffset={o => setDraft({ ...draft, startOffsetMin: o })}
-            onSetProportional={p => setDraft({ ...draft, startProportional: p })}
+            time={timing!.start}
+            anchor={timing!.startAnchor}
+            offsetMin={timing!.startOffsetMin}
+            proportional={timing!.startProportional}
+            onSetFixed={t => setTiming({ start: t, startAnchor: undefined, startOffsetMin: undefined, startProportional: undefined })}
+            onSetAnchor={a => setTiming({ start: '', startAnchor: a, startOffsetMin: timing!.startOffsetMin ?? 0 })}
+            onSetOffset={o => setTiming({ startOffsetMin: o })}
+            onSetProportional={p => setTiming({ startProportional: p })}
           />
 
           <BoundaryField
+            key={`end-${side}`}
             label="סגירה"
-            time={draft.end}
-            anchor={draft.endAnchor}
-            offsetMin={draft.endOffsetMin}
-            proportional={draft.endProportional}
-            onSetFixed={t => setDraft({ ...draft, end: t, endAnchor: undefined, endOffsetMin: undefined, endProportional: undefined })}
-            onSetAnchor={a => setDraft({ ...draft, end: '', endAnchor: a, endOffsetMin: draft.endOffsetMin ?? 0 })}
-            onSetOffset={o => setDraft({ ...draft, endOffsetMin: o })}
-            onSetProportional={p => setDraft({ ...draft, endProportional: p })}
+            time={timing!.end}
+            anchor={timing!.endAnchor}
+            offsetMin={timing!.endOffsetMin}
+            proportional={timing!.endProportional}
+            onSetFixed={t => setTiming({ end: t, endAnchor: undefined, endOffsetMin: undefined, endProportional: undefined })}
+            onSetAnchor={a => setTiming({ end: '', endAnchor: a, endOffsetMin: timing!.endOffsetMin ?? 0 })}
+            onSetOffset={o => setTiming({ endOffsetMin: o })}
+            onSetProportional={p => setTiming({ endProportional: p })}
           />
 
           <div className="flex gap-2 pt-1">
