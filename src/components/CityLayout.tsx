@@ -8,6 +8,7 @@ import { useCityContext } from '../contexts/CityContext';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
 import { MapSyncProvider } from '../contexts/MapSyncContext';
 import type { City, UserRole } from '../types';
+import GuidesLink from './GuidesLink';
 import {
   Building2, Droplets, UtensilsCrossed, CalendarDays,
   Users, LayoutDashboard, Map, LogOut, Shield, Gift, PartyPopper,
@@ -204,6 +205,8 @@ export default function CityLayout() {
               </div>
             )}
           </nav>
+
+          <GuidesLink className="flex items-center gap-3 px-5 py-3 text-sm font-medium border-t border-white/10 text-blue-200 hover:bg-white/8 hover:text-white transition-colors" />
 
           {/* User + logout */}
           <div className="px-5 py-4 border-t border-white/10">

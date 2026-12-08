@@ -3,6 +3,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import type { AppUser } from '../types';
+import GuidesLink from './GuidesLink';
 import { LogOut, MapPin, BarChart2, Activity, Bell, Smartphone, BookOpen } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
@@ -80,6 +81,8 @@ export default function Layout({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
+
+        <GuidesLink size={18} className="flex items-center gap-3 px-5 py-3 text-sm font-medium border-t border-white/10 text-blue-200 hover:bg-white/8 hover:text-white transition-colors" />
 
         {/* User + logout */}
         <div className="px-5 py-4 border-t border-white/10">

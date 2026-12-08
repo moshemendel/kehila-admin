@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { auth, db } from '../firebase';
 import type { UserRole } from '../types';
 import { mayOpenConsole } from '../utils/consoleAccess';
+import GuidesLink from '../components/GuidesLink';
 
 export default function Login() {
   const [email, setEmail]     = useState('');
@@ -144,6 +145,8 @@ export default function Login() {
             כניסה עם Google
           </button>
         </form>
+
+        <GuidesLink size={15} className="mt-5 flex items-center justify-center gap-1.5 text-xs text-blue-600 hover:underline" />
       </div>
     </div>
   );
