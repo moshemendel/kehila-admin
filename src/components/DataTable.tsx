@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useLayoutEffect, type RefObject } from 'react';
 import { Search, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { useColumnWidths } from '../utils/useColumnWidths';
 
 export interface Column<T> {
   key: keyof T | string;
@@ -32,6 +33,37 @@ interface Props<T extends { id: string }> {
   pageSize?: number;
   rowId?: (row: T) => string;
   highlightId?: string;
+}
+
+/** Kept under the table: the pagination row and the page's bottom padding. */
+const BELOW = 80;
+const MIN_HEIGHT = 320;
+
+/**
+ * The height left for the table inside the page's scroll area, so that the table
+ * scrolls and the page does not. What sits above it differs from page to page
+ * (and loads late), so it is measured rather than assumed.
+ */
+function useRoomForTable(frame: RefObject<HTMLDivElement | null>) {
+  const [height, setHeight] = useState<number>();
+  useLayoutEffect(() => {
+    const el = frame.current;
+    const main = el?.closest('main');
+    if (!el || !main) return;
+    const measure = () => {
+      const above = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+      const room = main.clientHeight - above - BELOW;
+      // A table far down a long page (a second one) gets a whole screen of its own.
+      setHeight(room >= MIN_HEIGHT ? room : Math.max(MIN_HEIGHT, main.clientHeight - BELOW));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(main);
+    // Anything appearing above the table changes the size of one of these.
+    for (let node = el.parentElement; node && node !== main; node = node.parentElement) watch.observe(node);
+    return () => watch.disconnect();
+  }, [frame]);
+  return height;
 }
 
 export default function DataTable<T extends { id: string }>({
@@ -74,6 +106,13 @@ export default function DataTable<T extends { id: string }>({
 
   const handleSearch = (v: string) => { setQuery(v); setPage(0); };
 
+  const keys = [...columns.map(c => String(c.key)), ...(actions ? ['_actions'] : [])];
+  const { widths, total, handle, fit, reset } = useColumnWidths(keys);
+  const frame = useRef<HTMLDivElement>(null);
+  const height = useRoomForTable(frame);
+  // Sticks to the top of the table's own scroll area.
+  const head = 'sticky top-0 z-10 bg-slate-50 shadow-[inset_0_-1px_0_#e2e8f0] text-right px-4 py-3 font-semibold text-slate-600';
+
   return (
     <div className="flex flex-col gap-3">
       {/* Search */}
@@ -88,17 +127,30 @@ export default function DataTable<T extends { id: string }>({
       </div>
 
       {/* Count */}
-      <div className="text-xs text-slate-400">{filtered.length} רשומות</div>
+      <div className="flex items-center justify-between text-xs text-slate-400">
+        <span>{filtered.length} רשומות</span>
+        {widths ? (
+          <span className="flex gap-3">
+            <button type="button" onClick={() => frame.current && fit(frame.current.clientWidth)} className="text-blue-600 hover:underline">התאם לרוחב הדף</button>
+            <button type="button" onClick={reset} className="text-blue-600 hover:underline">איפוס רוחב העמודות</button>
+          </span>
+        ) : <span>גוררים את קצה הכותרת לשינוי רוחב עמודה</span>}
+      </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-sm">
+      {/* Scrolls in both directions inside the page, so the header and the sideways scrollbar stay in view. */}
+      <div ref={frame} style={{ maxHeight: height }} className="overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        {/* Fixed layout only once someone has chosen widths; until then the browser sizes the columns. */}
+        <table className={`text-sm ${widths ? 'table-fixed [&_td]:overflow-hidden [&_td]:break-words [&_th]:overflow-hidden' : 'w-full'}`}
+          style={widths ? { width: total, minWidth: '100%' } : undefined}>
+          {widths && <colgroup>{keys.map(k => <col key={k} style={{ width: widths[k] }} />)}</colgroup>}
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200">
+            <tr>
               {columns.map(col => (
                 <th
                   key={String(col.key)}
-                  className={`text-right px-4 py-3 font-semibold text-slate-600 whitespace-nowrap ${col.width ?? ''} ${col.sortable ? 'cursor-pointer select-none hover:bg-slate-100' : ''}`}
+                  data-col={String(col.key)}
+                  className={`${head} whitespace-nowrap ${col.width ?? ''} ${col.sortable ? 'cursor-pointer select-none hover:bg-slate-100' : ''}`}
                   onClick={() => col.sortable && toggleSort(String(col.key))}
                 >
                   <span className="flex items-center gap-1 justify-start">
@@ -109,9 +161,10 @@ export default function DataTable<T extends { id: string }>({
                         : <ChevronsUpDown size={13} className="text-slate-300" />
                     )}
                   </span>
+                  {handle(String(col.key), col.header)}
                 </th>
               ))}
-              {actions && <th className="text-right px-4 py-3 font-semibold text-slate-600 w-24">{actionsHeader}</th>}
+              {actions && <th data-col="_actions" className={`${head} w-24`}>{actionsHeader}</th>}
             </tr>
           </thead>
           <tbody>

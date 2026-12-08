@@ -185,10 +185,11 @@ export default function BusinessesPage() {
     {
       key: 'kosherCertificates', header: 'כשרות',
       render: r => (
-        <div className="flex items-center gap-1">
+        // One certificate to a line, each name whole.
+        <div className="flex flex-col items-start gap-1">
           {r.kosherCertificates.filter(c => c.isActive).map(c => (
-            <span key={c.id} className="flex items-center gap-1 text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full border border-green-100">
-              <ShieldCheck size={11} /> {c.issuedBy}
+            <span key={c.id} className="flex items-center gap-1 whitespace-nowrap text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full border border-green-100">
+              <ShieldCheck size={11} className="shrink-0" /> {c.issuedBy}
             </span>
           ))}
         </div>
