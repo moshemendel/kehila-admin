@@ -28,6 +28,8 @@ interface SendOptions {
   areaIds?: string[] | null;
   /** 'women' skips accounts that said גבר; 'men' skips those that said אישה. */
   audience?: 'men' | 'women' | null;
+  /** What happened, so the server can word it in each device's language (functions/src/pushText.ts). */
+  template?: Record<string, unknown>;
 }
 
 /**
@@ -36,7 +38,7 @@ interface SendOptions {
  * Stale tokens (DeviceNotRegistered) are removed from Firestore automatically.
  */
 export async function sendPush(opts: SendOptions): Promise<number> {
-  const { cityId, cityName, title, body, channel, roles = null, sentBy, auto = false, data, areaIds = null, audience = null } = opts;
+  const { cityId, cityName, title, body, channel, roles = null, sentBy, auto = false, data, areaIds = null, audience = null, template } = opts;
 
   // Sent by the sendPush Cloud Function: the browser cannot POST to exp.host
   // (no CORS headers), and the function does the pushTokens lookup too.
@@ -44,6 +46,7 @@ export async function sendPush(opts: SendOptions): Promise<number> {
     cityId, title, body, roles, areaIds,
     audience: audience ?? undefined,
     data: data ?? undefined,
+    template: template ?? undefined,
     excludeGuests: channel === 'general',
     channelId: 'default', // Android requires explicit channel
   });
@@ -98,5 +101,8 @@ export async function sendEruvStatusPush(
     ? 'העירוב כשר — מותר לשאת ברשות הרבים'
     : 'העירוב פסול — אין לשאת ברשות הרבים';
 
-  return sendPush({ cityId, cityName, title, body, channel: 'eruv', sentBy, auto: true, data: { screen: 'Eruv' }, areaIds });
+  return sendPush({
+    cityId, cityName, title, body, channel: 'eruv', sentBy, auto: true, data: { screen: 'Eruv' }, areaIds,
+    template: { type: 'eruv', status, name },
+  });
 }

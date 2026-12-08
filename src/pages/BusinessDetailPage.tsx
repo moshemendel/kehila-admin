@@ -33,7 +33,8 @@ import {
   isLegacyFoodTypeKey, kindCategoriesFor, businessTypesOf, businessTypesText,
 } from '../utils/businessCategories';
 import {
-  KL_LABEL, KOSHER_LEVELS, changeDetail, changeTitle, createKashrutUpdate, detectCertChanges, foodTypeText,
+  KASHRUT_PUSH_TITLE, KL_LABEL, KOSHER_LEVELS, changeText, pushBody, createKashrutUpdate, detectCertChanges, foodTypeText,
+  isLocalRabbanut, rabbanutPaused, setCertActive, withRabbanutRule,
   type CertChange,
 } from '../utils/kashrut';
 
@@ -210,21 +211,23 @@ export default function BusinessDetailPage() {
     if (!alerts) return;
     setPublishing(true);
     try {
-      for (const ch of alerts.changes.filter((_, i) => selected.has(i))) {
+      const chosen = alerts.changes.filter((_, i) => selected.has(i));
+      for (const ch of chosen) {
         await createKashrutUpdate({
           cityId, businessId: id, businessName: alerts.name,
           direction: ch.direction, certType: ch.certType, tags: ch.tags, note: ch.note,
         });
-        await sendPush({
-          cityId, cityName: places.city?.name ?? '',
-          title: `${alerts.name} — ${changeTitle(ch)}`,
-          body: ch.note || changeDetail(ch),
-          channel: 'general',
-          sentBy: appUser?.uid ?? '',
-          auto: true,
-          data: { screen: 'Businesses' },
-        });
       }
+      await sendPush({
+        cityId, cityName: places.city?.name ?? '',
+        title: KASHRUT_PUSH_TITLE,
+        body: pushBody(alerts.name, chosen),
+        channel: 'general',
+        sentBy: appUser?.uid ?? '',
+        auto: true,
+        data: { screen: 'KashrutUpdates' },
+        template: { type: 'kashrut', businessId: id, businessName: alerts.name, changes: chosen },
+      });
     } catch (e) {
       appError(e, 'שגיאה בפרסום');
     } finally {
@@ -240,8 +243,8 @@ export default function BusinessDetailPage() {
   };
   const saveCert = () => {
     if (!certDraft.issuedBy.trim()) return;
-    if (certEditId === 'new') update({ certs: [...form.certs, { ...certDraft, id: certNewId || nanoid() }] });
-    else if (certEditId) update({ certs: form.certs.map(c => (c.id === certEditId ? { ...c, ...certDraft } : c)) });
+    if (certEditId === 'new') update({ certs: withRabbanutRule([...form.certs, { ...certDraft, id: certNewId || nanoid() }]) });
+    else if (certEditId) update({ certs: withRabbanutRule(form.certs.map(c => (c.id === certEditId ? { ...c, ...certDraft } : c))) });
     setCertEditId(null);
   };
   const deleteCert = (certId: string) => {
@@ -317,10 +320,24 @@ export default function BusinessDetailPage() {
                         {cert.validUntil && ` · תוקף עד ${cert.validUntil}`}
                       </div>
                     </div>
+                    {/* Pause or resume without opening the certificate; takes effect on save, like any edit. */}
+                    <button type="button" role="switch" aria-checked={cert.isActive}
+                      aria-label={`תעודת ${cert.issuedBy} פעילה`}
+                      onClick={() => update({ certs: setCertActive(form.certs, record.kosherCertificates ?? [], cert.id, !cert.isActive) })}
+                      disabled={!cert.isActive && !isLocalRabbanut(cert) && rabbanutPaused(form.certs)}
+                      className="flex items-center gap-2 shrink-0 disabled:opacity-40">
+                      <span className={`text-xs ${cert.isActive ? 'text-green-700' : 'text-slate-500'}`}>{cert.isActive ? 'פעילה' : 'מושהית'}</span>
+                      <span dir="ltr" className={`flex w-9 h-5 p-0.5 rounded-full transition-colors ${cert.isActive ? 'bg-green-600 justify-end' : 'bg-slate-300 justify-start'}`}>
+                        <span className="w-4 h-4 rounded-full bg-white shadow" />
+                      </span>
+                    </button>
                     <button type="button" onClick={() => startEditCert(cert)} title="ערוך" className="p-1.5 rounded-lg hover:bg-white text-slate-400 hover:text-blue-600"><Pencil size={13} /></button>
                     <button type="button" onClick={() => deleteCert(cert.id)} title="הסר" className="p-1.5 rounded-lg hover:bg-white text-slate-400 hover:text-red-500"><Trash2 size={13} /></button>
                   </div>
                 ),
+              )}
+              {rabbanutPaused(form.certs) && form.certs.some(c => !isLocalRabbanut(c)) && (
+                <p className="text-xs text-amber-600">כשרות הרבנות מושהית, ולכן גם התעודות הנוספות. אחרי החזרתה מפעילים אותן בנפרד.</p>
               )}
               {form.certs.length === 0 && certEditId !== 'new' && <p className="text-xs text-slate-400 text-center py-2">אין תעודות כשרות</p>}
               {certEditId === 'new' && (
@@ -441,8 +458,7 @@ export default function BusinessDetailPage() {
                 {sel ? <CheckSquare size={18} className="text-blue-600 shrink-0 mt-0.5" /> : <Square size={18} className="text-slate-300 shrink-0 mt-0.5" />}
                 {down ? <AlertTriangle size={16} className="text-red-500 shrink-0 mt-0.5" /> : <ArrowUpCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" />}
                 <div className="flex-1">
-                  <div className={`text-sm font-bold ${down ? 'text-red-600' : 'text-emerald-600'}`}>{changeTitle(ch)}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">{changeDetail(ch)}</div>
+                  <div className={`text-sm font-bold ${down ? 'text-red-600' : 'text-emerald-600'}`}>{changeText(ch)}</div>
                   {ch.note && <div className="text-xs text-emerald-600 mt-1 flex items-center gap-1"><ShieldCheck size={11} /> {ch.note}</div>}
                 </div>
               </button>
