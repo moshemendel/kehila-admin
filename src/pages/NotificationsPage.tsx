@@ -47,9 +47,10 @@ interface TokenRecord { token: string; role: string; roles: string[]; }
 
 // Devices signed in to a dev-team account (super_admin, dev, or one flagged
 // isTestAccount) are not part of a city's audience — the server leaves them out of
-// a broadcast, so the count here leaves them out too. A city-scoped admin can only
-// read their own city's users, so the flag lookup is bounded to it.
-async function fetchTokenRecords(cityId: string | 'all', unscoped: boolean): Promise<TokenRecord[]> {
+// a broadcast, so the count here leaves them out too; in a hidden city (where
+// things are tried out) it keeps them. A city-scoped admin can only read their own
+// city's users, so the flag lookup is bounded to it.
+async function fetchTokenRecords(cityId: string | 'all', unscoped: boolean, rehearsal: boolean): Promise<TokenRecord[]> {
   const col = collection(db, 'pushTokens');
   const testFlagged = query(collection(db, 'users'), where('isTestAccount', '==', true));
   const [snap, testSnap] = await Promise.all([
@@ -62,7 +63,7 @@ async function fetchTokenRecords(cityId: string | 'all', unscoped: boolean): Pro
     const data       = d.data();
     const singleRole = data.role as string;
     const roles      = (data.roles as string[] | undefined) ?? [singleRole];
-    if (roles.some(r => r === 'super_admin' || r === 'dev') || testUids.has(data.uid as string)) return [];
+    if (!rehearsal && (roles.some(r => r === 'super_admin' || r === 'dev') || testUids.has(data.uid as string))) return [];
     return [{ token: data.token as string, role: singleRole, roles }];
   });
 }
@@ -199,14 +200,16 @@ export default function NotificationsPage() {
   // so toggling audience chips doesn't re-query Firestore each time.
   const [tokenRecords, setTokenRecords] = useState<TokenRecord[]>([]);
 
+  const rehearsal = cities.find(c => c.id === cityId)?.hidden === true;
+
   useEffect(() => {
     if (!cityId) { setTokenRecords([]); return; }
     setCountLoading(true);
-    fetchTokenRecords(cityId, canPickCity).then(records => {
+    fetchTokenRecords(cityId, canPickCity, rehearsal).then(records => {
       setTokenRecords(records);
       setCountLoading(false);
     }).catch(() => setCountLoading(false));
-  }, [cityId, canPickCity]);
+  }, [cityId, canPickCity, rehearsal]);
 
   useEffect(() => {
     if (!cityId) { setRecipientCount(null); setRoleCounts({}); return; }

@@ -57,6 +57,8 @@ export async function sendPush(opts: SendOptions): Promise<number> {
     throw new Error(`כל ה-${targeted} טוקנים נכשלו (${reasons}). פתח את האפליקציה כדי לרשום מחדש.`);
   }
 
+  // The push has already gone out: a log that fails must not read as a failed
+  // send, which would invite sending it a second time.
   await addDoc(collection(db, 'sentNotifications'), {
     cityId, cityName, channel, roles,
     title, body,
@@ -64,7 +66,7 @@ export async function sendPush(opts: SendOptions): Promise<number> {
     sentAt: Timestamp.now(),
     sentBy,
     auto,
-  });
+  }).catch(e => console.warn('sentNotifications log failed', e));
 
   return okCount;
 }

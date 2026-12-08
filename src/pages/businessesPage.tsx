@@ -42,16 +42,19 @@ export default function BusinessesPage() {
   // The city-wide kashrut authority adds, removes and sees every business.
   const canManage      = isAdmin || roles.includes('kosher_manager');
   // Everyone else sees the shops they run, and a mashgiach the ones they supervise.
-  const myIds          = [...new Set([
-    ...(appUser?.managedRestaurantIds ?? []),
-    ...(roles.includes('mashgiach') ? appUser?.supervisedBusinessIds ?? [] : []),
-  ])];
+  const ownedIds       = appUser?.managedRestaurantIds ?? [];
+  const supervisedIds  = roles.includes('mashgiach') ? appUser?.supervisedBusinessIds ?? [] : [];
+  const myIds          = [...new Set([...ownedIds, ...supervisedIds])];
+  // What the signed-in user is to this shop — it decides what they may edit in it.
+  const myRoleText = (r: business) => [
+    ownedIds.includes(r.id) ? 'בעלים' : '',
+    supervisedIds.includes(r.id) ? 'משגיח' : '',
+  ].filter(Boolean).join(', ');
 
   const navigate = useNavigate();
   const places = useCityPlaces(cityId);
   const { areas, neighborhoods } = places;
-  const pending = usePendingKashrutChanges(cityId, canManage,
-    roles.includes('mashgiach') ? appUser?.supervisedBusinessIds ?? [] : []);
+  const pending = usePendingKashrutChanges(cityId, canManage, supervisedIds);
 
   const [data,       setData]       = useState<business[]>([]);
   const [loading,    setLoading]    = useState(true);
@@ -160,6 +163,13 @@ export default function BusinessesPage() {
 
   const columns: Column<business>[] = [
     { key: 'name',     header: 'שם',       sortable: true },
+    // Only for an account tied to particular shops.
+    ...(myIds.length ? [{
+      key: 'myRole', header: 'התפקיד שלי', sortable: true, sortValue: myRoleText,
+      render: (r: business) => myRoleText(r)
+        ? <span className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-100 whitespace-nowrap">{myRoleText(r)}</span>
+        : '—',
+    } as Column<business>] : []),
     { key: 'neighborhood', header: 'שכונה', sortable: true },
     ...(areas.length > 1 ? [{ key: 'areaId', header: 'יישוב', render: (r: business) => areaName(r.areaId) } as Column<business>] : []),
     { key: 'address',  header: 'כתובת' },
