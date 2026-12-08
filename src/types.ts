@@ -136,7 +136,7 @@ export interface City {
   /** Council services for the bereaved, shown in the app's mourning tab.
    *  Mirrors City.mourningServices in the app. */
   mourningServices?: MourningService[];
-  /** Council marriage-registration services, shown in the app's mikveh tab.
+  /** Council marriage-registration services, shown in the app's marriage section.
    *  Mirrors City.marriageServices in the app. No console editor yet — set by script. */
   marriageServices?: MourningService[];
   /** Shown behind a button at the top of the app's mikveh tab. */
