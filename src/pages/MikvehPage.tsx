@@ -9,7 +9,7 @@ import DataTable, { type Column } from '../components/DataTable';
 import Modal from '../components/Modal';
 import ExcelImportModal from '../components/ExcelImportModal';
 import { exportToExcel } from '../utils/excel';
-import { Plus, Trash2, Upload, Download, Copy } from 'lucide-react';
+import { Plus, Trash2, Upload, Download, Copy, Users } from 'lucide-react';
 import { nanoid } from '../utils/nanoid';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
 import { appError } from '../utils/dialogs';
@@ -157,6 +157,13 @@ export default function MikvehPage() {
           <p className="text-slate-400 text-sm mt-0.5">{data.length} מקואות</p>
         </div>
         <div className="flex items-center gap-2">
+          {/* A city-wide list, so not an attendant's: mirrors the cities rule. */}
+          {isAdmin && (
+            <button onClick={() => navigate(`/cities/${cityId}/mikvaot/rabbis`)}
+              className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium hover:bg-slate-50">
+              <Users size={15} /> מורי הוראה
+            </button>
+          )}
           <button onClick={() => setImportOpen(true)}
             className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium hover:bg-slate-50">
             <Upload size={15} /> ייבוא Excel

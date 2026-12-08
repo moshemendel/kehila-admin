@@ -16,6 +16,7 @@ import NusachPage from './pages/NusachPage';
 import SynagoguesPage from './pages/SynagoguesPage';
 import SynagogueDetailPage from './pages/SynagogueDetailPage';
 import MikvehPage from './pages/MikvehPage';
+import TaharaRabbisPage from './pages/TaharaRabbisPage';
 import BusinessesPage from './pages/businessesPage';
 import MikvehDetailPage from './pages/MikvehDetailPage';
 import BusinessDetailPage from './pages/BusinessDetailPage';
@@ -74,6 +75,7 @@ function AppRoutes() {
         <Route path="kosher"         element={<Navigate to="../businesses" replace />} />
         <Route path="businesses"    element={<BusinessesPage />} />
         <Route path="mikvaot/:id"   element={<MikvehDetailPage />} />
+        <Route path="mikvaot/rabbis" element={<TaharaRabbisPage />} />
         <Route path="kosher/:id"    element={<KosherRedirect />} />
         <Route path="businesses/:id" element={<BusinessDetailPage />} />
         <Route path="events"        element={<EventsPage />} />

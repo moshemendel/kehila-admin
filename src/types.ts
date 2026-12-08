@@ -94,6 +94,19 @@ export interface MourningService {
   url?: string;
 }
 
+/** A rabbi who checks stains. Mirrors TaharaRabbi in the app. */
+export interface TaharaRabbi {
+  id: string;
+  name: string;
+  phone?: string;
+  role?: string;
+  synagogue?: string;
+  address?: string;
+  neighborhood?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
 export interface City {
   id: string;
   name: string;
@@ -126,6 +139,8 @@ export interface City {
   /** Council marriage-registration services, shown in the app's mikveh tab.
    *  Mirrors City.marriageServices in the app. No console editor yet — set by script. */
   marriageServices?: MourningService[];
+  /** Shown behind a button at the top of the app's mikveh tab. */
+  taharaRabbis?: TaharaRabbi[];
   /** Religious council emblem (https image) — the app's home screen and the
    *  headers of its section lists. */
   religiousCouncilLogoUrl?: string;
