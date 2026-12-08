@@ -1,3 +1,4 @@
+import { CITY_PERMISSIONS, type CityPermissions } from '../utils/cityPermissions';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { doc, getDoc, updateDoc, deleteField } from 'firebase/firestore';
@@ -7,7 +8,7 @@ import type { City, CityModules } from '../types';
 import CityModulesEditor from '../components/CityModulesEditor';
 import NeighborhoodsEditor from '../components/NeighborhoodsEditor';
 import { CityForm, calcMountainAngle, type FormState } from './CitiesMapPage';
-import { Check, Building2, MapPin, Palette, LayoutGrid } from 'lucide-react';
+import { Check, Building2, MapPin, Palette, LayoutGrid, KeyRound } from 'lucide-react';
 import AppHeaderPreview from '../components/AppHeaderPreview';
 import {
   DEFAULT_HEADER_BOTTOM, HEADER_PRESETS, MIN_LOGO_SCALE, MAX_LOGO_SCALE, LOGO_SCALE_STEP, validateHeaderColor,
@@ -26,6 +27,7 @@ const SETTINGS_TABS = [
   { key: 'neighborhoods', label: 'שכונות',        icon: MapPin },
   { key: 'display',       label: 'לוגו ותצוגה',   icon: Palette },
   { key: 'modules',       label: 'מודולים',       icon: LayoutGrid },
+  { key: 'permissions',   label: 'הרשאות',        icon: KeyRound },
 ] as const;
 type SettingsTab = typeof SETTINGS_TABS[number]['key'];
 
@@ -49,6 +51,7 @@ export default function CitySettingsPage() {
   const [maLoading, setMaLoading] = useState(false);
   const [maAngle, setMaAngle]     = useState<number | null>(null);
   const [modules, setModules]     = useState<CityModules>({});
+  const [permissions, setPermissions] = useState<CityPermissions>({});
   const [hidden, setHidden]       = useState(false);
   const [rcLogoUrl, setRcLogoUrl] = useState('');
   const [savedLogoUrl, setSavedLogoUrl] = useState('');
@@ -72,6 +75,7 @@ export default function CitySettingsPage() {
           elevation: c.elevation != null ? String(c.elevation) : '',
         });
         setModules(c.modules ?? {});
+        setPermissions(c.permissions ?? {});
         setHidden(!!c.hidden);
         setRcLogoUrl(c.religiousCouncilLogoUrl ?? '');
         setSavedLogoUrl(c.religiousCouncilLogoUrl ?? '');
@@ -104,6 +108,7 @@ export default function CitySettingsPage() {
         // module goes back to 'live', and a merge would leave the old value
         // behind.
         modules,
+        permissions,
         // Only a super admin may open or close the city; the rules refuse the
         // write from anyone else, so it is not even sent.
         ...(isSuperAdmin && { hidden }),
@@ -300,6 +305,23 @@ export default function CitySettingsPage() {
         </>}
 
         {tab === 'modules' && <CityModulesEditor value={modules} onChange={setModules} />}
+
+        {tab === 'permissions' && (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-500">הרשאות נוספות שהרשות בוחרת לתת. כבוי כברירת מחדל.</p>
+            {CITY_PERMISSIONS.map(item => (
+              <label key={item.key} className="flex items-start gap-3 p-4 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+                <input type="checkbox" className="w-4 h-4 mt-0.5 accent-[#1B3A6B]"
+                  checked={permissions[item.key] === true}
+                  onChange={e => setPermissions(prev => ({ ...prev, [item.key]: e.target.checked }))} />
+                <span>
+                  <span className="block text-sm font-semibold text-slate-700">{item.role}: {item.label}</span>
+                  <span className="block text-xs text-slate-500 mt-1">{item.help}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
 
         {tab !== 'neighborhoods' && <div className="flex items-center gap-3 pt-4 border-t border-slate-100 mt-5">
           <button

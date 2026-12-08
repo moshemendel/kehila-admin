@@ -24,6 +24,8 @@ import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import { useRecord } from '../utils/useRecord';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
 import { appError } from '../utils/dialogs';
+import PendingKashrutChanges from '../components/PendingKashrutChanges';
+import { notifyKashrutManagers, usePendingKashrutChanges } from '../utils/kashrutChanges';
 import { sendPush } from '../utils/push';
 import { nanoid } from '../utils/nanoid';
 import {
@@ -123,6 +125,10 @@ export default function BusinessDetailPage() {
   };
 
   const places = useCityPlaces(cityId);
+  const supervisesThis = roles.includes('mashgiach') && (appUser?.supervisedBusinessIds ?? []).includes(id);
+  const pending = usePendingKashrutChanges(cityId, canIdentity, supervisesThis ? [id] : [])
+    .filter(c => c.businessId === id);
+  const mashgiachMayPublish = places.city?.permissions?.mashgiachPublishKashrut === true;
   const { record, form, update, dirty, save, missing } = useRecord<business, Form>('businesses', id, toForm, toPayload);
 
   const tabList: { key: Tab; label: string }[] = [
@@ -192,6 +198,12 @@ export default function BusinessDetailPage() {
       setAlerts({ name: record.name, changes });
       setSelected(new Set(changes.map((_, i) => i)));
     }
+    // Certificate pulled or returned by a mashgiach who may not announce it:
+    // tell the kashrut manager that it waits.
+    if (!canIdentity && !mashgiachMayPublish
+        && changes.some(c => c.certType === 'badatz' || c.tags.includes('הופעלה') || c.tags.includes('הושבתה'))) {
+      notifyKashrutManagers(id).catch(() => {});
+    }
   });
 
   const publish = async () => {
@@ -253,6 +265,9 @@ export default function BusinessDetailPage() {
       <Tabs tabs={tabList.map(t => ({ ...t, dirty: tabDirty(t.key) }))} value={tab} onChange={setTab} />
 
       <div className="max-w-2xl flex flex-col gap-4">
+        {tab === 'kashrut' && (
+          <PendingKashrutChanges changes={pending} manager={canIdentity} mayPublish={mashgiachMayPublish} />
+        )}
         {tab === 'identity' && (
           <TabCard editable={editable.identity} owner="מנהל הכשרות ומנהל התוכן" bar={bar}>
             <div className="grid grid-cols-2 gap-4">
@@ -276,7 +291,7 @@ export default function BusinessDetailPage() {
               <input type="checkbox" checked={form.isHidden} onChange={e => update({ isHidden: e.target.checked })} className="w-4 h-4 accent-blue-600" />
               הסתר מהאפליקציה (כשרות פגה / בהמתנה)
             </label>
-            {canKashrut && !canIdentity && (
+            {canKashrut && !canIdentity && !mashgiachMayPublish && (
               <p className="text-xs text-slate-500 mb-3">פרסום עדכון כשרות לציבור נעשה על ידי אחראי הכשרות.</p>
             )}
             <h3 className="text-sm font-semibold text-slate-700 pt-4 border-t border-slate-100">תעודות כשרות</h3>

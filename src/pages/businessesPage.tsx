@@ -19,6 +19,8 @@ import { inp } from '../components/formStyles';
 import { NeighborhoodFields, useCityPlaces } from '../components/placeFields';
 import { Chips } from '../components/kashrutForms';
 import TranslationsButton from '../components/TranslationsButton';
+import PendingKashrutChanges from '../components/PendingKashrutChanges';
+import { usePendingKashrutChanges } from '../utils/kashrutChanges';
 
 /** The computed list columns, so the search box finds what they show. */
 const listSearchText = (r: business) => [businessTypesText(r), categoryText(r), foodTypesText(r)].join(' ');
@@ -48,6 +50,8 @@ export default function BusinessesPage() {
   const navigate = useNavigate();
   const places = useCityPlaces(cityId);
   const { areas, neighborhoods } = places;
+  const pending = usePendingKashrutChanges(cityId, canManage,
+    roles.includes('mashgiach') ? appUser?.supervisedBusinessIds ?? [] : []);
 
   const [data,       setData]       = useState<business[]>([]);
   const [loading,    setLoading]    = useState(true);
@@ -231,6 +235,10 @@ export default function BusinessesPage() {
           </select>
         </div>
       )}
+
+      <PendingKashrutChanges changes={pending} manager={canManage}
+        mayPublish={places.city?.permissions?.mashgiachPublishKashrut === true}
+        onOpen={bizId => navigate(`/cities/${cityId}/businesses/${bizId}?tab=kashrut`)} />
 
       {/* Table */}
       {loading ? (

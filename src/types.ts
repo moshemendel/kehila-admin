@@ -1,3 +1,4 @@
+import type { CityPermissions } from './utils/cityPermissions';
 import type { ZmanimSettings } from './utils/zmanim';
 import type { PlotShape } from './utils/graveLocator';
 
@@ -108,6 +109,8 @@ export interface City {
    * mobile app: absent means live, so the document records only exceptions.
    */
   modules?: CityModules;
+  /** Extra rights this city gives its roles; see utils/cityPermissions. */
+  permissions?: CityPermissions;
   /** Not live yet: left out of the mobile app's city lists for everyone but
    *  this city's staff and super admins. Mirrors City.hidden in the app.
    *  New cities start hidden; absent = live. */
