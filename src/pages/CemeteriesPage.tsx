@@ -1,3 +1,4 @@
+import { useCanAddNeighborhood } from '../utils/useCanAddNeighborhood';
 import { useEffect, useState } from 'react';
 import {
   collection, getDocs, getDoc, query, where, doc,
@@ -28,6 +29,7 @@ const EMPTY_FORM = {
 export default function CemeteriesPage() {
   const { cityId = '' } = useParams<{ cityId: string }>();
   const { appUser } = useAuth();
+  const canAddHood = useCanAddNeighborhood(cityId!);
   const cat = useRoleCatalogue();
   // No dedicated operator role exists for cemeteries — same reasoning as
   // GemachPage: content authority only, nothing between a gabbai and a full
@@ -261,8 +263,10 @@ export default function CemeteriesPage() {
                   )}
                   {neighborhoods.map(n => <option key={n} value={n}>{n}</option>)}
                 </select>
-                <button type="button" onClick={() => setAddingHood(true)}
-                  className="px-2.5 py-2 border border-slate-200 rounded-lg text-xs text-blue-600 hover:bg-blue-50 whitespace-nowrap">+ חדשה</button>
+                {canAddHood && (
+                  <button type="button" onClick={() => setAddingHood(true)}
+                    className="px-2.5 py-2 border border-slate-200 rounded-lg text-xs text-blue-600 hover:bg-blue-50 whitespace-nowrap">+ חדשה</button>
+                )}
               </div>
             )}
           </div>

@@ -207,7 +207,7 @@ export default function MikvehPage() {
               {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
-          <NeighborhoodFields places={places} canAdd={isAdmin} neighborhood={form.neighborhood} areaId={form.areaId}
+          <NeighborhoodFields places={places} neighborhood={form.neighborhood} areaId={form.areaId}
             onChange={patch => setForm(p => ({ ...p, ...patch }))} />
           <Field label="כתובת" colSpan>
             <input value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))} className={inp} />

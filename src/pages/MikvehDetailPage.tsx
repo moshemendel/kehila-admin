@@ -117,7 +117,7 @@ export default function MikvehDetailPage() {
                 </select>
               </Field>
               <Field label="טלפון (קו ישיר)"><input value={form.phone} type="tel" onChange={e => update({ phone: e.target.value })} className={inp} /></Field>
-              <NeighborhoodFields places={places} canAdd={isAdmin} neighborhood={form.neighborhood} areaId={form.areaId} onChange={update} />
+              <NeighborhoodFields places={places} neighborhood={form.neighborhood} areaId={form.areaId} onChange={update} />
               <AddressFields places={places} areaId={form.areaId} address={form.address}
                 latitude={form.latitude} longitude={form.longitude}
                 onAddress={address => update({ address })} onCoords={update} />

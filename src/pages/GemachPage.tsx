@@ -1,3 +1,4 @@
+import { useCanAddNeighborhood } from '../utils/useCanAddNeighborhood';
 import { useEffect, useState } from 'react';
 import {
   collection, getDocs, query, where, doc, getDoc,
@@ -37,6 +38,7 @@ const EMPTY_FORM = {
 export default function GemachPage() {
   const { cityId = '' } = useParams<{ cityId: string }>();
   const { appUser } = useAuth();
+  const canAddHood = useCanAddNeighborhood(cityId!);
   const cat = useRoleCatalogue();
   // Content authority — mirrors managesContentIn() in the rules. No dedicated
   // manager role exists for gemachs (admins only, per the rules' own comment),
@@ -404,7 +406,7 @@ export default function GemachPage() {
                     <option value="">-- בחר שכונה --</option>
                     {neighborhoods.map(n => <option key={n} value={n}>{n}</option>)}
                   </select>
-                  {isAdmin && (
+                  {canAddHood && (
                     <button onClick={() => setAddingNeighborhood(true)} className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-blue-600 hover:bg-blue-50 whitespace-nowrap">+ חדשה</button>
                   )}
                 </div>

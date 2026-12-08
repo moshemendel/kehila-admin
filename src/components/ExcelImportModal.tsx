@@ -3,6 +3,7 @@ import { FileSpreadsheet, AlertCircle, AlertTriangle, CheckCircle2, Download } f
 import { arrayUnion, doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import Modal from './Modal';
+import { useCanAddNeighborhood } from '../utils/useCanAddNeighborhood';
 import { parseExcelFile, downloadTemplate } from '../utils/excel';
 
 export interface ImportField {
@@ -22,8 +23,8 @@ interface Props<T> {
   /**
    * The city's neighbourhood list, for imports with a `neighborhood` field.
    * Names not on it are flagged in the preview (a typo would otherwise become
-   * a second neighbourhood unnoticed) and added to the list on import, so they
-   * show up in the city settings, where they can be renamed or merged.
+   * a second neighbourhood unnoticed). When the user may edit the city they are
+   * added to the list on import, to be renamed or merged in the city settings.
    */
   neighborhoods?: { cityId: string; known: string[] };
   /** Page-specific notes on the file, shown in the preview (e.g. values that will be dropped). */
@@ -36,6 +37,7 @@ export default function ExcelImportModal<T>({ open, onClose, title, fields, onIm
   const [errors, setErrors] = useState<string[]>([]);
   const [step, setStep] = useState<'upload' | 'preview' | 'done'>('upload');
   const [saving, setSaving] = useState(false);
+  const canAddHoods = useCanAddNeighborhood(neighborhoods?.cityId ?? '');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const reset = () => { setRows([]); setMapped([]); setErrors([]); setStep('upload'); };
@@ -82,7 +84,7 @@ export default function ExcelImportModal<T>({ open, onClose, title, fields, onIm
     setSaving(true);
     try {
       await onImport(mapped);
-      if (neighborhoods && unknownHoods.length) {
+      if (neighborhoods && unknownHoods.length && canAddHoods) {
         await updateDoc(doc(db, 'cities', neighborhoods.cityId), {
           neighborhoods: arrayUnion(...unknownHoods.map(([n]) => n)),
         });
@@ -163,7 +165,9 @@ export default function ExcelImportModal<T>({ open, onClose, title, fields, onIm
                 {unknownHoods.map(([n, c]) => `${n} (${c})`).join(' · ')}
               </div>
               <div className="text-xs text-amber-600 mt-1">
-                אם זו טעות הקלדה, תקנו בקובץ והעלו שוב. אחרת הן יתווספו לרשימה, ואפשר לשנות את שמן או לאחד אותן בהגדרות העיר.
+                אם זו טעות הקלדה, תקנו בקובץ והעלו שוב. {canAddHoods
+                  ? 'אחרת הן יתווספו לרשימה, ואפשר לשנות את שמן או לאחד אותן בהגדרות העיר.'
+                  : 'אחרת הרשומות יישמרו עם השם הזה, והוספה לרשימת השכונות נעשית על ידי מנהל העיר.'}
               </div>
             </div>
           )}

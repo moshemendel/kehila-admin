@@ -1,3 +1,4 @@
+import { useCanAddNeighborhood } from '../utils/useCanAddNeighborhood';
 import { useEffect, useState } from 'react';
 import { collection, getDocs, query, where, doc, setDoc, deleteDoc, serverTimestamp, getDoc, updateDoc, arrayUnion, documentId } from 'firebase/firestore';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -29,6 +30,7 @@ export default function SynagoguesPage() {
   const navigate = useNavigate();
   const { setMarkers, selectedId, setSelectedId } = useMapSync();
   const { appUser } = useAuth();
+  const canAddHood = useCanAddNeighborhood(cityId!);
   const cat = useRoleCatalogue();
   // A gabbai can hold other roles too — check the full roles array, not just the primary role.
   const roles      = appUser?.roles ?? (appUser?.role ? [appUser.role] : []);
@@ -315,7 +317,7 @@ export default function SynagoguesPage() {
                   <option value="">-- בחר שכונה --</option>
                   {neighborhoods.map(n => <option key={n} value={n}>{n}</option>)}
                 </select>
-                {isAdmin && (
+                {canAddHood && (
                   <button onClick={() => setAddingNeighborhood(true)} className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-blue-600 hover:bg-blue-50 whitespace-nowrap">+ חדשה</button>
                 )}
               </div>

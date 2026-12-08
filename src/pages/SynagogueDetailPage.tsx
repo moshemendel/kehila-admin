@@ -1,4 +1,5 @@
 import 'leaflet/dist/leaflet.css';
+import { useCanAddNeighborhood } from '../utils/useCanAddNeighborhood';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, getDocs, addDoc, collection, query, where, updateDoc, serverTimestamp, arrayUnion, deleteField } from 'firebase/firestore';
@@ -22,7 +23,6 @@ import ImageUploadField from '../components/ImageUploadField';
 import { useImageTracker } from '../utils/useImageTracker';
 import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import MapTiles from '../components/MapTiles';
-import { useRoleCatalogue } from '../utils/roleCatalogue';
 import TranslationsEditor from '../components/TranslationsEditor';
 import { DetailHeader, SaveBar, Tabs } from '../components/detail';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
@@ -735,13 +735,7 @@ export default function SynagogueDetailPage() {
 
   const { setMarkers, setSelectedId } = useMapSync();
   const { appUser } = useAuth();
-  const cat = useRoleCatalogue();
   const roles = appUser?.roles ?? (appUser?.role ? [appUser.role] : []);
-  // Content authority, or synagogue_manager — mirrors managesSynagogue()'s two
-  // city-wide rungs. Was a hardcoded three-role list that had neither, so
-  // content_admin and synagogue_manager could open this page (read is public)
-  // but every save attempt failed with permission-denied.
-  const isAdmin = roles.some(r => cat.byKey(r)?.content) || roles.includes('synagogue_manager');
   // Correcting the app's translations is for the dev team and super admins only.
   const canEditTranslations = roles.includes('super_admin') || roles.includes('dev');
   const [syn, setSyn] = useState<Synagogue | null>(null);
@@ -763,6 +757,7 @@ export default function SynagogueDetailPage() {
   const [cityZmanim, setCityZmanim] = useState<ZmanimSettings>(PRESET_RAV_OVADIA);
   const [synZmanim, setSynZmanim] = useState<ZmanimSettings | null>(null);
   const [addingNeighborhood, setAddingNeighborhood] = useState(false);
+  const canAddHood = useCanAddNeighborhood(cityId!);
   const [newNeighborhoodText, setNewNeighborhoodText] = useState('');
   // Areas — a regional council's settlements, or a plain city's own one (in
   // which case the field below stays hidden — the "golden rule").
@@ -1155,7 +1150,7 @@ export default function SynagogueDetailPage() {
                     )}
                     {neighborhoods.map(n => <option key={n} value={n}>{n}</option>)}
                   </select>
-                  {isAdmin && !addingNeighborhood && (
+                  {canAddHood && !addingNeighborhood && (
                     <button
                       type="button"
                       onClick={() => { setAddingNeighborhood(true); setNewNeighborhoodText(''); }}
@@ -1164,7 +1159,7 @@ export default function SynagogueDetailPage() {
                       <Plus size={11} /> הוסף שכונה
                     </button>
                   )}
-                  {isAdmin && addingNeighborhood && (
+                  {canAddHood && addingNeighborhood && (
                     <div className="flex gap-1.5 items-center mt-1.5">
                       <input
                         autoFocus

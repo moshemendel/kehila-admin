@@ -13,6 +13,7 @@ import Modal from './Modal';
 import { Field } from './detail';
 import { inp, lbl } from './formStyles';
 import { appError } from '../utils/dialogs';
+import { useCanAddNeighborhood } from '../utils/useCanAddNeighborhood';
 
 const byHebrew = (a: string, b: string) => a.localeCompare(b, 'he');
 
@@ -39,16 +40,17 @@ export function useCityPlaces(cityId: string) {
     setNeighborhoods(prev => [...new Set([...prev, text])].sort(byHebrew));
   };
 
-  return { city, neighborhoods, areas, addNeighborhood };
+  return { cityId, city, neighborhoods, areas, addNeighborhood };
 }
 
 export type CityPlaces = ReturnType<typeof useCityPlaces>;
 
 /** Neighbourhood, plus the settlement picker for a regional council. */
-export function NeighborhoodFields({ places, canAdd, neighborhood, areaId, onChange }: {
-  places: CityPlaces; canAdd: boolean; neighborhood: string; areaId: string;
+export function NeighborhoodFields({ places, neighborhood, areaId, onChange }: {
+  places: CityPlaces; neighborhood: string; areaId: string;
   onChange: (patch: { neighborhood?: string; areaId?: string }) => void;
 }) {
+  const canAdd = useCanAddNeighborhood(places.cityId);
   const [adding, setAdding] = useState(false);
   const [text, setText] = useState('');
   const close = () => { setAdding(false); setText(''); };

@@ -70,8 +70,10 @@ const toPayload = (f: Form): Record<string, unknown> => ({
     id: d.id, name: d.name.trim(), categories: d.categories ?? [],
     ...(d.foodTypes?.length ? { foodTypes: d.foodTypes } : {}),
     kosherLevel: d.kosherLevel.length ? d.kosherLevel : ['regular'],
+    ...(d.issuedBy ? { issuedBy: d.issuedBy } : {}),
     ...(d.mashgiachName?.trim() ? { mashgiachName: d.mashgiachName.trim() } : {}),
     ...(d.mashgiachPhone?.trim() ? { mashgiachPhone: d.mashgiachPhone.trim() } : {}),
+    ...(d.notes ? { notes: d.notes } : {}),
   })),
   contacts: cleanContacts(f.contacts),
   phone: f.phone, website: f.website, description: f.description, openingHours: f.openingHours,
@@ -185,7 +187,8 @@ export default function BusinessDetailPage() {
 
     if (tab === 'pictures') galleryTracker.commit(form.images);
     if (tab === 'kashrut') certTracker.commit(form.certs.map(c => c.imageUrl ?? ''));
-    if (changes.length > 0) {
+    // Publishing a change belongs to the kashrut authority, not the mashgiach.
+    if (changes.length > 0 && canIdentity) {
       setAlerts({ name: record.name, changes });
       setSelected(new Set(changes.map((_, i) => i)));
     }
@@ -199,7 +202,7 @@ export default function BusinessDetailPage() {
         await createKashrutUpdate({
           cityId, businessId: id, businessName: alerts.name,
           direction: ch.direction, certType: ch.certType, tags: ch.tags, note: ch.note,
-        }).catch(() => {});
+        });
         await sendPush({
           cityId, cityName: places.city?.name ?? '',
           title: `${alerts.name} — ${changeTitle(ch)}`,
@@ -208,8 +211,10 @@ export default function BusinessDetailPage() {
           sentBy: appUser?.uid ?? '',
           auto: true,
           data: { screen: 'Businesses' },
-        }).catch(() => {});
+        });
       }
+    } catch (e) {
+      appError(e, 'שגיאה בפרסום');
     } finally {
       setPublishing(false);
       setAlerts(null);
@@ -257,7 +262,7 @@ export default function BusinessDetailPage() {
                 <Chips options={BUSINESS_TYPES} value={form.businessTypes}
                   onChange={businessTypes => { if (businessTypes.length) update({ businessTypes }); }} />
               </Field>
-              <NeighborhoodFields places={places} canAdd={isAdmin} neighborhood={form.neighborhood} areaId={form.areaId} onChange={update} />
+              <NeighborhoodFields places={places} neighborhood={form.neighborhood} areaId={form.areaId} onChange={update} />
               <AddressFields places={places} areaId={form.areaId} address={form.address}
                 latitude={form.latitude} longitude={form.longitude}
                 onAddress={address => update({ address })} onCoords={update} />
@@ -271,6 +276,9 @@ export default function BusinessDetailPage() {
               <input type="checkbox" checked={form.isHidden} onChange={e => update({ isHidden: e.target.checked })} className="w-4 h-4 accent-blue-600" />
               הסתר מהאפליקציה (כשרות פגה / בהמתנה)
             </label>
+            {canKashrut && !canIdentity && (
+              <p className="text-xs text-slate-500 mb-3">פרסום עדכון כשרות לציבור נעשה על ידי אחראי הכשרות.</p>
+            )}
             <h3 className="text-sm font-semibold text-slate-700 pt-4 border-t border-slate-100">תעודות כשרות</h3>
             <div className="flex justify-end mb-3">
               {certEditId !== 'new' && (
