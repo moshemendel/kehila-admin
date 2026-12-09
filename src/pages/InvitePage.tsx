@@ -27,7 +27,7 @@ const fns = getFunctions(app, 'europe-west1');
 interface Preview {
   state: 'open' | 'used' | 'expired' | 'revoked' | 'missing';
   cityId?: string; cityName?: string; roles?: string[];
-  assignedNames?: string[]; invitedBy?: string;
+  assigned?: { kind: string; names: string[] }[]; invitedBy?: string;
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -157,7 +157,9 @@ export default function InvitePage() {
               <div className="mt-3 text-sm text-slate-700">
                 <div><span className="text-slate-400">עיר: </span>{preview.cityName}</div>
                 <div><span className="text-slate-400">תפקיד: </span>{(preview.roles ?? []).map((r) => ROLE_LABELS[r] ?? r).join(', ')}</div>
-                {!!preview.assignedNames?.length && <div><span className="text-slate-400">אחראי על: </span>{preview.assignedNames.join(', ')}</div>}
+                {(preview.assigned ?? []).map((g) => (
+                  <div key={g.kind}><span className="text-slate-400">אחראי על {g.kind}: </span>{g.names.join(', ')}</div>
+                ))}
               </div>
             </div>
 
