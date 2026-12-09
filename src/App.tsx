@@ -5,6 +5,7 @@ import Layout from './components/Layout';
 import CityLayout from './components/CityLayout';
 import ShabbatLockGate from './components/ShabbatLockGate';
 import Login from './pages/Login';
+import InvitePage from './pages/InvitePage';
 import Dashboard from './pages/Dashboard';
 import CitiesMapPage from './pages/CitiesMapPage';
 import CityDashboard from './pages/CityDashboard';
@@ -56,6 +57,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      {/* Public: the invitee has no staff role yet — see InvitePage */}
+      <Route path="/invite/:token" element={<InvitePage />} />
 
       {/* Global routes (sidebar layout) */}
       <Route path="/"      element={<ProtectedLayout><Dashboard /></ProtectedLayout>} />

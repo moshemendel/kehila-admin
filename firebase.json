@@ -16,6 +16,7 @@
     "rewrites": [
       { "source": "/privacy", "destination": "/privacy.html" },
       { "source": "/delete-account", "destination": "/delete-account.html" },
+      { "source": "/invite/**", "destination": "/invite/index.html" },
       { "source": "/guides", "destination": "/guides/index.html" },
       { "source": "/guides/**", "destination": "/guides/index.html" },
       { "source": "/console", "destination": "/console/index.html" },

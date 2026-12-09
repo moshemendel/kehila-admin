@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>הזמנה לקהילה</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:#F4F7FC; color:#0F1E38;
+         font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  .card { text-align:center; padding:40px 28px; max-width:400px; }
+  .mark { font-size:44px; color:#B8922A; }
+  h1 { color:#1B3A6B; font-size:1.6rem; margin:8px 0 8px; }
+  p { color:#4A5A7A; margin:0 0 22px; line-height:1.5; }
+  .btn { display:block; background:#1B3A6B; color:#fff; text-decoration:none; font-weight:700;
+         padding:14px 20px; border-radius:12px; margin:0 0 12px; }
+  .btn small { display:block; font-weight:400; opacity:.8; margin-top:2px; }
+  .btn.alt { background:transparent; color:#2E6DB4; border:1.5px solid #2E6DB4; }
+  .hint { color:#7A89A8; font-size:.85rem; }
+  @media (prefers-color-scheme: dark) {
+    body { background:#0F1729; color:#E8EDF7; }
+    h1 { color:#8FB6E8; } p { color:#9DAECD; }
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img src="/console/logo.png" alt="קהילה" width="72" height="72" style="border-radius:16px">
+    <h1>הוזמנת לנהל באפליקציית קהילה</h1>
+    <p>בחר איך להמשיך. בשני המקרים תתחבר עם המייל שלך (או Google) והתפקיד יוגדר אוטומטית. הקישור חד־פעמי.</p>
+    <a id="web" class="btn" href="#">המשך בדפדפן<small>בלי להתקין כלום — מתאים גם למחשב</small></a>
+    <a id="app" class="btn alt" href="#">פתח באפליקציה<small>לאנדרואיד, אם האפליקציה מותקנת</small></a>
+    <a id="store" class="hint" href="https://play.google.com/store/apps/details?id=com.mmapps.kehilapp">להתקנת האפליקציה מ־Google Play</a>
+  </div>
+<script>
+  // Token = last path segment: /invite/<token>. This page is static; the token
+  // is only handed on to the console or the app, never sent anywhere from here.
+  var token = location.pathname.split('/').filter(Boolean).pop();
+  var valid = /^[A-Za-z0-9_-]{20,100}$/.test(token || '') && token !== 'invite';
+  if (!valid) {
+    document.querySelector('h1').textContent = 'קישור לא תקין';
+    document.querySelector('p').textContent = 'בקש מהמזמין לשלוח קישור חדש.';
+    ['web', 'app', 'store'].forEach(function (id) { document.getElementById(id).style.display = 'none'; });
+  } else {
+    document.getElementById('web').href = '/console/invite/' + token;
+    var isAndroid = /android/i.test(navigator.userAgent);
+    var app = document.getElementById('app');
+    if (isAndroid) {
+      // Android Chrome blocks silent custom-scheme redirects; an intent: URL is
+      // the supported way to open an installed app.
+      app.href = 'intent://invite/' + token + '#Intent;scheme=kehila;package=com.mmapps.kehilapp;end';
+    } else {
+      // The app is Android-only today; on other devices only the web path makes sense.
+      app.style.display = 'none';
+      document.getElementById('store').style.display = 'none';
+    }
+  }
+</script>
+</body>
+</html>

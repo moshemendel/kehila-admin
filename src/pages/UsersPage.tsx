@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { collection, getDocs, query, where, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import app, { db } from '../firebase';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useAuth } from '../contexts/AuthContext';
 import { useParams } from 'react-router-dom';
 import type { AppUser, UserRole, City, Synagogue, business, Mikveh } from '../types';
 import DataTable, { type Column } from '../components/DataTable';
 import Modal from '../components/Modal';
 import RolesEditor from '../components/RolesEditor';
-import { Plus, Pencil, Trash2, Shield, Code2, Users, UserCog, UserPlus } from 'lucide-react';
+import { Plus, Pencil, Trash2, Shield, Code2, Users, UserCog, UserPlus, Link2, Copy, MessageCircle } from 'lucide-react';
 import { createUserWithRole } from '../utils/createUser';
 import { useRoleCatalogue, chipClass } from '../utils/roleCatalogue';
 import { fieldRoleLabel, isFieldRole } from '../utils/roleGroups';
@@ -38,6 +39,135 @@ function missingMessage(cat: Catalogue, draft: RoleDraft, actorRoles: UserRole[]
   if (missing.length === 0) return null;
   const what = { synagogues: 'בית כנסת', businesses: 'עסק', mikvaot: 'מקווה' } as const;
   return missing.map((r) => `${r.label}: יש לבחור לפחות ${what[r.manages!]} אחד`).join(' · ');
+}
+
+// ─── Invite link ──────────────────────────────────────────────────────────────
+
+const INVITE_BASE = 'https://kehila-app.com/invite/';
+
+/**
+ * Prepares a one-time invitation link (server: kehila-app/functions/src/invites.ts).
+ * The invitee opens it, chooses the app or the browser, signs in with e-mail or
+ * Google, and the roles chosen here are applied to their account — no password
+ * to dictate, no waiting for an admin to find the account afterwards.
+ */
+function InviteModal({ open, onClose, currentCityId, cities, all }: {
+  open: boolean;
+  onClose: () => void;
+  currentCityId: string;
+  cities: City[];
+  all: { synagogues: Synagogue[]; businesses: business[]; mikvaot: Mikveh[] };
+}) {
+  const [draft, setDraft]   = useState<RoleDraft>(emptyDraft());
+  const [cityId, setCityId] = useState(currentCityId);
+  const [label, setLabel]   = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError]   = useState('');
+  const [link, setLink]     = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const actorRoles = useActorRoles();
+  const isSuperAdmin = actorRoles.includes('super_admin') || actorRoles.includes('dev');
+  const cat = useRoleCatalogue();
+
+  useEffect(() => {
+    if (open) { setDraft(emptyDraft()); setCityId(currentCityId); setLabel(''); setError(''); setLink(''); setCopied(false); }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const targetCity = isSuperAdmin ? cityId : currentCityId;
+  const blocked = missingMessage(cat, draft, actorRoles);
+
+  const handleCreate = async (e: FormEvent) => {
+    e.preventDefault();
+    if (blocked || draft.roles.length === 0 || !targetCity) return;
+    setSaving(true); setError('');
+    try {
+      // A role covered by another one held (gabbai under synagogue_manager) adds
+      // nothing and has no shuls of its own — leave it out rather than send an
+      // empty assignment the server would refuse.
+      const covered = cat.subsumedBy(draft.roles);
+      const roles = draft.roles.filter((r) => !covered.has(r));
+      const res = await httpsCallable<unknown, { token: string }>(getFunctions(app, 'europe-west1'), 'createInvite')({
+        cityId: targetCity,
+        roles,
+        label: label.trim(),
+        assignments: {
+          managedSynagogueIds:   draft.managedSynagogueIds,
+          managedRestaurantIds:  draft.managedRestaurantIds,
+          managedMikvehIds:      draft.managedMikvehIds,
+          supervisedBusinessIds: draft.supervisedBusinessIds,
+        },
+      });
+      setLink(INVITE_BASE + res.data.token);
+    } catch (err: any) {
+      setError(err?.message ?? 'יצירת ההזמנה נכשלה');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const message = (url: string) =>
+    'הוזמנת לנהל את קהילה. אפשר להיכנס מהאפליקציה או ישר מהדפדפן — לא חובה להתקין. הקישור חד-פעמי ותקף ל-7 ימים:\n' + url;
+
+  return (
+    <Modal open={open} title="הזמנה בקישור" onClose={onClose} size="md">
+      {link ? (
+        <div className="flex flex-col gap-4">
+          <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4">
+            <div className="font-bold text-emerald-700 mb-2">ההזמנה מוכנה</div>
+            <div dir="ltr" className="text-xs break-all text-slate-700 select-all">{link}</div>
+            <p className="text-xs text-slate-500 mt-2">
+              הקישור מוצג רק עכשיו. חד-פעמי, תקף 7 ימים — מי שיפתח אותו ראשון יקבל את התפקיד.
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <button type="button"
+              onClick={() => { navigator.clipboard.writeText(message(link)); setCopied(true); }}
+              className="flex-1 flex items-center justify-center gap-2 bg-[#1B3A6B] text-white py-2.5 rounded-xl font-semibold text-sm hover:bg-[#15306a]">
+              <Copy size={15} /> {copied ? 'הועתק ✓' : 'העתק הודעה'}
+            </button>
+            <a href={`https://wa.me/?text=${encodeURIComponent(message(link))}`} target="_blank" rel="noreferrer"
+              className="flex-1 flex items-center justify-center gap-2 border border-slate-200 text-slate-700 py-2.5 rounded-xl font-semibold text-sm hover:bg-slate-50">
+              <MessageCircle size={15} /> וואטסאפ
+            </a>
+          </div>
+          <button type="button" onClick={onClose} className="text-sm text-slate-500 hover:underline">סגור</button>
+        </div>
+      ) : (
+        <form onSubmit={handleCreate} className="flex flex-col gap-4">
+          {isSuperAdmin && (
+            <div>
+              <label className={lbl}>עיר *</label>
+              <select value={cityId} onChange={e => setCityId(e.target.value)} className={inp} required>
+                <option value="">— בחר עיר —</option>
+                {cities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+          )}
+          <div>
+            <label className={lbl}>תפקידים</label>
+            {cat.failed
+              ? <p className="text-sm text-red-600">רשימת התפקידים לא נטענה — לא ניתן ליצור הזמנה.</p>
+              : <RolesEditor cat={cat} draft={draft} onChange={setDraft} actorRoles={actorRoles} items={cityItems(all, targetCity)} />}
+          </div>
+          <div>
+            <label className={lbl}>למי? (לרשימה שלך בלבד)</label>
+            <input value={label} onChange={e => setLabel(e.target.value)} maxLength={80} className={inp}
+              placeholder="למשל: הרב כהן – בית כנסת הגפן" />
+          </div>
+          {blocked && <div className="bg-amber-50 text-amber-700 text-xs px-4 py-2.5 rounded-xl border border-amber-100">{blocked}</div>}
+          {error && <div className="bg-red-50 text-red-600 text-sm px-4 py-2.5 rounded-xl border border-red-100">{error}</div>}
+          <div className="flex gap-3 pt-2">
+            <button type="submit" disabled={saving || !!blocked || draft.roles.length === 0 || !targetCity || cat.failed}
+              className="flex-1 bg-[#1B3A6B] text-white py-2.5 rounded-xl font-semibold text-sm hover:bg-[#15306a] disabled:opacity-50">
+              {saving ? 'יוצר...' : 'צור קישור הזמנה'}
+            </button>
+            <button type="button" onClick={onClose} className="px-5 py-2.5 border border-slate-200 rounded-xl text-sm hover:bg-slate-50">ביטול</button>
+          </div>
+        </form>
+      )}
+    </Modal>
+  );
 }
 
 // ─── Add-user form ────────────────────────────────────────────────────────────
@@ -350,6 +480,7 @@ export default function UsersPage() {
   const [tab, setTab]               = useState<TabKey>('managers');
   const [roleFilter, setRoleFilter] = useState<string[]>([]); // empty = everyone
   const [addOpen, setAddOpen]       = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [editUser, setEditUser]     = useState<AppUser | null>(null);
   const [bringOpen, setBringOpen]   = useState(false);
   const [presetCity, setPresetCity] = useState<string | undefined>(undefined);
@@ -576,6 +707,12 @@ export default function UsersPage() {
               <UserPlus size={15} /> משתמש קיים מעיר אחרת
             </button>
           )}
+          {(canCreate || appointer) && (
+            <button onClick={() => setInviteOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-[#1B3A6B] text-[#1B3A6B] rounded-xl text-sm font-semibold hover:bg-blue-50 transition-colors">
+              <Link2 size={15} /> הזמנה בקישור
+            </button>
+          )}
           {canCreate && (
             <button onClick={() => setAddOpen(true)}
               className="flex items-center gap-2 px-4 py-2 bg-[#1B3A6B] text-white rounded-xl text-sm font-semibold hover:bg-[#15306a] transition-colors">
@@ -642,6 +779,14 @@ export default function UsersPage() {
           )}
         </>
       )}
+
+      <InviteModal
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        currentCityId={isSuperAdmin ? (routeCityId ?? appUser?.homeCityId ?? cityId) : (appUser?.homeCityId ?? cityId)}
+        cities={cities}
+        all={all}
+      />
 
       {/* Add user */}
       <AddUserModal
