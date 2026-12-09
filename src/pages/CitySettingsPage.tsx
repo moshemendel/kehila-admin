@@ -155,10 +155,10 @@ export default function CitySettingsPage() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-400 text-sm">טוען...</div>;
+  if (loading) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">טוען...</div>;
 
   return (
-    <div className="p-8 max-w-2xl" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-2xl" dir="rtl">
       <h1 className="text-2xl font-bold text-slate-800 mb-1">הגדרות עיר</h1>
       <p className="text-slate-400 text-sm mb-5">עריכת פרטי העיר שלך</p>
 

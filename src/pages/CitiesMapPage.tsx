@@ -374,7 +374,7 @@ export default function CitiesMapPage() {
       </MapContainer>
 
       {/* ── Search overlay ── */}
-      <div ref={searchRef} className="absolute top-4 right-4 z-[1000] w-72" style={{ direction: 'rtl' }}>
+      <div ref={searchRef} className="absolute top-4 right-4 z-[1000] w-72 max-w-[calc(100%-2rem)]" style={{ direction: 'rtl' }}>
         <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
           <div className="flex items-center gap-2 px-3 py-2.5">
             <Search size={16} className="text-slate-400 flex-shrink-0" />
@@ -440,12 +440,12 @@ export default function CitiesMapPage() {
       {/* ── City action panel ── */}
       {actionCity && (
         <div
-          className="absolute bottom-20 left-1/2 -translate-x-1/2 z-[1000] bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 w-72"
+          className="absolute bottom-20 left-1/2 -translate-x-1/2 z-[1000] bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 w-72 max-w-[calc(100%-2rem)]"
           style={{ direction: 'rtl' }}
           onClick={e => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <div className="font-bold text-slate-800">{actionCity.name}</div>
               {!actionCity.statsLoading && actionCity.stats && (
@@ -584,8 +584,8 @@ export function CityForm({ form, setForm, onPickMap, elevLoading, maLoading, maA
   const inp = 'w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400';
 
   return (
-    <div className="grid grid-cols-2 gap-4" dir="rtl">
-      <div className="col-span-2 relative">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" dir="rtl">
+      <div className="sm:col-span-2 relative">
         <label className="block text-xs font-semibold text-slate-600 mb-1.5">שם הרשות *</label>
         <input value={form.name} onChange={f('name')} placeholder="ירושלים" className={inp} />
         {belowName}
@@ -599,7 +599,7 @@ export function CityForm({ form, setForm, onPickMap, elevLoading, maLoading, maA
         <input value={form.timezone} onChange={f('timezone')} placeholder="Asia/Jerusalem" className={inp} />
       </div>
       {onPickMap && (
-        <div className="col-span-2 flex items-center gap-2">
+        <div className="sm:col-span-2 flex items-center gap-2">
           <button
             type="button"
             onClick={onPickMap}
@@ -641,7 +641,7 @@ export function CityForm({ form, setForm, onPickMap, elevLoading, maLoading, maA
       <div className="flex items-end">
         <p className="text-xs text-slate-400">הגובה מחושב אוטומטית בבחירה מהמפה, נדרש לחישוב זמני היום.</p>
       </div>
-      <div className="col-span-2 flex items-center justify-between px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+      <div className="sm:col-span-2 flex items-center justify-between px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg">
         <span className="text-xs text-slate-500">
           {maLoading
             ? 'סורק שדה הרים לכיוון הזריחה...'

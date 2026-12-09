@@ -279,7 +279,7 @@ export default function NotificationsPage() {
   const canSend = title.trim().length > 0 && body.trim().length > 0 && cityId && !sending;
 
   return (
-    <div className="p-8 max-w-4xl mx-auto" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-4xl mx-auto" dir="rtl">
 
       {/* Header */}
       <div className="flex items-center gap-3 mb-8">
@@ -319,7 +319,7 @@ export default function NotificationsPage() {
           {/* Channel */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
             <label className="text-sm font-semibold text-slate-700 mb-3 block">סוג הודעה</label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 onClick={() => setChannel('eruv')}
                 className={`flex flex-col items-center gap-1.5 px-3 py-3 rounded-xl border text-sm font-semibold transition-all ${
@@ -353,7 +353,7 @@ export default function NotificationsPage() {
 
           {/* Audience */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <label className="text-sm font-semibold text-slate-700">קהל יעד</label>
               <button
                 onClick={() => setRoles(null)}

@@ -116,7 +116,7 @@ export default function DataTable<T extends { id: string }>({
   return (
     <div className="flex flex-col gap-3">
       {/* Search */}
-      <div className="relative w-72">
+      <div className="relative w-full sm:w-72">
         <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           value={query}
@@ -130,11 +130,11 @@ export default function DataTable<T extends { id: string }>({
       <div className="flex items-center justify-between text-xs text-slate-400">
         <span>{filtered.length} רשומות</span>
         {widths ? (
-          <span className="flex gap-3">
+          <span className="hidden md:flex gap-3">
             <button type="button" onClick={() => frame.current && fit(frame.current.clientWidth)} className="text-blue-600 hover:underline">התאם לרוחב הדף</button>
             <button type="button" onClick={reset} className="text-blue-600 hover:underline">איפוס רוחב העמודות</button>
           </span>
-        ) : <span>גוררים את קצה הכותרת לשינוי רוחב עמודה</span>}
+        ) : <span className="hidden md:inline">גוררים את קצה הכותרת לשינוי רוחב עמודה</span>}
       </div>
 
       {/* Table */}

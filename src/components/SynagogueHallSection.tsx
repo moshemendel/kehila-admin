@@ -96,7 +96,7 @@ export default function SynagogueHallSection({ cityId, synagogueId, name, neighb
       )}
       {(state === 'adding' || state === 'saved') && (
         <>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {field('contactName', 'איש קשר')}
             {field('phone', 'טלפון *', 'tel')}
             {field('capacity', 'מספר מקומות', 'number')}

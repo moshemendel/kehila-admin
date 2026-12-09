@@ -57,7 +57,7 @@ export default function CitiesPage() {
   const totalSynagogues = cities.reduce((acc, c) => acc + (c.stats?.synagogues ?? 0), 0);
 
   return (
-    <div className="p-8" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-slate-800">ערים</h1>
         <p className="text-slate-400 text-sm mt-0.5">
@@ -83,13 +83,13 @@ export default function CitiesPage() {
             </div>
 
             {city.loading ? (
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
                 {[1,2,3,4].map(i => (
                   <div key={i} className="bg-slate-100 rounded-xl h-14 animate-pulse" />
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
                 <StatChip icon={<Building2 size={13} />} value={city.stats?.synagogues ?? 0} label="בתי כנסת" color="blue" />
                 <StatChip icon={<Droplets size={13} />}  value={city.stats?.mikvaot ?? 0}    label="מקואות"   color="cyan" />
                 <StatChip icon={<UtensilsCrossed size={13} />} value={city.stats?.restaurants ?? 0} label="כשרות" color="green" />

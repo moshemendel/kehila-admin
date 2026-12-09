@@ -144,7 +144,7 @@ export function AddressFields({ places, areaId, address, latitude, longitude, on
           inputClassName={inp}
         />
       </Field>
-      <div className="col-span-2">
+      <div className="sm:col-span-2">
         <label className={lbl}>מיקום</label>
         <div className="flex items-center gap-2">
           <input value={latitude ?? ''} type="number" step="any" placeholder="קו רוחב" className={`${inp} flex-1`}
@@ -192,7 +192,7 @@ export const cleanContacts = (rows: ContactRow[]) =>
 export function ContactsEditor({ value, onChange }: { value: ContactRow[]; onChange: (rows: ContactRow[]) => void }) {
   const patch = (i: number, p: Partial<ContactRow>) => onChange(value.map((c, j) => (j === i ? { ...c, ...p } : c)));
   return (
-    <div className="col-span-2">
+    <div className="sm:col-span-2">
       <div className="flex items-center justify-between mb-1.5">
         <label className={lbl} style={{ marginBottom: 0 }}>אנשי קשר</label>
         <button type="button" onClick={() => onChange([...value, { name: '', phone: '' }])}

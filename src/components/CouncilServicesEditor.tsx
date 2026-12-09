@@ -90,11 +90,11 @@ export default function CouncilServicesEditor({ field, heading, intro, kinds: KI
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-400 text-sm">טוען...</div>;
-  if (!city) return <div className="p-8 text-slate-400 text-sm">העיר לא נמצאה</div>;
+  if (loading) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">טוען...</div>;
+  if (!city) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">העיר לא נמצאה</div>;
 
   return (
-    <div className="p-8 max-w-3xl" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-3xl" dir="rtl">
       <h1 className="text-2xl font-bold text-slate-800 mb-1">{heading}</h1>
       <p className="text-slate-500 text-sm mb-6 leading-relaxed">
         {intro}
@@ -119,7 +119,7 @@ export default function CouncilServicesEditor({ field, heading, intro, kinds: KI
             </div>
             <textarea value={x.description ?? ''} onChange={e => patch(i, { description: e.target.value })}
               rows={2} placeholder="הסבר קצר: מה השירות ולמי לפנות" className={input + ' mb-3'} />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <input value={x.phone ?? ''} onChange={e => patch(i, { phone: e.target.value })}
                 placeholder="טלפון" dir="ltr" className={input} />
               <input value={x.email ?? ''} onChange={e => patch(i, { email: e.target.value })}

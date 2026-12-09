@@ -54,8 +54,8 @@ export function CertForm({ draft, onChange, onSave, onCancel, isNew, imageDir, t
 
   return (
     <div className="border border-blue-200 bg-blue-50/40 rounded-xl p-4 space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="sm:col-span-2">
           <label className="block text-xs font-semibold text-slate-600 mb-1.5">מגיש התעודה *</label>
           <input
             value={draft.issuedBy}

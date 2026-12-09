@@ -30,7 +30,7 @@ export default function DialogHost() {
   const cancel = () => settle(current.id, current.kind === 'alert');
 
   return createPortal(
-    <div className="fixed inset-0 flex items-center justify-center p-4" style={{ zIndex: 10000 }}>
+    <div className="fixed inset-0 flex items-center justify-center p-3 sm:p-4" style={{ zIndex: 10000 }}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={cancel} />
       <div role="alertdialog" aria-modal="true" aria-labelledby="app-dialog-title"
         className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md" dir="rtl">

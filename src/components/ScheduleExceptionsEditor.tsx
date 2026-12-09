@@ -84,7 +84,7 @@ export default function ScheduleExceptionsEditor({ value, onChange, weekly, slot
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex items-center justify-between mb-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
         <span className="font-bold text-sm">ביטולים חד-פעמיים</span>
         <button onClick={() => setOpen(true)} className="flex items-center gap-1 text-xs font-medium text-[#1B3A6B] hover:underline">
           <Plus size={13} /> בטל מניין
@@ -127,7 +127,7 @@ export default function ScheduleExceptionsEditor({ value, onChange, weekly, slot
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={lbl}>מתאריך</label>
               <input type="date" value={from} min={today} onChange={e => { setFrom(e.target.value); if (!to) setTo(''); }} className={inp} />

@@ -295,10 +295,10 @@ export default function StatsPage() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="p-8" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
 
       {/* Header + tabs */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">סטטיסטיקות</h1>
           <p className="text-slate-400 text-sm mt-0.5">
@@ -325,9 +325,9 @@ export default function StatsPage() {
       {/* ── Tab: Global ── */}
       {tab === 'global' && canPickCity && (
         globalLoading ? (
-          <div className="grid grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[1,2,3,4].map(i => <div key={i} className="bg-white rounded-2xl border border-slate-100 h-28 animate-pulse" />)}
-            <div className="col-span-4 text-center text-slate-400 text-sm py-8">טוען נתונים...</div>
+            <div className="col-span-full text-center text-slate-400 text-sm py-8">טוען נתונים...</div>
           </div>
         ) : (
           <>
@@ -470,9 +470,9 @@ export default function StatsPage() {
 
           {/* Loading */}
           {selectedCityId && cityLoading && (
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[1,2,3,4,5,6].map(i => <div key={i} className="bg-white rounded-2xl border border-slate-100 h-28 animate-pulse" />)}
-              <div className="col-span-3 text-center text-slate-400 text-sm py-4">טוען נתונים...</div>
+              <div className="col-span-full text-center text-slate-400 text-sm py-4">טוען נתונים...</div>
             </div>
           )}
 

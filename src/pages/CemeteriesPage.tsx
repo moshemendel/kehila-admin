@@ -170,7 +170,7 @@ export default function CemeteriesPage() {
   ];
 
   return (
-    <div className="p-6 space-y-6" dir="rtl">
+    <div className="p-4 sm:p-6 space-y-6" dir="rtl">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -296,7 +296,7 @@ export default function CemeteriesPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">שם איש קשר</label>
               <input
@@ -316,7 +316,7 @@ export default function CemeteriesPage() {
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
               <label className="block text-sm font-semibold text-slate-700">קישור ניווט (Waze / Google Maps)</label>
               {form.latitude != null && form.longitude != null && (
                 <button
@@ -367,7 +367,7 @@ export default function CemeteriesPage() {
               <MapPin size={13} /> בחר במפה
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">קו רוחב</label>
               <input

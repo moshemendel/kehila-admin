@@ -689,9 +689,9 @@ export default function UsersPage() {
   const all = { synagogues, businesses, mikvaot };
 
   return (
-    <div className="p-8" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">משתמשים</h1>
           <p className="text-slate-400 text-sm mt-0.5">
@@ -700,7 +700,7 @@ export default function UsersPage() {
               : `${visibleUsers.length} משתמשים ${isSuperAdmin && !routeCityId ? 'במערכת' : 'בעיר'}`}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isSuperAdmin && routeCityId && (
             <button onClick={() => setBringOpen(true)}
               className="flex items-center gap-2 px-4 py-2 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors">

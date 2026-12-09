@@ -89,7 +89,7 @@ export default function MikvehDetailPage() {
   useEffect(() => { if (gone) navigate(listPath, { replace: true }); }, [gone, listPath, navigate]);
 
   if (!record || !form || gone) return <div className="flex items-center justify-center h-64 text-slate-400">טוען...</div>;
-  if (!canEdit) return <div className="p-8 text-slate-500 text-sm" dir="rtl">אין לך הרשאה לערוך את המקווה הזה.</div>;
+  if (!canEdit) return <div className="p-4 sm:p-6 lg:p-8 text-slate-500 text-sm" dir="rtl">אין לך הרשאה לערוך את המקווה הזה.</div>;
 
   const saveTab = () => run(async () => {
     await save(TAB_FIELDS[tab]);
@@ -101,7 +101,7 @@ export default function MikvehDetailPage() {
     disabled={!dirty(TAB_FIELDS[tab]) || (tab === 'details' && (!form.name.trim() || needsContact))} />;
 
   return (
-    <div className="p-8" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
       <DetailHeader title={record.name} subtitle={[record.neighborhood, TYPE_LABELS[record.type]].filter(Boolean).join(' · ')}
         saved={saved} onBack={back} />
       <Tabs tabs={tabs.map(t => ({ ...t, dirty: dirty(TAB_FIELDS[t.key]) }))} value={tab} onChange={setTab} />
@@ -109,7 +109,7 @@ export default function MikvehDetailPage() {
       <div className="max-w-2xl flex flex-col gap-4">
         {tab === 'details' && (
           <Card>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="שם *" colSpan><input value={form.name} onChange={e => update({ name: e.target.value })} className={inp} /></Field>
               <Field label="סוג">
                 <select value={form.type} onChange={e => update({ type: e.target.value as MikvehType })} className={inp}>
@@ -125,7 +125,7 @@ export default function MikvehDetailPage() {
               <Field label="הערות" colSpan>
                 <textarea value={form.notes} onChange={e => update({ notes: e.target.value })} rows={3} className={`${inp} resize-none`} />
               </Field>
-              {needsContact && <p className="col-span-2 text-xs text-amber-600">כדי לשמור יש להוסיף לפחות איש קשר אחד.</p>}
+              {needsContact && <p className="sm:col-span-2 text-xs text-amber-600">כדי לשמור יש להוסיף לפחות איש קשר אחד.</p>}
             </div>
             {bar}
           </Card>
@@ -141,7 +141,7 @@ export default function MikvehDetailPage() {
 
         {tab === 'appointments' && (
           <Card>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Field label="תיאום מראש" colSpan>
                 <select value={form.requiresAppointment ? 'yes' : 'no'}
                   onChange={e => update({ requiresAppointment: e.target.value === 'yes' })} className={inp}>
@@ -151,7 +151,7 @@ export default function MikvehDetailPage() {
               </Field>
               {form.requiresAppointment && (
                 <>
-                  <div className="col-span-3 grid grid-cols-3 gap-3">
+                  <div className="sm:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <Field label="משך תור (דקות)">
                       <input type="number" min={5} step={5} value={form.appointmentConfig.slotDurationMin}
                         onChange={e => config({ slotDurationMin: parseInt(e.target.value) || 30 })} className={inp} />
@@ -168,7 +168,7 @@ export default function MikvehDetailPage() {
                       </select>
                     </Field>
                   </div>
-                  <p className="col-span-3 text-xs text-slate-400">שעות התורים מבוססות על הטאב "שעות פתיחה".</p>
+                  <p className="sm:col-span-3 text-xs text-slate-400">שעות התורים מבוססות על הטאב "שעות פתיחה".</p>
                 </>
               )}
             </div>

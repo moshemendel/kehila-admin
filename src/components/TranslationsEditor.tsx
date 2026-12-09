@@ -225,7 +225,7 @@ export default function TranslationsEditor({ collectionName, docId, onDirtyChang
                   <span className="text-xs text-slate-400 shrink-0">{r.label}</span>
                   <span className="text-sm font-medium text-slate-800 break-words">{r.he}</span>
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {LANGS.map(l => (
                     <label key={l.key} className="block">
                       <span className="text-[11px] text-slate-400">{l.label}</span>

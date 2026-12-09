@@ -86,10 +86,10 @@ export default function TaharaRabbisPage() {
     }
   };
 
-  if (!items) return <div className="p-8 text-slate-400 text-sm">טוען...</div>;
+  if (!items) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">טוען...</div>;
 
   return (
-    <div className="p-8 max-w-3xl" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-3xl" dir="rtl">
       <button onClick={() => navigate(`/cities/${cityId}/mikvaot`)}
         className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 mb-3">
         <ArrowRight size={15} /> חזרה למקואות
@@ -112,7 +112,7 @@ export default function TaharaRabbisPage() {
               <button onClick={() => setItems(l => l!.filter(x => x.id !== r.id))} title="מחיקה"
                 className="p-2 text-red-400 hover:text-red-600"><Trash2 size={16} /></button>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {synagogues.length > 0 && (
                 <Field label="מילוי מבית כנסת (כתובת ומיקום)" colSpan>
                   <select value="" onChange={e => pickSynagogue(r.id, e.target.value)} className={inp}>

@@ -269,7 +269,7 @@ export default function ImageUploadField({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <span className="text-sm font-semibold text-slate-700">{title}</span>
         <label className={`flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors ${disabled ? 'text-slate-400 pointer-events-none' : 'text-blue-600 hover:text-blue-800'}`}>
           <ImagePlus size={13} />

@@ -63,11 +63,11 @@ export default function ZmanimPage() {
     }
   };
 
-  if (loading) return <div className="p-8 text-slate-400 text-sm">טוען...</div>;
-  if (!city) return <div className="p-8 text-slate-400 text-sm">העיר לא נמצאה</div>;
+  if (loading) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">טוען...</div>;
+  if (!city) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">העיר לא נמצאה</div>;
 
   return (
-    <div className="p-8 max-w-6xl" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl" dir="rtl">
       <h1 className="text-2xl font-bold text-slate-800 mb-1">זמני העיר</h1>
       <p className="text-slate-500 text-sm mb-6 leading-relaxed">
         שיטת החישוב שמפרסמת העיר. תושבים רואים אותה כברירת מחדל, וזמני התפילה המעוגנים בבתי הכנסת

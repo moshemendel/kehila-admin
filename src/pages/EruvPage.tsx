@@ -646,7 +646,7 @@ export default function EruvPage() {
   const validPolygonCount = polygons.filter(p => p.length >= 3).length;
 
   return (
-    <div className="p-8" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-800">
@@ -698,7 +698,7 @@ export default function EruvPage() {
             </button>
           )}
           {picker && (
-            <div className="absolute top-full right-0 mt-1 w-72 bg-white rounded-xl border border-slate-200 shadow-lg p-3 z-10">
+            <div className="absolute top-full right-0 mt-1 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-slate-200 shadow-lg p-3 z-10">
               <div className="text-xs font-semibold text-slate-700 mb-2">
                 {picker.mode === 'edit' ? `עריכת יישובים · ${eruvLabel(picker.eruv)}` : 'עירוב חדש'}
               </div>

@@ -230,7 +230,7 @@ export default function NusachPage() {
   );
 
   return (
-    <div className="p-8 max-w-3xl" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-3xl" dir="rtl">
       <h1 className="text-2xl font-bold text-slate-800 mb-1">נוסחים</h1>
       <p className="text-slate-400 text-sm mb-6">רשימה אחת לכל הרשויות. הגבאים בוחרים ממנה, ונוסח חדש מגיע לכאן לאישור.</p>
 

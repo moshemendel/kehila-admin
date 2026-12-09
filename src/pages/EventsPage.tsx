@@ -300,8 +300,8 @@ export default function EventsPage() {
   const expiredEvents  = areaFiltered(events.filter(e => e.startDate && new Date(e.startDate) < now));
 
   return (
-    <div className="p-8" dir="rtl">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">אירועים</h1>
           <p className="text-slate-400 text-sm mt-0.5">{upcomingEvents.length} אירועים פעילים</p>
@@ -384,7 +384,7 @@ export default function EventsPage() {
 
       {/* Create event modal */}
       <Modal open={modalOpen} title={editingId ? 'עריכת אירוע' : 'אירוע חדש'} onClose={closeCreateModal}>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="כותרת *" colSpan><input value={form.title} onChange={f('title')} className={fieldCls(missingTitle)} /></Field>
           <Field label="קטגוריה">
             <select value={form.category} onChange={f('category')} className={inp}>
@@ -411,7 +411,7 @@ export default function EventsPage() {
           <Field label="תיאור" colSpan>
             <textarea value={form.description} onChange={f('description')} rows={3} className={`${inp} resize-none`} />
           </Field>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <ImageUploadField
               single
               aspect="360 / 200"
@@ -423,7 +423,7 @@ export default function EventsPage() {
               tracker={imageTracker}
             />
           </div>
-          <div className="col-span-2 flex items-center gap-3">
+          <div className="sm:col-span-2 flex items-center gap-3">
             <input type="checkbox" id="isAlert" checked={form.isAlert}
               onChange={e => setForm(p => ({ ...p, isAlert: e.target.checked }))} className="w-4 h-4 accent-red-600" />
             <label htmlFor="isAlert" className="text-sm text-slate-600">סמן כהודעה דחופה</label>
@@ -465,5 +465,5 @@ export default function EventsPage() {
 
 const inp = 'w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 bg-white';
 function Field({ label, children, colSpan }: { label: string; children: React.ReactNode; colSpan?: boolean }) {
-  return <div className={colSpan ? 'col-span-2' : ''}><label className="block text-xs font-semibold text-slate-600 mb-1.5">{label}</label>{children}</div>;
+  return <div className={colSpan ? 'sm:col-span-2' : ''}><label className="block text-xs font-semibold text-slate-600 mb-1.5">{label}</label>{children}</div>;
 }

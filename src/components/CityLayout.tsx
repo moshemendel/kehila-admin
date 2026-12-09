@@ -9,6 +9,7 @@ import { useRoleCatalogue } from '../utils/roleCatalogue';
 import { MapSyncProvider } from '../contexts/MapSyncContext';
 import type { City, UserRole } from '../types';
 import GuidesLink from './GuidesLink';
+import ResponsiveShell from './ResponsiveShell';
 import {
   Building2, Droplets, UtensilsCrossed, CalendarDays,
   Users, LayoutDashboard, Map, LogOut, Shield, Gift, PartyPopper,
@@ -131,10 +132,7 @@ export default function CityLayout() {
 
   return (
     <MapSyncProvider>
-      <div className="flex h-screen bg-slate-50" dir="rtl">
-
-        {/* ── Sidebar ── */}
-        <aside className="w-56 bg-[#1B3A6B] flex flex-col shadow-xl flex-shrink-0">
+      <ResponsiveShell sidebar={<>
 
           {/* Logo */}
           <div className="px-5 py-5 border-b border-white/10">
@@ -220,14 +218,9 @@ export default function CityLayout() {
               יציאה
             </button>
           </div>
-        </aside>
-
-        {/* ── Main content ── */}
-        <main className="flex-1 min-h-0 overflow-y-auto">
-          <Outlet />
-        </main>
-
-      </div>
+      </>}>
+        <Outlet />
+      </ResponsiveShell>
     </MapSyncProvider>
   );
 }

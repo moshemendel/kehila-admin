@@ -206,10 +206,10 @@ export default function BusinessesPage() {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-8" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">עסקים וכשרות</h1>
           <p className="text-slate-400 text-sm mt-0.5">
@@ -275,7 +275,7 @@ export default function BusinessesPage() {
       )}
 
       <Modal open={modalOpen} title="הוספת עסק" onClose={() => setModalOpen(false)}>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="שם *" colSpan>
             <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} className={inp} />
           </Field>
@@ -288,7 +288,7 @@ export default function BusinessesPage() {
           <Field label="כתובת" colSpan>
             <input value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))} className={inp} />
           </Field>
-          <p className="col-span-2 text-xs text-slate-400 -mt-1">
+          <p className="sm:col-span-2 text-xs text-slate-400 -mt-1">
             שאר הפרטים — מיקום, תעודות כשרות, סוג אוכל, שעות, אנשי קשר ותמונות — נערכים בעמוד העסק, שייפתח מיד לאחר ההוספה.
           </p>
         </div>

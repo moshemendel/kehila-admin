@@ -11,7 +11,7 @@ import { appConfirm } from '../utils/dialogs';
 import { useUnloadWarning } from '../utils/useRecord';
 
 export function Field({ label, children, colSpan }: { label: string; children: ReactNode; colSpan?: boolean }) {
-  return <div className={colSpan ? 'col-span-2' : ''}><label className={lbl}>{label}</label>{children}</div>;
+  return <div className={colSpan ? 'sm:col-span-2' : ''}><label className={lbl}>{label}</label>{children}</div>;
 }
 
 export function DetailHeader({ title, subtitle, saved, onBack, children }: {

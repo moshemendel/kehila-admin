@@ -169,7 +169,7 @@ export default function BusinessDetailPage() {
   useEffect(() => { if (gone) navigate(listPath, { replace: true }); }, [gone, listPath, navigate]);
 
   if (!record || !form || gone) return <div className="flex items-center justify-center h-64 text-slate-400">טוען...</div>;
-  if (!canOpen) return <div className="p-8 text-slate-500 text-sm" dir="rtl">אין לך הרשאה לערוך את העסק הזה.</div>;
+  if (!canOpen) return <div className="p-4 sm:p-6 lg:p-8 text-slate-500 text-sm" dir="rtl">אין לך הרשאה לערוך את העסק הזה.</div>;
 
   const saveTab = () => run(async () => {
     const keys = FIELDS[tab];
@@ -261,7 +261,7 @@ export default function BusinessDetailPage() {
   const serves = form.businessTypes.includes('serving') || form.businessTypes.includes('catering');
 
   return (
-    <div className="p-8" dir="rtl">
+    <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
       <DetailHeader title={record.name}
         subtitle={[record.neighborhood, businessTypesText(record), categoryText(record)].filter(Boolean).join(' · ')}
         saved={saved} onBack={back} />
@@ -273,7 +273,7 @@ export default function BusinessDetailPage() {
         )}
         {tab === 'identity' && (
           <TabCard editable={editable.identity} owner="מנהל הכשרות ומנהל התוכן" bar={bar}>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="שם *" colSpan><input value={form.name} onChange={e => update({ name: e.target.value })} className={inp} /></Field>
               <Field label="סוג עסק (אפשר כמה)" colSpan>
                 {/* A business is at least one thing, so the last chip stays on. */}
@@ -347,7 +347,7 @@ export default function BusinessDetailPage() {
             </div>
             {certEditId !== null && <p className="text-xs text-amber-600 mt-3">יש לסיים את עריכת התעודה לפני השמירה.</p>}
             <h3 className="text-sm font-semibold text-slate-700 mt-5 mb-2 pt-4 border-t border-slate-100">מחלקות עם כשרות נפרדת</h3>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <span className="text-xs text-slate-400">לסופרמרקטים ורשתות שבהם למחלקה יש כשרות משלה.</span>
               <button type="button" onClick={() => update({ departments: [...form.departments, { id: nanoid(), name: '', categories: [], kosherLevel: ['regular'] }] })}
                 className="flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-800 font-medium">
@@ -380,7 +380,7 @@ export default function BusinessDetailPage() {
                         </button>
                       ))}
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input value={d.mashgiachName ?? ''} onChange={e => patch({ mashgiachName: e.target.value })} placeholder="שם המשגיח" className={inp} />
                       <input value={d.mashgiachPhone ?? ''} onChange={e => patch({ mashgiachPhone: e.target.value })} placeholder="טלפון המשגיח" className={inp} dir="ltr" />
                     </div>
@@ -394,7 +394,7 @@ export default function BusinessDetailPage() {
 
         {tab === 'listing' && (
           <TabCard editable={editable.listing} owner="בעל העסק, מנהל הכשרות ומנהל התוכן" bar={bar}>
-            <div className="grid grid-cols-2 gap-4 mb-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
               <Field label={!form.businessTypes.includes('store') ? 'סוג אוכל' : form.businessTypes.length === 1 ? 'סוג חנות' : 'סוג אוכל / חנות'} colSpan>
                 <Chips options={categoryChips(kindCategoriesFor(form.businessTypes))} value={form.categories}
                   onChange={categories => update({ categories })} />
@@ -417,7 +417,7 @@ export default function BusinessDetailPage() {
 
         {tab === 'hours' && (
           <TabCard editable={editable.hours} owner="בעל העסק, מנהל הכשרות ומנהל התוכן" bar={bar}>
-            <div className="grid grid-cols-2 gap-2 mb-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
               {DAYS.map(([day, label]) => (
                 <div key={day} className="flex items-center gap-2">
                   <span className="text-xs text-slate-500 w-12">{label}</span>

@@ -4,6 +4,7 @@ import { auth } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import type { AppUser } from '../types';
 import GuidesLink from './GuidesLink';
+import ResponsiveShell from './ResponsiveShell';
 import { LogOut, MapPin, BarChart2, Activity, Bell, Smartphone, BookOpen } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
@@ -45,9 +46,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const pendingNusach = usePendingNusach(NAV.some(n => n.to === '/nusach'));
 
   return (
-    <div className="flex h-screen bg-slate-50" dir="rtl">
-      {/* Sidebar */}
-      <aside className="w-56 bg-[#1B3A6B] flex flex-col shadow-xl flex-shrink-0">
+    <ResponsiveShell sidebar={<>
         {/* Logo */}
         <div className="px-5 py-5 border-b border-white/10">
           <div className="flex items-center gap-3">
@@ -96,12 +95,8 @@ export default function Layout({ children }: { children: ReactNode }) {
             יציאה
           </button>
         </div>
-      </aside>
-
-      {/* Main */}
-      <main className="flex-1 min-h-0 overflow-y-auto flex flex-col">
-        {children}
-      </main>
-    </div>
+    </>}>
+      {children}
+    </ResponsiveShell>
   );
 }

@@ -147,8 +147,8 @@ export default function CemeteryPlotsPage() {
     return () => { live = false; };
   }, [cemetery, selected]);
 
-  if (!loaded) return <div className="p-8 text-slate-400 text-sm">טוען...</div>;
-  if (!cemetery) return <div className="p-8 text-slate-400 text-sm">בית העלמין לא נמצא</div>;
+  if (!loaded) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">טוען...</div>;
+  if (!cemetery) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">בית העלמין לא נמצא</div>;
   const center: [number, number] = cemetery.latitude && cemetery.longitude
     ? [cemetery.latitude, cemetery.longitude] : [31.77, 35.21];
 

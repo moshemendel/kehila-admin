@@ -227,14 +227,14 @@ export default function SynagoguesPage() {
 
 
   return (
-    <div className="p-8" dir="rtl">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">בתי כנסת</h1>
           <p className="text-slate-400 text-sm mt-0.5">{data.length} בתי כנסת</p>
         </div>
         {isAdmin && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button onClick={() => setImportOpen(true)}
               className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors">
               <Upload size={15} /> ייבוא Excel
@@ -284,7 +284,7 @@ export default function SynagoguesPage() {
 
       {/* Add / Edit modal */}
       <Modal open={modalOpen} title="הוספת בית כנסת" onClose={() => setModalOpen(false)}>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="שם *" colSpan>
             <input value={form.name} onChange={f('name')} placeholder="שם בית הכנסת" className={inp} />
           </Field>
@@ -334,7 +334,7 @@ export default function SynagoguesPage() {
           <Field label="כתובת">
             <input value={form.address?.he ?? ''} onChange={e => setForm(p => ({ ...p, address: { ...p.address, he: e.target.value } }))} className={inp} />
           </Field>
-          <p className="col-span-2 text-xs text-slate-400 -mt-1">
+          <p className="sm:col-span-2 text-xs text-slate-400 -mt-1">
             שאר הפרטים — טלפונים, רב, גבאים, מיקום וזמני תפילה — נערכים בעמוד בית הכנסת, שייפתח מיד לאחר ההוספה.
           </p>
         </div>
@@ -395,7 +395,7 @@ const inp = 'w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:o
 
 function Field({ label, children, colSpan }: { label: string; children: React.ReactNode; colSpan?: boolean }) {
   return (
-    <div className={colSpan ? 'col-span-2' : ''}>
+    <div className={colSpan ? 'sm:col-span-2' : ''}>
       <label className="block text-xs font-semibold text-slate-600 mb-1.5">{label}</label>
       {children}
     </div>
