@@ -94,6 +94,9 @@ function useRoomForTable(frame: RefObject<HTMLDivElement | null>, view: unknown)
   return height;
 }
 
+/** Rows-per-page choices; 0 means all of them. */
+const SIZES = [20, 50, 100, 200, 0];
+
 export default function DataTable<T extends { id: string }>({
   data, columns, onRowClick, searchKeys = [], searchText, actions, actionsHeader = 'פעולות', pageSize = 20,
   rowId, highlightId,
@@ -102,6 +105,11 @@ export default function DataTable<T extends { id: string }>({
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [page, setPage] = useState(0);
+  const [chosenSize, setChosenSize] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('console.pageSize'));
+    return SIZES.includes(saved) ? saved : pageSize;
+  });
+  const size = chosenSize || Infinity; // 0 = all rows
   const [view, chooseView] = useViewChoice();
 
   const filtered = useMemo(() => {
@@ -124,8 +132,14 @@ export default function DataTable<T extends { id: string }>({
     });
   }, [filtered, sortKey, sortDir, columns]);
 
-  const pages = Math.ceil(sorted.length / pageSize);
-  const pageData = sorted.slice(page * pageSize, (page + 1) * pageSize);
+  const pages = Math.ceil(sorted.length / size);
+  const safePage = Math.min(page, Math.max(0, pages - 1));
+  const pageData = size === Infinity ? sorted : sorted.slice(safePage * size, (safePage + 1) * size);
+  const chooseSize = (n: number) => {
+    setChosenSize(n);
+    setPage(0);
+    try { localStorage.setItem('console.pageSize', String(n)); } catch { /* private mode */ }
+  };
 
   const toggleSort = (key: string) => {
     if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
@@ -302,17 +316,29 @@ export default function DataTable<T extends { id: string }>({
       </div>
 
       {/* Pagination */}
-      {pages > 1 && (
-        <div className="flex items-center gap-2 justify-center text-sm">
-          <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
-            className="px-3 py-1 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100">
-            הקודם
-          </button>
-          <span className="text-slate-500">{page + 1} / {pages}</span>
-          <button onClick={() => setPage(p => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
-            className="px-3 py-1 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100">
-            הבא
-          </button>
+      {(pages > 1 || data.length > SIZES[0]) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 justify-center text-sm">
+          <label className="flex items-center gap-2 text-slate-500">
+            שורות בעמוד
+            <select value={chosenSize} onChange={e => chooseSize(Number(e.target.value))}
+              className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-slate-700">
+              {SIZES.map(n => <option key={n} value={n}>{n === 0 ? 'הכל' : n}</option>)}
+            </select>
+          </label>
+          {pages > 1 && (
+            <div className="flex items-center gap-2">
+              <button onClick={() => setPage(Math.max(0, safePage - 1))} disabled={safePage === 0}
+                className="px-3 py-1 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100">
+                הקודם
+              </button>
+              <span className="text-slate-500">{safePage + 1} / {pages}</span>
+              <button onClick={() => setPage(Math.min(pages - 1, safePage + 1))} disabled={safePage >= pages - 1}
+                className="px-3 py-1 rounded-lg border border-slate-200 disabled:opacity-40 hover:bg-slate-100">
+                הבא
+              </button>
+            </div>
+          )}
+          <span className="text-slate-400">{sorted.length} סה״כ</span>
         </div>
       )}
     </div>
