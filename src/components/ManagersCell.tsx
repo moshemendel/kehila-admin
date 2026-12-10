@@ -8,8 +8,10 @@ import { useAuth } from '../contexts/AuthContext';
  * opening that account's card on the Users page (roles and assignments, the
  * same editor), or — when nobody does — a button to invite someone.
  *
- * It hands off to the Users page through the URL (?edit=<uid>, ?invite=…)
- * rather than embedding the editors here: that page already owns the roles
+ * Opening an account's card hands off to the Users page (?edit=<uid>); the
+ * invitation opens in place (InviteHost) so the table keeps its place, search
+ * and sorting, and the next shul can be invited straight away. The card is not
+ * embedded here: that page already owns the roles
  * catalogue, the city's item lists and the save rules, and a second copy of that
  * would drift. Its header says who may do what; this only offers the shortcut.
  */
@@ -40,13 +42,19 @@ export default function ManagersCell({ cm, cityId, kind, id, name }: {
     );
   }
   if (!cm.canInvite(kind)) return <span className="text-xs text-amber-700">אין מנהל</span>;
-  const t = cm.inviteTarget(kind);
+  const pend = cm.pendingFor(kind, id);
+  if (pend) {
+    const when = pend.at ? pend.at.toLocaleDateString('he-IL') : '';
+    return (
+      <div className="flex flex-col items-start gap-0.5" onClick={stop}>
+        <span className="text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full whitespace-nowrap"
+          title="כבר נשלחה הזמנה שטרם נוצלה">הזמנה נשלחה{when ? ` ${when}` : ''}{pend.by ? ` · ${pend.by}` : ''}</span>
+        <button type="button" onClick={() => cm.requestInvite(kind, id, name)} className="text-[11px] text-slate-400 hover:text-slate-700 underline">שלח שוב</button>
+      </div>
+    );
+  }
   return (
-    <button type="button" onClick={(e) => {
-      stop(e);
-      const qs = new URLSearchParams({ invite: t.role, field: t.field, obj: id, name });
-      navigate(`/cities/${cityId}/users?${qs.toString()}`);
-    }}
+    <button type="button" onClick={(e) => { stop(e); cm.requestInvite(kind, id, name); }}
       className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full hover:bg-amber-100 whitespace-nowrap">
       <UserPlus size={12} /> אין מנהל — הזמן
     </button>

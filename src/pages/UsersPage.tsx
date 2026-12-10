@@ -51,7 +51,7 @@ const INVITE_BASE = 'https://kehila-app.com/invite/';
  * Google, and the roles chosen here are applied to their account — no password
  * to dictate, no waiting for an admin to find the account afterwards.
  */
-function InviteModal({ open, onClose, currentCityId, cities, all, initial, initialLabel }: {
+export function InviteModal({ open, onClose, currentCityId, cities, all, initial, initialLabel }: {
   open: boolean;
   onClose: () => void;
   /** Pre-filled roles/assignment, when opened from a table row that has no manager. */

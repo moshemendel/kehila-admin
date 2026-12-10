@@ -7,6 +7,7 @@ import { useMapSync } from '../contexts/MapSyncContext';
 import type { business, BusinessType } from '../types';
 import DataTable, { type Column } from '../components/DataTable';
 import ManagersCell from '../components/ManagersCell';
+import InviteHost from '../components/InviteHost';
 import { useCityManagers } from '../utils/useCityManagers';
 import Modal from '../components/Modal';
 import ExcelImportModal from '../components/ExcelImportModal';
@@ -204,7 +205,7 @@ export default function BusinessesPage() {
         ? <span className="flex items-center gap-1 text-xs text-slate-400"><EyeOff size={12} /> מוסתר</span>
         : <span className="text-xs text-green-600">פעיל</span>
     },
-    ...(cm.allowed ? [{ key: 'managers', header: 'מנהל באפליקציה',
+    ...(cm.allowed ? [{ key: 'managers', header: 'מנהל באפליקציה', sortable: true, sortValue: (r: any) => cm.sortKey('business', r.id),
       render: (r: business) => <ManagersCell cm={cm} cityId={cityId} kind="business" id={r.id} name={r.name} /> } as Column<business>] : []),
   ];
 
@@ -279,6 +280,7 @@ export default function BusinessesPage() {
         />
       )}
 
+      <InviteHost cm={cm} cityId={cityId} />
       <Modal open={modalOpen} title="הוספת עסק" onClose={() => setModalOpen(false)}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="שם *" colSpan>

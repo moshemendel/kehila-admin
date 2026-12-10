@@ -13,6 +13,7 @@ import StatsPage from './pages/StatsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import NotificationsPage from './pages/NotificationsPage';
 import VersionsPage from './pages/VersionsPage';
+import InvitesPage from './pages/InvitesPage';
 import NusachPage from './pages/NusachPage';
 import SynagoguesPage from './pages/SynagoguesPage';
 import SynagogueDetailPage from './pages/SynagogueDetailPage';
@@ -67,6 +68,7 @@ function AppRoutes() {
       <Route path="/analytics"      element={<ProtectedLayout><AnalyticsPage /></ProtectedLayout>} />
       <Route path="/notifications"  element={<ProtectedLayout><NotificationsPage /></ProtectedLayout>} />
       <Route path="/versions"       element={<ProtectedLayout><VersionsPage /></ProtectedLayout>} />
+      <Route path="/invites"        element={<ProtectedLayout><InvitesPage /></ProtectedLayout>} />
       <Route path="/nusach"         element={<ProtectedLayout><NusachPage /></ProtectedLayout>} />
 
       {/* City-scoped routes (split map+content layout) */}
@@ -91,6 +93,7 @@ function AppRoutes() {
         <Route path="cemeteries/:id/plots" element={<CemeteryPlotsPage />} />
         <Route path="reports"       element={<ReportsPage />} />
         <Route path="users"         element={<UsersPage />} />
+        <Route path="invites"       element={<InvitesPage />} />
         <Route path="settings"      element={<CitySettingsPage />} />
         <Route path="zmanim"        element={<ZmanimPage />} />
         <Route path="stats"         element={<StatsPage />} />

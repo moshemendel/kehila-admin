@@ -10,6 +10,7 @@ import { matchNusach, useNusachList } from '../utils/nusach';
 import MultiSelectDropdown from '../components/MultiSelectDropdown';
 import DataTable, { type Column } from '../components/DataTable';
 import ManagersCell from '../components/ManagersCell';
+import InviteHost from '../components/InviteHost';
 import { useCityManagers } from '../utils/useCityManagers';
 import Modal from '../components/Modal';
 import ExcelImportModal from '../components/ExcelImportModal';
@@ -223,7 +224,7 @@ export default function SynagoguesPage() {
     { key: 'address',      header: 'כתובת',     render: r => r.address?.he ?? '—' },
     { key: 'gabbaiName',   header: 'גבאי',      render: firstGabbai },
     { key: 'gabbaiPhone',  header: 'טלפון גבאי', render: firstGabbaiPhone },
-    ...(cm.allowed ? [{ key: 'managers', header: 'מנהל באפליקציה',
+    ...(cm.allowed ? [{ key: 'managers', header: 'מנהל באפליקציה', sortable: true, sortValue: (r: any) => cm.sortKey('synagogue', r.id),
       render: (r: Synagogue) => <ManagersCell cm={cm} cityId={cityId} kind="synagogue" id={r.id} name={r.name} /> } as Column<Synagogue>] : []),
   ];
 
@@ -288,6 +289,7 @@ export default function SynagoguesPage() {
       )}
 
       {/* Add / Edit modal */}
+      <InviteHost cm={cm} cityId={cityId} />
       <Modal open={modalOpen} title="הוספת בית כנסת" onClose={() => setModalOpen(false)}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="שם *" colSpan>
