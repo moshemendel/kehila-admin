@@ -52,7 +52,7 @@ export default function ResponsiveShell({ sidebar, children }: { sidebar: ReactN
         {sidebar}
       </aside>
 
-      <main className="flex-1 min-w-0 min-h-0 overflow-y-auto flex flex-col max-lg:pt-14"
+      <main className="relative z-0 flex-1 min-w-0 min-h-0 overflow-y-auto flex flex-col max-lg:pt-14"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {children}
       </main>
