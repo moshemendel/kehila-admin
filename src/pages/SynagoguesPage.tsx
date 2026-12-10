@@ -9,6 +9,8 @@ import type { Synagogue, Area } from '../types';
 import { matchNusach, useNusachList } from '../utils/nusach';
 import MultiSelectDropdown from '../components/MultiSelectDropdown';
 import DataTable, { type Column } from '../components/DataTable';
+import ManagersCell from '../components/ManagersCell';
+import { useCityManagers } from '../utils/useCityManagers';
 import Modal from '../components/Modal';
 import ExcelImportModal from '../components/ExcelImportModal';
 import { exportToExcel } from '../utils/excel';
@@ -212,6 +214,7 @@ export default function SynagoguesPage() {
   // BusinessesPage — its own search box is free-text, not a dropdown filter.
   const filteredData = areaFilter ? data.filter(r => r.areaId === areaFilter) : data;
 
+  const cm = useCityManagers(cityId);
   const columns: Column<Synagogue>[] = [
     { key: 'name',         header: 'שם',       sortable: true },
     { key: 'nusach',       header: 'נוסח',      render: r => nusachDisplay(r.nusach ?? []) },
@@ -220,6 +223,8 @@ export default function SynagoguesPage() {
     { key: 'address',      header: 'כתובת',     render: r => r.address?.he ?? '—' },
     { key: 'gabbaiName',   header: 'גבאי',      render: firstGabbai },
     { key: 'gabbaiPhone',  header: 'טלפון גבאי', render: firstGabbaiPhone },
+    ...(cm.allowed ? [{ key: 'managers', header: 'מנהל באפליקציה',
+      render: (r: Synagogue) => <ManagersCell cm={cm} cityId={cityId} kind="synagogue" id={r.id} name={r.name} /> } as Column<Synagogue>] : []),
   ];
 
   const f = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>

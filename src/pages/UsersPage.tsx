@@ -3,7 +3,7 @@ import { collection, getDocs, query, where, doc, updateDoc, deleteDoc } from 'fi
 import app, { db } from '../firebase';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useAuth } from '../contexts/AuthContext';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import type { AppUser, UserRole, City, Synagogue, business, Mikveh } from '../types';
 import DataTable, { type Column } from '../components/DataTable';
 import Modal from '../components/Modal';
@@ -51,9 +51,12 @@ const INVITE_BASE = 'https://kehila-app.com/invite/';
  * Google, and the roles chosen here are applied to their account — no password
  * to dictate, no waiting for an admin to find the account afterwards.
  */
-function InviteModal({ open, onClose, currentCityId, cities, all }: {
+function InviteModal({ open, onClose, currentCityId, cities, all, initial, initialLabel }: {
   open: boolean;
   onClose: () => void;
+  /** Pre-filled roles/assignment, when opened from a table row that has no manager. */
+  initial?: RoleDraft;
+  initialLabel?: string;
   currentCityId: string;
   cities: City[];
   all: { synagogues: Synagogue[]; businesses: business[]; mikvaot: Mikveh[] };
@@ -71,7 +74,7 @@ function InviteModal({ open, onClose, currentCityId, cities, all }: {
   const cat = useRoleCatalogue();
 
   useEffect(() => {
-    if (open) { setDraft(emptyDraft()); setCityId(currentCityId); setLabel(''); setError(''); setLink(''); setCopied(false); }
+    if (open) { setDraft(initial ?? emptyDraft()); setCityId(currentCityId); setLabel(initialLabel ?? ''); setError(''); setLink(''); setCopied(false); }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const targetCity = isSuperAdmin ? cityId : currentCityId;
@@ -481,6 +484,8 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState<string[]>([]); // empty = everyone
   const [addOpen, setAddOpen]       = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [invitePreset, setInvitePreset] = useState<{ draft: RoleDraft; label: string } | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [editUser, setEditUser]     = useState<AppUser | null>(null);
   const [bringOpen, setBringOpen]   = useState(false);
   const [presetCity, setPresetCity] = useState<string | undefined>(undefined);
@@ -518,6 +523,32 @@ export default function UsersPage() {
   };
 
   useEffect(() => { load(); }, [appUser?.homeCityId, isSuperAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Shortcuts from the management tables' "מנהל באפליקציה" column:
+  //   ?edit=<uid>                          open that account's card
+  //   ?invite=<role>&field=&obj=&name=     open the invitation form pre-filled
+  // Consumed once the list has loaded, then removed from the URL so a refresh
+  // or the back button does not reopen it.
+  useEffect(() => {
+    if (loading) return;
+    const editUid = searchParams.get('edit');
+    const inviteRole = searchParams.get('invite');
+    if (!editUid && !inviteRole) return;
+    if (editUid) {
+      const u = allUsers.find((x) => x.uid === editUid);
+      if (u) setEditUser(u);
+    } else if (inviteRole) {
+      const field = searchParams.get('field') as keyof RoleDraft | null;
+      const obj = searchParams.get('obj');
+      const draft = emptyDraft();
+      draft.roles = [inviteRole as UserRole];
+      if (field && obj && Array.isArray(draft[field])) (draft[field] as string[]).push(obj);
+      const name = searchParams.get('name');
+      setInvitePreset({ draft, label: name ? `מנהל ${name}` : '' });
+      setInviteOpen(true);
+    }
+    setSearchParams({}, { replace: true });
+  }, [loading, searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleRoleSave = async (user: AppUser, draft: RoleDraft, pickedCityId: string, isTestAccount: boolean) => {
     // One write for a city_admin or super_admin; one write PER CHILD ROLE for a
@@ -782,7 +813,9 @@ export default function UsersPage() {
 
       <InviteModal
         open={inviteOpen}
-        onClose={() => setInviteOpen(false)}
+        onClose={() => { setInviteOpen(false); setInvitePreset(null); }}
+        initial={invitePreset?.draft}
+        initialLabel={invitePreset?.label}
         currentCityId={isSuperAdmin ? (routeCityId ?? appUser?.homeCityId ?? cityId) : (appUser?.homeCityId ?? cityId)}
         cities={cities}
         all={all}

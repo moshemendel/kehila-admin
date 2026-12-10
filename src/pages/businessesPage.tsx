@@ -6,6 +6,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useMapSync } from '../contexts/MapSyncContext';
 import type { business, BusinessType } from '../types';
 import DataTable, { type Column } from '../components/DataTable';
+import ManagersCell from '../components/ManagersCell';
+import { useCityManagers } from '../utils/useCityManagers';
 import Modal from '../components/Modal';
 import ExcelImportModal from '../components/ExcelImportModal';
 import { exportToExcel } from '../utils/excel';
@@ -161,6 +163,7 @@ export default function BusinessesPage() {
   // single-area city — nothing to filter by.
   const filteredData = areaFilter ? data.filter(r => r.areaId === areaFilter) : data;
 
+  const cm = useCityManagers(cityId);
   const columns: Column<business>[] = [
     { key: 'name',     header: 'שם',       sortable: true },
     // Only for an account tied to particular shops.
@@ -201,6 +204,8 @@ export default function BusinessesPage() {
         ? <span className="flex items-center gap-1 text-xs text-slate-400"><EyeOff size={12} /> מוסתר</span>
         : <span className="text-xs text-green-600">פעיל</span>
     },
+    ...(cm.allowed ? [{ key: 'managers', header: 'מנהל באפליקציה',
+      render: (r: business) => <ManagersCell cm={cm} cityId={cityId} kind="business" id={r.id} name={r.name} /> } as Column<business>] : []),
   ];
 
   // ── Render ──────────────────────────────────────────────────────────────────

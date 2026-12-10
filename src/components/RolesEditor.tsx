@@ -57,6 +57,8 @@ export default function RolesEditor({ cat, draft, onChange, actorRoles, items }:
   items: CityItems;
 }) {
   const [openLists, setOpenLists] = useState<Partial<Record<AssignmentField, boolean>>>({});
+  // A city can have a hundred synagogues; past a handful the list gets a filter box.
+  const [filters, setFilters] = useState<Partial<Record<AssignmentField, string>>>({});
   // The role pending confirmation before its removal actually applies — see
   // toggleRole. A styled Modal, not window.confirm(): every other destructive
   // action in this app (delete synagogue, delete gemach, …) confirms this way,
@@ -183,7 +185,9 @@ export default function RolesEditor({ cat, draft, onChange, actorRoles, items }:
         const manages = entry.manages!;
         const chosen = draft[field];
         const open = openLists[field] ?? true;
-        const all = itemsFor(manages);
+        const everything = itemsFor(manages);
+        const term = (filters[field] ?? '').trim();
+        const all = term ? everything.filter((it) => it.name.includes(term)) : everything;
         return (
           <div key={field}>
             <button type="button" onClick={() => setOpenLists((o) => ({ ...o, [field]: !open }))}
@@ -195,9 +199,14 @@ export default function RolesEditor({ cat, draft, onChange, actorRoles, items }:
               </span>
               {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
+            {open && everything.length > 8 && (
+              <input value={filters[field] ?? ''} onChange={(e) => setFilters((f) => ({ ...f, [field]: e.target.value }))}
+                placeholder="חיפוש..." className="w-full px-3 py-2 text-sm border border-t-0 border-slate-200 focus:outline-none bg-white" />
+            )}
             {open && (
-              <div className="max-h-40 overflow-y-auto border border-t-0 border-slate-200 rounded-b-xl divide-y divide-slate-100">
-                {all.length === 0 && <p className="text-xs text-slate-400 px-3 py-2">{LIST_EMPTY[manages]}</p>}
+              <div className="max-h-48 overflow-y-auto border border-t-0 border-slate-200 rounded-b-xl divide-y divide-slate-100">
+                {everything.length === 0 && <p className="text-xs text-slate-400 px-3 py-2">{LIST_EMPTY[manages]}</p>}
+                {everything.length > 0 && all.length === 0 && <p className="text-xs text-slate-400 px-3 py-2">לא נמצא</p>}
                 {all.map((it) => (
                   <label key={it.id} className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-slate-50">
                     <input type="checkbox" checked={chosen.includes(it.id)} onChange={() => toggleItem(field, it.id)}

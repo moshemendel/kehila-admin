@@ -6,6 +6,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useMapSync } from '../contexts/MapSyncContext';
 import type { Mikveh, MikvehType } from '../types';
 import DataTable, { type Column } from '../components/DataTable';
+import ManagersCell from '../components/ManagersCell';
+import { useCityManagers } from '../utils/useCityManagers';
 import Modal from '../components/Modal';
 import ExcelImportModal from '../components/ExcelImportModal';
 import { exportToExcel } from '../utils/excel';
@@ -137,6 +139,7 @@ export default function MikvehPage() {
   // free-text, not a dropdown filter.
   const filteredData = areaFilter ? data.filter(r => r.areaId === areaFilter) : data;
 
+  const cm = useCityManagers(cityId);
   const columns: Column<Mikveh>[] = [
     { key: 'name', header: 'שם', sortable: true },
     { key: 'type', header: 'סוג', render: r => TYPE_LABELS[r.type] },
@@ -147,6 +150,8 @@ export default function MikvehPage() {
     { key: 'contactName', header: 'איש קשר', render: r => r.contacts?.[0]?.name || '—' },
     { key: 'contactPhone', header: 'טלפון איש קשר', render: r => r.contacts?.[0]?.phone || '—' },
     { key: 'requiresAppointment', header: 'תיאום', render: r => r.requiresAppointment ? 'נדרש' : 'לא נדרש' },
+    ...(cm.allowed ? [{ key: 'managers', header: 'מנהל באפליקציה',
+      render: (r: Mikveh) => <ManagersCell cm={cm} cityId={cityId} kind="mikveh" id={r.id} name={r.name} /> } as Column<Mikveh>] : []),
   ];
 
   return (
