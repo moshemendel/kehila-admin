@@ -201,6 +201,9 @@ export interface PrayerTimeSlot {
   /** A different timing for the winter clock; time/anchor above are then the summer
    *  timing and `season` is ignored. Mirrors the app's PrayerTimeSlot. */
   winter?: SeasonTiming;
+  /** Netz minyan only: another minyan of the same prayer within `withinMin` minutes is the
+   *  same gathering; list only the netz one or the other (`keep`). Mirrors the app's PrayerTimeSlot. */
+  mergeNearby?: { withinMin: number; keep: 'netz' | 'other' };
   notes?: string | null;
 }
 

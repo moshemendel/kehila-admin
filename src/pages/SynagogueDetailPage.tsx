@@ -118,9 +118,12 @@ function SlotModal({
   const [split, setSplit] = useState(false);
   const [side, setSide] = useState<'summer' | 'winter'>('summer');
   const [other, setOther] = useState<SlotTiming | undefined>(undefined);
+  // Sunrise minyan that merges with a nearby one (see PrayerTimeSlot.mergeNearby).
+  const [merge, setMerge] = useState<PrayerTimeSlot['mergeNearby']>(undefined);
 
   useEffect(() => {
     if (!open) return;
+    setMerge(slot?.mergeNearby);
     setSeason(slot?.season);
     setSplit(!!slot?.winter);
     setSide('summer');
@@ -162,6 +165,9 @@ function SlotModal({
     setSide(next);
   };
 
+  const isNetz = (t: SlotTiming) => t.mode === 'anchor' && t.anchor === 'netz';
+  const hasNetz = split ? isNetz(summerSide) || isNetz(winterSide) : isNetz(cur());
+
   const handleSave = () => {
     const s: PrayerTimeSlot = {
       ...timingToStored(summerSide),
@@ -169,6 +175,7 @@ function SlotModal({
       ...(!hideWeekdays ? { days } : {}),
       ...(!split && season ? { season } : {}),
       ...(notes ? { notes } : {}),
+      ...(hasNetz && merge ? { mergeNearby: merge } : {}),
     };
     onSave(s);
     onClose();
@@ -257,6 +264,40 @@ function SlotModal({
               )}
             </div>
           </>
+        )}
+
+        {/* A sunrise minyan often coincides with a fixed one a few minutes away. */}
+        {hasNetz && (
+          <div>
+            <label className={lbl}>האם יש איחוד עם מניין סמוך בזמן?</label>
+            <div className="flex rounded-lg border border-slate-200 overflow-hidden">
+              {([false, true] as const).map(on => (
+                <button key={String(on)} type="button"
+                  onClick={() => setMerge(on ? (merge ?? { withinMin: 10, keep: 'netz' }) : undefined)}
+                  className={`flex-1 py-2 text-sm font-medium transition-colors ${!!merge === on ? 'bg-[#1B3A6B] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+                  {on ? 'כן' : 'לא'}
+                </button>
+              ))}
+            </div>
+            {merge && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                <div>
+                  <label className={lbl}>מרווח מקסימלי לאיחוד (דקות)</label>
+                  <input type="number" min={1} max={60} value={merge.withinMin}
+                    onChange={e => setMerge({ ...merge, withinMin: Math.min(60, Math.max(1, parseInt(e.target.value) || 1)) })}
+                    className={inp} />
+                </div>
+                <div>
+                  <label className={lbl}>איזה מניין להציג</label>
+                  <select value={merge.keep} onChange={e => setMerge({ ...merge, keep: e.target.value as 'netz' | 'other' })} className={inp}>
+                    <option value="netz">מניין הנץ</option>
+                    <option value="other">המניין הסמוך</option>
+                  </select>
+                </div>
+              </div>
+            )}
+            <p className="text-xs text-slate-400 mt-1">מניינים של אותה תפילה שהזמנים שלהם צמודים עד המרווח שנבחר יוצגו כמניין אחד.</p>
+          </div>
         )}
 
         {!hideWeekdays && dayOptions.length > 0 && (
