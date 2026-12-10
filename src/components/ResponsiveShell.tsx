@@ -138,7 +138,7 @@ export default function ResponsiveShell({ sidebar, children }: { sidebar: ReactN
           paddingTop: 'env(safe-area-inset-top)',
           paddingBottom: 'env(safe-area-inset-bottom)',
           touchAction: 'pan-y', // sideways belongs to the drawer's own swipe, never to the browser
-          ...(dragging && window.innerWidth < DRAWER_BELOW ? { transform: `translateX(${dragX}px)` } : {}),
+          ...(dragging && window.innerWidth < DRAWER_BELOW ? { translate: `${dragX}px 0` } : {}),
         }}
       >
         {/* The grip: part of the drawer, on its left edge, so it travels with it — tap it or pull it. */}
