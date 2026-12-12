@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Printer, Upload, Trash2 } from 'lucide-react';
 import { buildBooklet, partsFor, NUSACH_LABELS, type Deceased, type Liturgy, type Nusach } from './content';
 import { bookletPages, officeSheets, useLayout, type Cover, type PrintMode } from './BookletPages';
+import DeathDatePicker from './DeathDatePicker';
 import { coverFits, coverWarnings } from './cover';
 
 const input = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30';
@@ -104,13 +105,7 @@ export default function BookletBuilder({ council, coverUrl, coverBusy, onCoverFi
               </div>
               <input className={input} placeholder="שם האב" value={deceased.father} onChange={(e) => set({ father: e.target.value })} />
               <input className={input} placeholder="שם האם" value={deceased.mother} onChange={(e) => set({ mother: e.target.value })} />
-              <label className="block text-xs text-slate-500">תאריך פטירה
-                <input type="date" className={input} value={deceased.date} onChange={(e) => set({ date: e.target.value })} />
-              </label>
-              <label className="flex items-center gap-2 text-sm text-slate-600">
-                <input type="checkbox" checked={deceased.afterSunset} onChange={(e) => set({ afterSunset: e.target.checked })} />
-                הפטירה אחרי השקיעה
-              </label>
+              <DeathDatePicker value={deceased} onChange={set} />
               <p className="text-xs text-slate-400">אותיות הלימוד נלקחות מהשם הפרטי. באל מלא נכתב שם האב, ובהשכבה (עדות המזרח) שם האם.</p>
             </div>
           </div>

@@ -144,6 +144,7 @@ export function bookletPages(
     <div className="bk-content" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', textAlign: 'center' }}>
       <div>החוברת מכילה דברי קודש וטעונה גניזה</div>
       {booklet.credits.map((c) => <div key={c} className="bk-small">{c}</div>)}
+      <div className="bk-maker">החוברת הופקה על ידי <b>קהילה</b> · <bdi>kehila-app.com</bdi></div>
     </div>
   )));
   return pages;
