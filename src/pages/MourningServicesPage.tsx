@@ -1,9 +1,17 @@
+import { Link } from 'react-router-dom';
+import { BookOpen } from 'lucide-react';
 import CouncilServicesEditor from '../components/CouncilServicesEditor';
 
 // The services the religious council offers the bereaved, shown at the top of
 // the app's mourning tab.
 export default function MourningServicesPage() {
   return (
+    <>
+    <div className="px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8" dir="rtl">
+      <Link to="booklet" className="inline-flex items-center gap-2 bg-[#1B3A6B] text-white rounded-xl px-4 py-2 text-sm font-bold">
+        <BookOpen size={16} />הפקת חוברת אזכרה
+      </Link>
+    </div>
     <CouncilServicesEditor
       field="mourningServices"
       heading="שירותי אבלות"
@@ -20,5 +28,6 @@ export default function MourningServicesPage() {
       ]}
       emptyText="עדיין לא הוגדרו שירותים — המדור באפליקציה יציג רק את המחשבון, אותיות נשמה ובתי העלמין."
     />
+    </>
   );
 }

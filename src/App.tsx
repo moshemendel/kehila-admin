@@ -33,6 +33,7 @@ import GemachPage from './pages/GemachPage';
 import HallsPage from './pages/HallsPage';
 import CemeteriesPage from './pages/CemeteriesPage';
 import MourningServicesPage from './pages/MourningServicesPage';
+import BookletPage from './pages/BookletPage';
 import MarriageServicesPage from './pages/MarriageServicesPage';
 
 function KosherRedirect() {
@@ -89,6 +90,7 @@ function AppRoutes() {
         <Route path="halls"         element={<HallsPage />} />
         <Route path="cemeteries"    element={<CemeteriesPage />} />
         <Route path="mourning"      element={<MourningServicesPage />} />
+        <Route path="mourning/booklet" element={<BookletPage />} />
         <Route path="marriage"      element={<MarriageServicesPage />} />
         <Route path="cemeteries/:id/plots" element={<CemeteryPlotsPage />} />
         <Route path="reports"       element={<ReportsPage />} />

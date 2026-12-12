@@ -136,6 +136,10 @@ export interface City {
   /** Council services for the bereaved, shown in the app's mourning tab.
    *  Mirrors City.mourningServices in the app. */
   mourningServices?: MourningService[];
+  /** The council's cover for the memorial booklet (src/booklet). */
+  bookletCoverUrl?: string;
+  /** Council-approved prayer texts by part and nusach; mirrors the app's. */
+  mourningLiturgy?: Record<string, Partial<Record<'ashkenaz' | 'sefard' | 'edot', string[]>>>;
   /** Council marriage-registration services, shown in the app's marriage section.
    *  Mirrors City.marriageServices in the app. No console editor yet — set by script. */
   marriageServices?: MourningService[];
