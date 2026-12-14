@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.mmapps.kehilapp",
-      "sha256_cert_fingerprints": ["REPLACE_WITH_PLAY_APP_SIGNING_SHA256"]
+      "sha256_cert_fingerprints": ["7B:A0:42:BE:5C:83:E0:9E:66:BF:3D:35:38:F9:85:46:BF:12:81:F8:44:AD:C3:9E:4A:B8:6D:E5:B6:D0:53:C3"]
     }
   }
 ]

@@ -297,6 +297,8 @@ export interface SynagogueAnnouncement {
 export interface Synagogue {
   /** The shul's page on kehilink.com; written by super_admin only. */
   kehilinkSlug?: string | null;
+  /** Residents may ask to join this shul's community. super_admin only. */
+  communityEnabled?: boolean;
   imageUrl?: string;              // primary / mood image
   images?: string[];              // additional gallery images
   /** Pan/zoom of the primary image; applies only while url === imageUrl. See utils/moodCrop. */
