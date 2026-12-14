@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>בית הכנסת באפליקציית קהילה</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:#F4F7FC; color:#0F1E38;
+         font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  .card { text-align:center; padding:40px 28px; max-width:400px; }
+  .mark { font-size:44px; color:#B8922A; }
+  h1 { color:#1B3A6B; font-size:1.6rem; margin:8px 0 8px; }
+  p { color:#4A5A7A; margin:0 0 22px; line-height:1.5; }
+  .btn { display:block; background:#1B3A6B; color:#fff; text-decoration:none; font-weight:700;
+         padding:14px 20px; border-radius:12px; margin:0 0 12px; }
+  .btn small { display:block; font-weight:400; opacity:.8; margin-top:2px; }
+  .btn.alt { background:transparent; color:#2E6DB4; border:1.5px solid #2E6DB4; }
+  .hint { color:#7A89A8; font-size:.85rem; }
+  @media (prefers-color-scheme: dark) {
+    body { background:#0F1729; color:#E8EDF7; }
+    h1 { color:#8FB6E8; } p { color:#9DAECD; }
+  }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img src="/console/logo.png" alt="קהילה" width="72" height="72" style="border-radius:16px">
+    <h1 id="name">בית הכנסת באפליקציית קהילה</h1>
+    <p id="address">זמני תפילות, שיעורים והודעות של בית הכנסת.</p>
+    <a id="store" class="btn" href="#">להורדה מ־Google Play<small>האפליקציה תיפתח ישר בדף בית הכנסת</small></a>
+    <a id="app" class="btn alt" href="#">כבר התקנתי: פתח באפליקציה</a>
+    <a id="kehilink" class="btn alt" href="#" hidden>תרומה ותשלום</a>
+    <p id="other" class="hint" hidden>האפליקציה זמינה כרגע לאנדרואיד בלבד.</p>
+  </div>
+<script>
+  // /s/<synagogueId>: what a synagogue's barcode points at. A phone with the
+  // app never gets here (Android App Links); everyone else does.
+  var id = location.pathname.split('/').filter(Boolean)[1];
+  var byId = function (x) { return document.getElementById(x); };
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(id || '')) {
+    byId('name').textContent = 'קישור לא תקין';
+    byId('address').textContent = 'בקשו מהגבאי ברקוד חדש.';
+    ['store', 'app'].forEach(function (x) { byId(x).style.display = 'none'; });
+  } else {
+    var pkg = 'com.mmapps.kehilapp';
+    // The referrer survives the install, so the first launch opens this shul.
+    var store = 'https://play.google.com/store/apps/details?id=' + pkg + '&referrer=' + encodeURIComponent('syn=' + id);
+    byId('store').href = store;
+    byId('app').href = 'intent://synagogue/' + id + '#Intent;scheme=kehila;package=' + pkg
+      + ';S.browser_fallback_url=' + encodeURIComponent(store) + ';end';
+    if (!/android/i.test(navigator.userAgent)) {
+      byId('store').style.display = 'none';
+      byId('app').style.display = 'none';
+      byId('other').hidden = false;
+    }
+    // Synagogues are publicly readable; without an answer the page keeps its
+    // general heading and the buttons still work.
+    fetch('https://firestore.googleapis.com/v1/projects/kehila-app-386ab/databases/(default)/documents/synagogues/' + id)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        var f = d.fields || {};
+        var str = function (v) { return (v && v.stringValue) || ''; };
+        if (str(f.name)) { byId('name').textContent = str(f.name); document.title = str(f.name); }
+        var a = f.address && f.address.mapValue && f.address.mapValue.fields;
+        if (a && str(a.he)) byId('address').textContent = str(a.he);
+        var slug = str(f.kehilinkSlug);
+        if (/^[a-z0-9-]{1,64}$/.test(slug)) {
+          byId('kehilink').href = 'https://kehilink.com/' + slug;
+          byId('kehilink').hidden = false;
+        }
+      })
+      .catch(function () {});
+  }
+</script>
+</body>
+</html>

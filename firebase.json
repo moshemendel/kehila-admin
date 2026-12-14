@@ -6,6 +6,7 @@
       "npm --prefix \"$PROJECT_DIR\" run build"
     ],
     "ignore": ["**/.*"],
+    "appAssociation": "NONE",
     "redirects": [
       {
         "regex": "^/app-admin/?(?P<rest>.*)$",
@@ -18,6 +19,8 @@
       { "source": "/versions", "destination": "/versions/index.html" },
       { "source": "/delete-account", "destination": "/delete-account.html" },
       { "source": "/invite/**", "destination": "/invite/index.html" },
+      { "source": "/s/**", "destination": "/s/index.html" },
+      { "source": "/.well-known/assetlinks.json", "destination": "/well-known/assetlinks.json" },
       { "source": "/guides", "destination": "/guides/index.html" },
       { "source": "/guides/**", "destination": "/guides/index.html" },
       { "source": "/console", "destination": "/console/index.html" },

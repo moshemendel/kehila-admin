@@ -9,7 +9,7 @@
  * to live in a subfolder for `/` to be the landing page. Run by `npm run build`
  * after vite, which only empties dist/console and leaves this alone.
  */
-import { cpSync, existsSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -22,3 +22,7 @@ if (!existsSync(join(dist, 'console', 'index.html'))) {
 }
 cpSync(join(root, 'site'), dist, { recursive: true });
 console.log('staged site/ → dist/');
+
+if (readFileSync(join(root, 'site', 'well-known', 'assetlinks.json'), 'utf8').includes('REPLACE_')) {
+  console.warn('WARNING: assetlinks.json has no signing fingerprint — barcode links will open the browser, not the app');
+}

@@ -31,6 +31,7 @@ import { PRESET_RAV_OVADIA, ZMANIM_PRESETS } from '../utils/zmanim';
 import type { ZmanimSettings } from '../utils/zmanim';
 import { appAlert, appError } from '../utils/dialogs';
 import SynagogueHallSection from '../components/SynagogueHallSection';
+import SynagogueLinksCard from '../components/SynagogueLinksCard';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -1605,6 +1606,12 @@ export default function SynagogueDetailPage() {
         </div>
         );
       })()}
+
+      {tab === 'info' && syn && (
+        <SynagogueLinksCard id={syn.id} name={syn.name} kehilinkSlug={syn.kehilinkSlug}
+          canEditSlug={canEditTranslations}
+          onSlugSaved={(kehilinkSlug) => setSyn((p) => (p ? { ...p, kehilinkSlug } : p))} />
+      )}
     </div>
   );
 }
