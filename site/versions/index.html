@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מה חדש — גרסאות אפליקציית קהילה</title>
+<meta name="description" content="כל הגרסאות של אפליקציית קהילה ומה התחדש בכל אחת מהן.">
+<link rel="icon" type="image/png" href="/console/favicon.png">
+<link rel="apple-touch-icon" href="/console/apple-touch-icon.png">
+<!--
+  הוספת גרסה: להעתיק בלוק <article class="release"> לראש הרשימה, לעדכן את
+  המזהה (id), המספר, התאריך והשורות, ולהעביר אליו את התג "הגרסה העדכנית".
+  רושמים רק מה שכבר הגיע למשתמשים.
+-->
+<style>
+  :root {
+    --navy: #1B3A6B; --navy-deep: #0F2347; --gold: #B8922A;
+    --ink: #0F1E38; --muted: #4A5A7A; --line: #D0DAF0; --bg: #F4F7FC; --card: #FFFFFF;
+    --accent: #1B3A6B;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); line-height: 1.65;
+    font-family: system-ui, -apple-system, "Segoe UI", "Heebo", Arial, sans-serif;
+  }
+  a { color: inherit; }
+
+  .hero {
+    background:
+      radial-gradient(1000px 420px at 85% -10%, rgba(184,146,42,.28), transparent 60%),
+      linear-gradient(165deg, var(--navy-deep), var(--navy));
+    color: #fff; text-align: center; padding: 32px 20px 40px;
+  }
+  .home { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; }
+  .home img { width: 40px; height: 40px; border-radius: 11px; background: #fff; padding: 4px; }
+  h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); margin: 18px 0 6px; }
+  .hero p { margin: 0 auto; max-width: 520px; color: #D7E2F6; }
+
+  main { max-width: 720px; margin: 0 auto; padding: 28px 20px 0; }
+
+  .jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 26px; }
+  .jump a {
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 16px; text-decoration: none; color: var(--accent); font-weight: 600;
+  }
+  .jump a:hover, .jump a:focus-visible { border-color: var(--gold); }
+
+  .release {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 24px 26px; margin-bottom: 20px; scroll-margin-top: 16px;
+  }
+  .release:target { border-color: var(--gold); }
+  .release header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  h2 { margin: 0; font-size: 1.45rem; color: var(--accent); }
+  .date { color: var(--muted); font-size: .95rem; }
+  .badge {
+    background: var(--gold); color: #fff; border-radius: 999px;
+    padding: 2px 12px; font-size: .82rem; font-weight: 700;
+  }
+  .summary { margin: 8px 0 0; color: var(--muted); }
+  h3 { margin: 20px 0 6px; font-size: 1.02rem; color: var(--accent); }
+  ul { margin: 0; padding-inline-start: 22px; }
+  li { margin: 3px 0; }
+  li::marker { color: var(--gold); }
+
+  footer {
+    max-width: 720px; margin: 44px auto 0; padding: 22px 20px 40px; border-top: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; color: var(--muted); font-size: .92rem;
+  }
+  footer a { text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0C1424; --card: #141F38; --ink: #E8EDF7; --muted: #9DAECD; --line: #2A3A5C; --accent: #8FB6E8; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <a class="home" href="/"><img src="/console/logo.png" alt="" width="40" height="40">קהילה</a>
+  <h1>מה חדש באפליקציה</h1>
+  <p>כל הגרסאות, ומה התחדש בכל אחת מהן.</p>
+</header>
+
+<main>
+  <nav class="jump" aria-label="מעבר לגרסה">
+    <a href="#v1.2.0">1.2.0</a>
+    <a href="#v1.1.0">1.1.0</a>
+    <a href="#v1.0.1">1.0.1</a>
+    <a href="#v1.0.0">1.0.0</a>
+  </nav>
+
+  <article class="release" id="v1.2.0">
+    <header>
+      <h2>גרסה 1.2.0</h2>
+      <span class="date">דצמבר 2026</span>
+      <span class="badge">הגרסה העדכנית</span>
+    </header>
+    <p class="summary">מסך בית שמסדרים לבד, מניינים זמניים ומודעות אבל.</p>
+
+    <h3>חדש</h3>
+    <ul>
+      <li>מסך העדפות, ואפשרות לסדר את הכרטיסים במסך הבית.</li>
+      <li>מניינים זמניים ומודעות אבל בעמוד בית הכנסת.</li>
+      <li>בחירת עיר לצפייה בנפרד מ"העיר שלי", עם סימון ערים מועדפות.</li>
+      <li>תוכן שהקהילה כותבת מתורגם אוטומטית לעברית, אנגלית, צרפתית וספרדית.</li>
+      <li>קישורי הזמנה חד-פעמיים לצירוף בעלי תפקידים.</li>
+    </ul>
+
+    <h3>שיפורים</h3>
+    <ul>
+      <li>מניין שהתחיל נשאר ברשימה, עם הזמן שעבר וזמן ההגעה אליו.</li>
+      <li>אזור אישי מחולק למסכים ברורים, ונגיש ממסך הבית.</li>
+      <li>התראה במסך כשההתראות כבויות בטלפון.</li>
+      <li>כותרת מסך הבית חודשה, וגבולות היום היהודי מדויקים יותר.</li>
+      <li>צבעים קריאים יותר, אייקונים חדשים וספירה לאחור בניסוח טבעי.</li>
+      <li>כרטיס חנוכה מוצג עד צאת היום השמיני.</li>
+    </ul>
+
+    <h3>תיקונים</h3>
+    <ul>
+      <li>תוקנה לולאת אתחול בהחלפת שפה במכשירים המוגדרים בעברית.</li>
+    </ul>
+  </article>
+
+  <article class="release" id="v1.1.0">
+    <header>
+      <h2>גרסה 1.1.0</h2>
+      <span class="date">נובמבר 2026</span>
+    </header>
+    <p class="summary">שיעורי תורה, ארבע שפות ותכנים לחגים, לאבל ולנישואין. חלקם נוספו בעדכונים במהלך תקופת הגרסה.</p>
+
+    <h3>חדש</h3>
+    <ul>
+      <li>עמוד שיעורים, כולל שיעורים לפי זמני היום או צמודים למניין, ומסגרות לימוד (כוללים ומדרשות).</li>
+      <li>האפליקציה באנגלית, בצרפתית ובספרדית, בנוסף לעברית.</li>
+      <li>כרטיס ותזכורת לספירת העומר.</li>
+      <li>עמוד חנוכה: סדר ההדלקה, תפילות ומנהגים.</li>
+      <li>לימוד לעילוי נשמה, אותיות הנשמה, תפילות אבל ומחשבון יארצייט.</li>
+      <li>מדור נישואין עם הנוסחים לחתונה וטופס הרשמה.</li>
+      <li>התאמה אישית של קיצורי הדרך במסך הבית.</li>
+      <li>תמונות לאירועים, והתראות לפי קהל היעד.</li>
+      <li>במקוואות: פרטי בלניות, שעות נפרדות לקיץ ולחורף ורבנים לבדיקת מראות.</li>
+      <li>אולמות אירועים, כולל אולמות בתי כנסת.</li>
+    </ul>
+
+    <h3>שיפורים</h3>
+    <ul>
+      <li>כשרות: מסך לפי סוגי מקומות, סימון בשרי, חלבי ופרווה, והתראות ברורות יותר.</li>
+      <li>גבאים יכולים לבטל מניין בתאריך או בטווח תאריכים.</li>
+      <li>זמני קיץ וחורף לאותו מניין או שיעור ברשומה אחת.</li>
+      <li>רשימת נוסחים אחידה, ומנחת ערב שבת ברשימת התפילות.</li>
+      <li>חצות הלילה נוסף לזמני היום.</li>
+      <li>מסך כניסה חדש, והמסך נשאר דולק בעמודי חנוכה ולימוד.</li>
+      <li>הודעה כשיש גרסה חדשה להתקנה.</li>
+    </ul>
+  </article>
+
+  <article class="release" id="v1.0.1">
+    <header>
+      <h2>גרסה 1.0.1</h2>
+      <span class="date">נובמבר 2026</span>
+    </header>
+    <p class="summary">בתי עלמין, מצב "פתוח עכשיו" וזמנים לפי יישוב.</p>
+
+    <h3>חדש</h3>
+    <ul>
+      <li>בתי עלמין: חיפוש נפטרים וניווט ברגל אל הקבר.</li>
+      <li>בחירת שיטת חישוב הזמנים, לעיר, לבית הכנסת ולכל משתמש.</li>
+      <li>מסך "אודות" עם פרטי הגרסה ויצירת קשר.</li>
+    </ul>
+
+    <h3>שיפורים</h3>
+    <ul>
+      <li>"פתוח עכשיו" ושעת הפתיחה הבאה בעסקים ובמקוואות.</li>
+      <li>התפילה הבאה מוצגת ליד כל בית כנסת, ואחרי התפילה האחרונה מוצגת הראשונה של מחר.</li>
+      <li>זמנים ועירוב לפי היישוב, גם במועצות אזוריות.</li>
+      <li>זמנים מעוגנים (למשל ביחס לשקיעה) מוצגים עם הכלל שלהם.</li>
+      <li>לחיצה על תזכורת לתפילה או לשיעור פותחת את בית הכנסת.</li>
+      <li>טעינה חסכונית ומהירה יותר של נתוני העיר.</li>
+    </ul>
+
+    <h3>תיקונים</h3>
+    <ul>
+      <li>תוקן כפתור הניווט ליעד.</li>
+      <li>תוקן תאריך ההתחלה של צום גדליה.</li>
+    </ul>
+  </article>
+
+  <article class="release" id="v1.0.0">
+    <header>
+      <h2>גרסה 1.0.0</h2>
+      <span class="date">ספטמבר 2026</span>
+    </header>
+    <p class="summary">הגרסה הראשונה.</p>
+
+    <h3>מה היה בה</h3>
+    <ul>
+      <li>זמני היום וזמני תפילה בבתי הכנסת, כולל סליחות.</li>
+      <li>בתי כנסת מועדפים, וסינון תפילות לפי מרחק וזמן.</li>
+      <li>זמני הליכה ונסיעה, וסימון מניינים שכבר לא מספיקים להגיע אליהם.</li>
+      <li>תזכורות לתפילות ולאירועים.</li>
+      <li>אירועי קהילה, גמ״חים והתראות עירוב.</li>
+      <li>התחברות עם Google או דוא״ל, ומחיקת חשבון מתוך האפליקציה.</li>
+    </ul>
+  </article>
+</main>
+
+<footer>
+  <a href="/">לעמוד הבית</a>
+  <a href="https://play.google.com/store/apps/details?id=com.mmapps.kehilapp">הורדה מ-Google Play</a>
+  <a href="/privacy">מדיניות פרטיות</a>
+  <a href="mailto:mome.apps@gmail.com">יצירת קשר</a>
+</footer>
+
+</body>
+</html>
