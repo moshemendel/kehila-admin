@@ -1,6 +1,7 @@
 import { DEFAULT_HEADER_BOTTOM, DEFAULT_HEADER_TOP, headerTopColor } from '../utils/headerColor';
 
-const BOX = 88;
+// The app's home header draws the emblem at this size (CouncilLogo size={112}).
+const BOX = 112;
 
 interface Props {
   cityName: string;
