@@ -224,16 +224,14 @@ export default function BusinessesPage() {
         </div>
         {canManage && (
           <div className="flex items-center gap-2">
-            {isAdmin && (
-              <>
-                <button onClick={() => setImportOpen(true)} className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium hover:bg-slate-50">
-                  <Upload size={15} /> ייבוא Excel
-                </button>
-                <button onClick={handleExport} className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium hover:bg-slate-50">
-                  <Download size={15} /> ייצוא Excel
-                </button>
-              </>
-            )}
+            {/* canManage, not isAdmin: the kosher_manager may create and update every
+                business (firestore.rules), so bulk edit by Excel is theirs too. */}
+            <button onClick={() => setImportOpen(true)} className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium hover:bg-slate-50">
+              <Upload size={15} /> ייבוא Excel
+            </button>
+            <button onClick={handleExport} className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium hover:bg-slate-50">
+              <Download size={15} /> ייצוא Excel
+            </button>
             <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2 bg-[#1B3A6B] text-white rounded-xl text-sm font-semibold hover:bg-[#15306a]">
               <Plus size={15} /> הוסף עסק
             </button>
