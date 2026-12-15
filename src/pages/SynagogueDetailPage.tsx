@@ -24,6 +24,7 @@ import { useImageTracker } from '../utils/useImageTracker';
 import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import MapTiles from '../components/MapTiles';
 import TranslationsEditor from '../components/TranslationsEditor';
+import ChangeHistory from '../components/ChangeHistory';
 import { DetailHeader, SaveBar, Tabs } from '../components/detail';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
 import ScheduleExceptionsEditor from '../components/ScheduleExceptionsEditor';
@@ -772,7 +773,7 @@ export function MapPicker({ lat, lng, onPick }: { lat: number | null; lng: numbe
 }
 
 // ─── Main page ────────────────────────────────────────────────────────────────
-type Tab = 'info' | 'weekday' | 'shabbat' | 'zmanim' | 'shiurim' | 'announcements' | 'community' | 'translations';
+type Tab = 'info' | 'weekday' | 'shabbat' | 'zmanim' | 'shiurim' | 'announcements' | 'community' | 'translations' | 'history';
 
 export default function SynagogueDetailPage() {
   const { id, cityId } = useParams<{ id: string; cityId: string }>();
@@ -1122,6 +1123,7 @@ export default function SynagogueDetailPage() {
     { key: 'announcements', label: `אירועים (${announcements.length})` },
     ...(syn?.communityEnabled ? [{ key: 'community' as const, label: 'קהילה' }] : []),
     ...(canEditTranslations ? [{ key: 'translations' as const, label: 'תרגומים' }] : []),
+    ...(id && (canEditTranslations || roles.includes('city_admin')) ? [{ key: 'history' as const, label: 'היסטוריה' }] : []),
   ];
 
   // The locality whose official street list applies to whatever's in the
@@ -1559,6 +1561,7 @@ export default function SynagogueDetailPage() {
       {/* ── Announcements ──────────────────────────────────────────────────────── */}
       {tab === 'community' && syn?.communityEnabled && id && <CommunityManager synagogueId={id} />}
       {tab === 'translations' && canEditTranslations && id && <TranslationsEditor collectionName="synagogues" docId={id} />}
+      {tab === 'history' && id && cityId && <ChangeHistory cityId={cityId} docId={id} />}
 
       {tab === 'announcements' && (() => {
         // Announcements without a startDate can't be judged past, so they stay "upcoming".

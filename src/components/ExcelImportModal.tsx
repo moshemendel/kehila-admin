@@ -11,6 +11,8 @@ export interface ImportField {
   label: string;
   required?: boolean;
   transform?: (val: string) => unknown;
+  /** Known values: the template gets a drop-down that accepts nothing else. */
+  options?: string[];
 }
 
 interface Props<T> {
@@ -62,8 +64,10 @@ export default function ExcelImportModal<T>({ open, onClose, title, fields, onIm
       setErrors(errs);
       setMapped(result);
       setStep('preview');
-    } catch {
-      setErrors(['שגיאה בקריאת הקובץ. ודא שהוא קובץ Excel תקין.']);
+    } catch (err) {
+      console.error('Excel import failed', err);
+      const detail = err instanceof Error ? err.message : String(err);
+      setErrors([`שגיאה בקריאת הקובץ: ${detail}`]);
       setStep('preview');
     }
   };
@@ -100,7 +104,8 @@ export default function ExcelImportModal<T>({ open, onClose, title, fields, onIm
       {step === 'upload' && (
         <div className="flex flex-col gap-5">
           <button
-            onClick={() => downloadTemplate(fields.map(f => ({ key: f.key, label: f.label })), templateFilename)}
+            onClick={() => downloadTemplate(fields.map(f => ({ key: f.key, label: f.label })), templateFilename,
+              Object.fromEntries(fields.filter(f => f.options?.length).map(f => [f.label, f.options!])))}
             className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 font-medium"
           >
             <Download size={15} />

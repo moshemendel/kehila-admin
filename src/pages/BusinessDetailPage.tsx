@@ -19,6 +19,7 @@ import { CertForm, Chips, EMPTY_CERT, categoryChips, type CertDraft } from '../c
 import ImageUploadField from '../components/ImageUploadField';
 import Modal from '../components/Modal';
 import TranslationsEditor from '../components/TranslationsEditor';
+import ChangeHistory from '../components/ChangeHistory';
 import { useImageTracker } from '../utils/useImageTracker';
 import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import { useRecord } from '../utils/useRecord';
@@ -85,7 +86,7 @@ const toPayload = (f: Form): Record<string, unknown> => ({
   imageCrop: cropToStore(f.imageCrop, f.images[0], true),
 });
 
-type Tab = 'identity' | 'kashrut' | 'listing' | 'hours' | 'pictures' | 'translations';
+type Tab = 'identity' | 'kashrut' | 'listing' | 'hours' | 'pictures' | 'translations' | 'history';
 
 const FIELDS: Record<Tab, string[]> = {
   identity: ['name', 'businessType', 'businessTypes', 'neighborhood', 'areaId', 'address', 'latitude', 'longitude'],
@@ -94,6 +95,7 @@ const FIELDS: Record<Tab, string[]> = {
   hours: ['openingHours'],
   pictures: ['imageUrl', 'images', 'imageCrop'],
   translations: [],
+  history: [],
 };
 
 /** A tab's card; read-only for whoever may not save it. */
@@ -122,7 +124,7 @@ export default function BusinessDetailPage() {
   const canListing = canIdentity || (appUser?.managedRestaurantIds ?? []).includes(id);
   const canOpen = canKashrut || canListing;
   const editable: Record<Tab, boolean> = {
-    identity: canIdentity, kashrut: canKashrut, listing: canListing, hours: canListing, pictures: canListing, translations: false,
+    identity: canIdentity, kashrut: canKashrut, listing: canListing, hours: canListing, pictures: canListing, translations: false, history: false,
   };
 
   const places = useCityPlaces(cityId);
@@ -141,6 +143,7 @@ export default function BusinessDetailPage() {
   ];
   // Correcting the app's translations is for the dev team and super admins only.
   if (roles.includes('super_admin') || roles.includes('dev')) tabList.push({ key: 'translations', label: 'תרגומים' });
+  if (roles.some(r => r === 'super_admin' || r === 'dev' || r === 'city_admin')) tabList.push({ key: 'history', label: 'היסטוריה' });
   // Open on the tab the user came to work on.
   const [tab, setTab] = useTabParam(tabList, canIdentity ? 'identity' : canKashrut ? 'kashrut' : 'listing');
 
@@ -316,7 +319,7 @@ export default function BusinessDetailPage() {
                     <div className="flex-1 min-w-0">
                       <div className={`text-sm font-medium ${cert.isActive ? 'text-green-800' : 'text-slate-400 line-through'}`}>{cert.issuedBy}</div>
                       <div className="text-xs text-slate-500 mt-0.5">
-                        {[foodTypeText(cert.foodTypes) || 'בשרי/חלבי לא צוין', ...cert.kosherLevel.map(l => KL_LABEL[l])].join(' · ')}
+                        {[foodTypeText(cert.foodTypes) || 'סוג כשרות לא צוין', ...cert.kosherLevel.map(l => KL_LABEL[l])].join(' · ')}
                         {cert.validUntil && ` · תוקף עד ${cert.validUntil}`}
                       </div>
                     </div>
@@ -443,6 +446,7 @@ export default function BusinessDetailPage() {
         )}
       </div>
       {tab === 'translations' && <TranslationsEditor collectionName="businesses" docId={id} />}
+      {tab === 'history' && <ChangeHistory cityId={cityId} docId={id} />}
 
       {/* The certificates are already saved; this only decides whether to publish the change. */}
       <Modal open={!!alerts} title="עדכוני כשרות לפרסום" onClose={() => { if (!publishing) setAlerts(null); }} size="md">

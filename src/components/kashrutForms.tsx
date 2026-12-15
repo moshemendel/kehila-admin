@@ -77,7 +77,7 @@ export function CertForm({ draft, onChange, onSave, onCancel, isNew, imageDir, t
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-slate-600 mb-2">בשרי / חלבי / פרווה</label>
+        <label className="block text-xs font-semibold text-slate-600 mb-2">סוג כשרות: בשרי / חלבי / פרווה</label>
         <Chips options={FOOD_TYPES} value={draft.foodTypes ?? []} onChange={foodTypes => onChange({ ...draft, foodTypes })} />
       </div>
 

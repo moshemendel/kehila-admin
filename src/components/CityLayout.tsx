@@ -13,7 +13,7 @@ import ResponsiveShell from './ResponsiveShell';
 import {
   Building2, Droplets, UtensilsCrossed, CalendarDays,
   Users, LayoutDashboard, Map, LogOut, Shield, Gift, PartyPopper,
-  BarChart2, Activity, Bell, Settings, Flag, Flower2, Clock, HeartHandshake, Heart, Link2,
+  BarChart2, Activity, Bell, History, Settings, Flag, Flower2, Clock, HeartHandshake, Heart, Link2,
 } from 'lucide-react';
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
@@ -64,6 +64,7 @@ const INSIGHT_LINKS = [
   { sub: 'stats',         label: 'סטטיסטיקות', icon: BarChart2 },
   { sub: 'analytics',     label: 'אנליטיקס',   icon: Activity  },
   { sub: 'notifications', label: 'התראות',      icon: Bell      },
+  { sub: 'changelog',     label: 'יומן שינויים', icon: History   },
 ] as const;
 // Insights are city-wide numbers, not content — authority only.
 

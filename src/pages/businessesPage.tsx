@@ -134,23 +134,33 @@ export default function BusinessesPage() {
     await Promise.all(rows.map(row => {
       const id = nanoid();
       const categories = parseCategories(String(row.category ?? ''));
+      const { certIssuer, ...rest } = row as typeof row & { certIssuer?: string };
+      // One certificate from the issuer named; more are added on the business's own page.
+      const kosherCertificates = certIssuer
+        ? [{ id: nanoid(), issuedBy: certIssuer, kosherLevel: [], validFrom: '', validUntil: '', isActive: true }]
+        : [];
       return setDoc(doc(db, 'businesses', id), {
-        ...row, categories, category: categories[0] ?? '', id, cityId, kosherCertificates: [], openingHours: {}, updatedAt: serverTimestamp(),
+        ...rest, categories, category: categories[0] ?? '', id, cityId, kosherCertificates, openingHours: {}, updatedAt: serverTimestamp(),
       });
     }));
     load();
   };
 
+  // The single-value details the import accepts, so an export can be edited and imported back.
+  const issuers = [...new Set(data.flatMap(r => r.kosherCertificates.map(c => c.issuedBy.trim()).filter(Boolean)))]
+    .sort((x, y) => x.localeCompare(y, 'he'));
+  const mainIssuer = (r: business) => (r.kosherCertificates.find(c => c.isActive) ?? r.kosherCertificates[0])?.issuedBy ?? '';
+
   const handleExport = () => {
     exportToExcel(
       data.map(r => ({
-        'שם': r.name, 'קטגוריה': categoryText(r), 'סוג עסק': businessTypesText(r), 'בשרי/חלבי': foodTypesText(r), 'שכונה': r.neighborhood ?? '',
+        'שם': r.name, 'קטגוריה': categoryText(r), 'שכונה': r.neighborhood ?? '',
         'כתובת': r.address, 'טלפון': r.phone ?? '', 'אתר': r.website ?? '',
-        'מוסתר': r.isHidden ? 'כן' : 'לא',
-        'תעודות': r.kosherCertificates.filter(c => c.isActive).map(c => c.issuedBy).join(', '),
+        'רמת כשרות': mainIssuer(r),
         'קו רוחב': r.latitude ?? '', 'קו אורך': r.longitude ?? '',
       })),
-      'עסקים_כשרים'
+      'עסקים_כשרים', 'נתונים',
+      { 'שכונה': neighborhoods, 'רמת כשרות': issuers },
     );
   };
 
@@ -185,9 +195,9 @@ export default function BusinessesPage() {
         : <span className="text-amber-600">{businessTypesText(r)} (ברירת מחדל)</span>,
     },
     { key: 'category', header: 'סוג אוכל', sortable: true, sortValue: categoryText, render: r => categoryText(r) || '—' },
-    { key: 'foodTypes', header: 'בשרי/חלבי', sortable: true, sortValue: foodTypesText, render: r => foodTypesText(r) || '—' },
+    { key: 'foodTypes', header: 'סוג כשרות', sortable: true, sortValue: foodTypesText, render: r => foodTypesText(r) || '—' },
     {
-      key: 'kosherCertificates', header: 'כשרות',
+      key: 'kosherCertificates', header: 'רמת כשרות',
       render: r => (
         // One certificate to a line, each name whole.
         <div className="flex flex-col items-start gap-1">
@@ -322,9 +332,10 @@ export default function BusinessesPage() {
         fields={[
           { key: 'name', label: 'שם', required: true },
           { key: 'category', label: 'קטגוריה' },
-          { key: 'neighborhood', label: 'שכונה' },
+          { key: 'neighborhood', label: 'שכונה', options: neighborhoods },
           { key: 'address', label: 'כתובת', required: true },
           { key: 'phone', label: 'טלפון' },
+          { key: 'certIssuer', label: 'רמת כשרות', options: issuers },
           { key: 'website', label: 'אתר' },
           { key: 'latitude',  label: 'קו רוחב',  transform: v => parseFloat(v) || undefined },
           { key: 'longitude', label: 'קו אורך',  transform: v => parseFloat(v) || undefined },

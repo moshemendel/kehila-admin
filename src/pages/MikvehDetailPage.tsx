@@ -12,6 +12,7 @@ import {
 import HoursScheduleEditor from '../components/HoursScheduleEditor';
 import ImageUploadField from '../components/ImageUploadField';
 import TranslationsEditor from '../components/TranslationsEditor';
+import ChangeHistory from '../components/ChangeHistory';
 import { useImageTracker } from '../utils/useImageTracker';
 import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import { useRecord } from '../utils/useRecord';
@@ -52,8 +53,9 @@ const TAB_FIELDS: Record<Tab, string[]> = {
   appointments: ['requiresAppointment', 'appointmentConfig'],
   pictures: ['imageUrl', 'images', 'imageCrop'],
   translations: [],
+  history: [],
 };
-type Tab = 'details' | 'hours' | 'appointments' | 'pictures' | 'translations';
+type Tab = 'details' | 'hours' | 'appointments' | 'pictures' | 'translations' | 'history';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'details', label: 'פרטים' },
   { key: 'hours', label: 'שעות פתיחה' },
@@ -72,7 +74,12 @@ export default function MikvehDetailPage() {
 
   // Correcting the app's translations is for the dev team and super admins only.
   const canEditTranslations = roles.includes('super_admin') || roles.includes('dev');
-  const tabs: { key: Tab; label: string }[] = canEditTranslations ? [...TABS, { key: 'translations', label: 'תרגומים' }] : TABS;
+  const canSeeHistory = canEditTranslations || roles.includes('city_admin');
+  const tabs: { key: Tab; label: string }[] = [
+    ...TABS,
+    ...(canEditTranslations ? [{ key: 'translations' as const, label: 'תרגומים' }] : []),
+    ...(canSeeHistory ? [{ key: 'history' as const, label: 'היסטוריה' }] : []),
+  ];
 
   const places = useCityPlaces(cityId);
   const { record, form, update, dirty, save, missing } = useRecord<Mikveh, Form>('mikvaot', id, toForm, toPayload);
@@ -194,6 +201,7 @@ export default function MikvehDetailPage() {
         )}
       </div>
       {tab === 'translations' && <TranslationsEditor collectionName="mikvaot" docId={id} />}
+      {tab === 'history' && canSeeHistory && <ChangeHistory cityId={cityId} docId={id} />}
     </div>
   );
 }

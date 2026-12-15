@@ -12,6 +12,7 @@ import CityDashboard from './pages/CityDashboard';
 import StatsPage from './pages/StatsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import NotificationsPage from './pages/NotificationsPage';
+import ChangeLogPage from './pages/ChangeLogPage';
 import VersionsPage from './pages/VersionsPage';
 import InvitesPage from './pages/InvitesPage';
 import NusachPage from './pages/NusachPage';
@@ -101,6 +102,7 @@ function AppRoutes() {
         <Route path="stats"         element={<StatsPage />} />
         <Route path="analytics"     element={<AnalyticsPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="changelog"    element={<ChangeLogPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
