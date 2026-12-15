@@ -11,9 +11,11 @@ import InviteHost from '../components/InviteHost';
 import { useCityManagers } from '../utils/useCityManagers';
 import Modal from '../components/Modal';
 import ExcelImportModal from '../components/ExcelImportModal';
+import BusinessGridEditor from '../components/BusinessGridEditor';
+import { certChoiceOf, certChoices, certFromChoice, mainCert, rabbanutName } from '../utils/certChoice';
 import { exportToExcel } from '../utils/excel';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
-import { Plus, Trash2, Upload, Download, ShieldCheck, EyeOff } from 'lucide-react';
+import { Plus, Trash2, Upload, Download, ShieldCheck, EyeOff, Table2 } from 'lucide-react';
 import { nanoid } from '../utils/nanoid';
 import { appError } from '../utils/dialogs';
 import { BUSINESS_TYPES, categoryText, parseCategories, businessTypesText, foodTypesText } from '../utils/businessCategories';
@@ -63,6 +65,7 @@ export default function BusinessesPage() {
   const [loading,    setLoading]    = useState(true);
   const [modalOpen,  setModalOpen]  = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [gridMode,   setGridMode]   = useState(false);
   const [form,       setForm]       = useState(EMPTY_FORM);
   const [saving,     setSaving]     = useState(false);
   const [deleteId,   setDeleteId]   = useState<string | null>(null);
@@ -136,9 +139,7 @@ export default function BusinessesPage() {
       const categories = parseCategories(String(row.category ?? ''));
       const { certIssuer, ...rest } = row as typeof row & { certIssuer?: string };
       // One certificate from the issuer named; more are added on the business's own page.
-      const kosherCertificates = certIssuer
-        ? [{ id: nanoid(), issuedBy: certIssuer, kosherLevel: [], validFrom: '', validUntil: '', isActive: true }]
-        : [];
+      const kosherCertificates = certIssuer ? [certFromChoice(certIssuer, localName)] : [];
       return setDoc(doc(db, 'businesses', id), {
         ...rest, categories, category: categories[0] ?? '', id, cityId, kosherCertificates, openingHours: {}, updatedAt: serverTimestamp(),
       });
@@ -147,9 +148,9 @@ export default function BusinessesPage() {
   };
 
   // The single-value details the import accepts, so an export can be edited and imported back.
-  const issuers = [...new Set(data.flatMap(r => r.kosherCertificates.map(c => c.issuedBy.trim()).filter(Boolean)))]
-    .sort((x, y) => x.localeCompare(y, 'he'));
-  const mainIssuer = (r: business) => (r.kosherCertificates.find(c => c.isActive) ?? r.kosherCertificates[0])?.issuedBy ?? '';
+  const issuers = certChoices(data);
+  const localName = rabbanutName(data);
+  const mainIssuer = (r: business) => certChoiceOf(mainCert(r));
 
   const handleExport = () => {
     exportToExcel(
@@ -236,6 +237,9 @@ export default function BusinessesPage() {
           <div className="flex items-center gap-2">
             {/* canManage, not isAdmin: the kosher_manager may create and update every
                 business (firestore.rules), so bulk edit by Excel is theirs too. */}
+            <button onClick={() => setGridMode(g => !g)} className={`flex items-center gap-2 px-4 py-2 border rounded-xl text-sm font-medium ${gridMode ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-200 hover:bg-slate-50'}`}>
+              <Table2 size={15} /> עריכה בטבלה
+            </button>
             <button onClick={() => setImportOpen(true)} className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-xl text-sm font-medium hover:bg-slate-50">
               <Upload size={15} /> ייבוא Excel
             </button>
@@ -273,6 +277,9 @@ export default function BusinessesPage() {
           <p className="text-sm">לא נמצאו עסקים מקושרים לחשבון שלך.</p>
           <p className="text-xs mt-1 text-slate-300">פנה למנהל הכשרות לעדכון ההרשאות.</p>
         </div>
+      ) : gridMode && canManage ? (
+        <BusinessGridEditor rows={filteredData} cityId={cityId} neighborhoods={neighborhoods} issuers={issuers} rabbanut={localName}
+          onClose={() => setGridMode(false)} onSaved={() => { setGridMode(false); load(); }} />
       ) : (
         <DataTable
           data={filteredData} columns={columns} searchKeys={['name', 'neighborhood', 'address']} searchText={listSearchText}
