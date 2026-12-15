@@ -10,9 +10,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/frank-ruhl-libre": "^5.3.1",
+    "@fontsource/noto-sans-hebrew": "^5.3.1",
     "@tailwindcss/vite": "^4.3.1",
     "@types/leaflet": "^1.9.21",
     "@types/xlsx": "^0.0.35",
+    "exceljs": "^4.4.0",
     "firebase": "^12.14.0",
     "html-to-image": "^1.11.13",
     "kosher-zmanim": "^0.9.0",

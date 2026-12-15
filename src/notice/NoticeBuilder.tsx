@@ -1,19 +1,21 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, Printer } from 'lucide-react';
-import { toPng } from 'html-to-image';
-import DeathDatePicker, { type DeathDate } from '../booklet/DeathDatePicker';
-import Sheet, { useFit, type Notice } from './NoticeSheet';
+import { Check, Copy, Download, Printer, RotateCcw, Share2 } from 'lucide-react';
+import { toBlob } from 'html-to-image';
+import DeathDatePicker from '../booklet/DeathDatePicker';
+import Sheet, { useFit, type EditCtx, type Notice } from './NoticeSheet';
+import {
+  CLOSINGS, CLOSING_LABELS, EMPTY_DATE, LEADS, MEMORIAL_CLOSING_LABELS, MEMORIAL_OCCASIONS,
+  SUFFIXES, TITLES, TOP, fill, newNotice, type FontKey, type FrameKey, type Kind,
+} from './model';
 
-const input = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30';
-const card = 'border border-slate-200 rounded-2xl p-4 bg-white';
+const card = 'border border-slate-200 rounded-2xl p-4 bg-white transition-shadow';
 const chip = (on: boolean) =>
-  `px-3 py-1.5 rounded-xl text-sm border ${on ? 'bg-[#1B3A6B] text-white border-[#1B3A6B]' : 'bg-white text-slate-600 border-slate-200'}`;
+  `px-3 py-1.5 rounded-xl text-sm border ${on ? 'bg-[#1B3A6B] text-white border-[#1B3A6B]' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`;
 const label = 'block text-xs text-slate-500 mb-1';
-
-const EMPTY_DATE: DeathDate = { date: '', afterSunset: false };
-const TITLES = { m: ['הרב', 'הרה״ג', 'הר״ר', 'מר'], f: ['מרת', 'הגב׳', 'הרבנית'] };
-const SUFFIXES = { m: ['ז״ל', 'זצ״ל', 'זצוק״ל'], f: ['ע״ה', 'תבדל״א'] };
+const select = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white cursor-pointer hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30';
+const DRAFT = 'kehila-notice-draft';
+const SHEET_PX = (297 / 25.4) * 96;
 
 const toIso = (d: Date) =>
   [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
@@ -41,59 +43,148 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
 export interface NoticeBuilderProps { cityName: string; logoUrl: string | null }
 
 export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps) {
-  const [n, setN] = useState<Notice>({
-    bsd: true, gender: 'm', title: '', name: '', suffix: 'ז״ל', parent: '', extra: '', age: '',
-    death: EMPTY_DATE, funeral: EMPTY_DATE, funeralTime: '', funeralPlace: '',
-    shivaAddress: '', shivaHours: '', shivaPrayers: '', phone: '', mourners: '',
-    signature: cityName ? `המועצה הדתית ${cityName}` : '', emblem: !!logoUrl, credit: true,
+  const [n, setN] = useState<Notice>(() => {
+    const fresh = newNotice(cityName, logoUrl);
+    try {
+      const saved = localStorage.getItem(DRAFT);
+      if (saved) return { ...fresh, ...JSON.parse(saved) };
+    } catch { /* a draft that cannot be read is simply not used */ }
+    return fresh;
   });
   const [size, setSize] = useState<'a4' | 'a3'>('a4');
-  const [funeralKey, setFuneralKey] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [pickerKey, setPickerKey] = useState(0);
+  const [busy, setBusy] = useState('');
+  const [done, setDone] = useState('');
+  const [active, setActive] = useState<'death' | 'funeral' | null>(null);
+  const [zoom, setZoom] = useState(0.6);
   const capture = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const deathCard = useRef<HTMLDivElement>(null);
+  const funeralCard = useRef<HTMLDivElement>(null);
   const set = (p: Partial<Notice>) => setN((x) => ({ ...x, ...p }));
   const { fit, measurer } = useFit(n, logoUrl);
   const ready = n.name.trim() !== '';
+  const memorial = n.kind === 'memorial';
+
+  // Keeps the draft, so a closed tab does not lose the notice.
+  useEffect(() => {
+    const t = setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify(n)); } catch { /* full or blocked */ } }, 400);
+    return () => clearTimeout(t);
+  }, [n]);
+
+  // The preview fills its column, however wide it is.
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const fitZoom = () => setZoom(Math.max(0.3, Math.min(1.2, (el.clientWidth - 4) / SHEET_PX)));
+    fitZoom();
+    const ro = new ResizeObserver(fitZoom);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const ctx: EditCtx = {
+    set: (p) => setN((x) => ({ ...x, ...p })),
+    pick: (which) => {
+      setActive(which);
+      (which === 'death' ? deathCard : funeralCard).current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => setActive(null), 1800);
+    },
+  };
 
   const setGender = (gender: 'm' | 'f') =>
     set({ gender, suffix: SUFFIXES[gender][0], title: TITLES[gender].includes(n.title) ? '' : n.title });
+  const setKind = (kind: Kind) =>
+    setN((x) => ({ ...x, kind, top: TOP[kind], leadIdx: 0, lead: '', closingIdx: 0, closing: '', heads: {} }));
   const funeralOn = (days: number) => {
     const d = new Date(); d.setDate(d.getDate() + days);
     set({ funeral: { date: toIso(d), afterSunset: false } });
-    setFuneralKey((k) => k + 1);
+    setPickerKey((k) => k + 1);
+  };
+  const reset = () => {
+    if (!window.confirm('להתחיל מודעה חדשה? הפרטים הנוכחיים יימחקו.')) return;
+    setN(newNotice(cityName, logoUrl));
+    setPickerKey((k) => k + 1);
   };
 
+  const fileName = `${memorial ? 'מודעת אזכרה' : 'מודעת אבל'} - ${n.name.trim()}`;
   const print = () => {
     const title = document.title;
-    document.title = `מודעת אבל - ${n.name.trim()}`;
+    document.title = fileName;
     window.addEventListener('afterprint', () => { document.title = title; }, { once: true });
     window.print();
   };
 
-  const png = async () => {
+  const image = async (): Promise<Blob | null> => {
     const el = capture.current?.firstElementChild as HTMLElement | null;
-    if (!el) return;
-    setBusy(true);
+    if (!el) return null;
+    await document.fonts.ready;
+    return toBlob(el, { pixelRatio: 3, cacheBust: true });
+  };
+  const run = async (what: string, job: (b: Blob) => Promise<void>) => {
+    setBusy(what);
     try {
-      await document.fonts.ready;
-      const url = await toPng(el, { pixelRatio: 3, cacheBust: true });
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `מודעת אבל - ${n.name.trim()}.png`;
-      a.click();
+      const blob = await image();
+      if (blob) { await job(blob); setDone(what); setTimeout(() => setDone(''), 2200); }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') window.alert('הפעולה נכשלה. אפשר להשתמש בהדפסה / PDF.');
     } finally {
-      setBusy(false);
+      setBusy('');
     }
   };
+  const download = () => run('download', async (b) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = `${fileName}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  const copy = () => run('copy', (b) => navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]));
+  const file = (b: Blob) => new File([b], `${fileName}.png`, { type: 'image/png' });
+  const share = () => run('share', (b) => navigator.share({ files: [file(b)], title: fileName }));
+  const canCopy = typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
+  const canShare = typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+
+  const leadOptions = LEADS[n.kind];
+  const closingLabels = memorial ? MEMORIAL_CLOSING_LABELS : CLOSING_LABELS;
+  const ring = (w: 'death' | 'funeral') => (active === w ? ' ring-2 ring-[#1B3A6B] shadow-lg' : '');
 
   return (
     <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
-      <h1 className="text-2xl font-bold text-slate-800 mb-1">מודעת אבל</h1>
-      <p className="text-slate-500 text-sm mb-6">ממלאים את הפרטים, רואים את המודעה כפי שתודפס, ומדפיסים או שומרים כתמונה לשיתוף. הפרטים אינם נשמרים.</p>
+      <div className="flex items-start justify-between gap-3 mb-1">
+        <h1 className="text-2xl font-bold text-slate-800">{memorial ? 'מודעת אזכרה' : 'מודעת אבל'}</h1>
+        <button type="button" onClick={reset} className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700">
+          <RotateCcw size={14} />מודעה חדשה
+        </button>
+      </div>
+      <p className="text-slate-500 text-sm mb-6">לחצו על כל טקסט במודעה כדי לערוך אותו במקום. תאריכים, נוסחים ועיצוב נבחרים בצד. הטיוטה נשמרת בדפדפן הזה בלבד.</p>
 
-      <div className="flex flex-col xl:flex-row gap-6 items-start">
-        <div className="w-full xl:w-[26rem] shrink-0 space-y-4">
+      <div className="flex flex-col-reverse xl:flex-row gap-6 items-start">
+        <div className="w-full xl:w-[22rem] shrink-0 space-y-4">
           <div className={card}>
+            <div className="flex gap-2 mb-3">
+              <button type="button" className={chip(!memorial)} onClick={() => setKind('death')}>מודעת אבל</button>
+              <button type="button" className={chip(memorial)} onClick={() => setKind('memorial')}>מודעת אזכרה</button>
+            </div>
+            <span className={label}>שורת פתיחה</span>
+            {memorial ? (
+              <div className="flex flex-wrap gap-1.5">
+                {MEMORIAL_OCCASIONS.map((t, i) => <button key={t} type="button" className={chip(n.leadIdx === i)} onClick={() => set({ leadIdx: i })}>{t}</button>)}
+              </div>
+            ) : (
+              <select className={select} value={n.leadIdx} onChange={(e) => set({ leadIdx: Number(e.target.value) })}>
+                {n.leadIdx < 0 && <option value={-1}>טקסט שנערך במודעה</option>}
+                {leadOptions.map((t, i) => <option key={t} value={i}>{fill(t, n.gender).replace(/ של$/, '')}</option>)}
+              </select>
+            )}
+            <span className={`${label} mt-3`}>שורת סיום</span>
+            <select className={select} value={n.closingIdx} onChange={(e) => set({ closingIdx: Number(e.target.value) })}>
+              {n.closingIdx < 0 && <option value={-1}>טקסט שנערך במודעה</option>}
+              {CLOSINGS[n.kind].map((_, i) => <option key={i} value={i}>{closingLabels[i]}</option>)}
+            </select>
+          </div>
+
+          <div ref={deathCard} className={`${card}${ring('death')}`}>
             <div className="font-bold text-slate-700 mb-3">הנפטר/ת</div>
             <div className="space-y-2">
               <div className="flex gap-2">
@@ -101,50 +192,49 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                 <button type="button" className={chip(n.gender === 'f')} onClick={() => setGender('f')}>אשה</button>
               </div>
               <div>
-                <input className={input} placeholder="תואר (לא חובה)" value={n.title} onChange={(e) => set({ title: e.target.value })} />
-                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                <span className={label}>תואר</span>
+                <div className="flex flex-wrap gap-1.5">
                   {TITLES[n.gender].map((t) => <button key={t} type="button" className={chip(n.title === t)} onClick={() => set({ title: n.title === t ? '' : t })}>{t}</button>)}
                 </div>
               </div>
-              <input className={input} placeholder="שם מלא" value={n.name} onChange={(e) => set({ name: e.target.value })} />
-              <div className="flex flex-wrap gap-1.5 items-center">
-                {SUFFIXES[n.gender].map((x) => <button key={x} type="button" className={chip(n.suffix === x)} onClick={() => set({ suffix: n.suffix === x ? '' : x })}>{x}</button>)}
+              <div>
+                <span className={label}>אחרי השם</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUFFIXES[n.gender].map((x) => <button key={x} type="button" className={chip(n.suffix === x)} onClick={() => set({ suffix: n.suffix === x ? '' : x })}>{x}</button>)}
+                </div>
               </div>
-              <input className={input} placeholder={n.gender === 'm' ? 'בן של… (למשל: אברהם ז״ל)' : 'בת של… (למשל: יעקב ז״ל)'} value={n.parent} onChange={(e) => set({ parent: e.target.value })} />
-              <input className={input} placeholder="שורה נוספת, למשל: בעלה של… ואביהם של… (לא חובה)" value={n.extra} onChange={(e) => set({ extra: e.target.value })} />
-              <input className={input} placeholder="גיל (לא חובה)" inputMode="numeric" value={n.age} onChange={(e) => set({ age: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
-              <DeathDatePicker value={n.death} onChange={(death) => set({ death })} />
+              <DeathDatePicker key={`d${pickerKey}`} value={n.death} onChange={(death) => set({ death })} />
             </div>
           </div>
 
-          <div className={card}>
-            <div className="font-bold text-slate-700 mb-3">ההלוויה</div>
+          <div ref={funeralCard} className={`${card}${ring('funeral')}`}>
+            <div className="font-bold text-slate-700 mb-3">{memorial ? 'מועד האזכרה' : 'ההלוויה'}</div>
             <div className="space-y-2">
-              <DeathDatePicker key={funeralKey} label="תאריך" sunset={false} ahead={1} value={n.funeral} onChange={(funeral) => set({ funeral })} />
-              <div className="flex gap-2">
-                <button type="button" className={chip(false)} onClick={() => funeralOn(0)}>היום</button>
-                <button type="button" className={chip(false)} onClick={() => funeralOn(1)}>מחר</button>
-              </div>
+              <DeathDatePicker key={`f${pickerKey}`} label="תאריך" sunset={false} ahead={1} value={n.funeral} onChange={(funeral) => set({ funeral })} />
+              {!memorial && (
+                <div className="flex gap-2">
+                  <button type="button" className={chip(false)} onClick={() => funeralOn(0)}>היום</button>
+                  <button type="button" className={chip(false)} onClick={() => funeralOn(1)}>מחר</button>
+                  {n.funeral.date && <button type="button" className="text-xs text-slate-400 hover:text-slate-600 mr-auto" onClick={() => { set({ funeral: EMPTY_DATE }); setPickerKey((k) => k + 1); }}>נקה</button>}
+                </div>
+              )}
               <div><span className={label}>שעה</span><TimeSelect value={n.funeralTime} onChange={(funeralTime) => set({ funeralTime })} /></div>
-              <input className={input} placeholder="מקום, למשל: בית העלמין… · יציאה מ…" value={n.funeralPlace} onChange={(e) => set({ funeralPlace: e.target.value })} />
             </div>
           </div>
 
           <div className={card}>
-            <div className="font-bold text-slate-700 mb-3">בית האבלים</div>
-            <div className="space-y-2">
-              <input className={input} placeholder="כתובת" value={n.shivaAddress} onChange={(e) => set({ shivaAddress: e.target.value })} />
-              <textarea className={input} rows={2} placeholder="שעות ניחום" value={n.shivaHours} onChange={(e) => set({ shivaHours: e.target.value })} />
-              <textarea className={input} rows={3} placeholder={'זמני תפילה, שורה לכל תפילה\nשחרית 07:00\nמנחה וערבית 17:30'} value={n.shivaPrayers} onChange={(e) => set({ shivaPrayers: e.target.value })} />
-              <input className={input} dir="ltr" placeholder="טלפון" value={n.phone} onChange={(e) => set({ phone: e.target.value })} />
+            <div className="font-bold text-slate-700 mb-3">עיצוב</div>
+            <span className={label}>גופן</span>
+            <div className="flex gap-2 mb-3">
+              {([['serif', 'סריף (כמו בדפוס)'], ['sans', 'ללא סריף']] as [FontKey, string][]).map(([k, t]) =>
+                <button key={k} type="button" className={chip(n.font === k)} onClick={() => set({ font: k })}>{t}</button>)}
             </div>
-          </div>
-
-          <div className={card}>
-            <div className="font-bold text-slate-700 mb-3">המשפחה והחתימה</div>
-            <div className="space-y-2">
-              <textarea className={input} rows={3} placeholder={'האבלים, שורה לכל קבוצה\nבניו: …\nבנותיו: …'} value={n.mourners} onChange={(e) => set({ mourners: e.target.value })} />
-              <input className={input} placeholder="חתימה" value={n.signature} onChange={(e) => set({ signature: e.target.value })} />
+            <span className={label}>מסגרת</span>
+            <div className="flex gap-2 mb-3">
+              {([['bold', 'עבה'], ['double', 'כפולה'], ['thin', 'דקה']] as [FrameKey, string][]).map(([k, t]) =>
+                <button key={k} type="button" className={chip(n.frame === k)} onClick={() => set({ frame: k })}>{t}</button>)}
+            </div>
+            <div className="space-y-1.5">
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input type="checkbox" className="accent-[#1B3A6B]" checked={n.bsd} onChange={(e) => set({ bsd: e.target.checked })} />בס״ד בראש המודעה
               </label>
@@ -160,32 +250,46 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
           </div>
 
           <div className={card}>
-            <div className="font-bold text-slate-700 mb-3">הדפסה</div>
+            <div className="font-bold text-slate-700 mb-3">הדפסה ושיתוף</div>
             <div className="flex gap-2 mb-3">
               <button type="button" className={chip(size === 'a4')} onClick={() => setSize('a4')}>A4</button>
               <button type="button" className={chip(size === 'a3')} onClick={() => setSize('a3')}>A3 (לתלייה)</button>
             </div>
             <p className="text-xs text-slate-500 mb-3">בחלון ההדפסה: שוליים "ללא", קנה מידה 100%, וסימון "גרפיקת רקע". אפשר לבחור "שמירה כ-PDF" ולשלוח לדפוס.</p>
             {fit < 0.999 && <p className="text-xs text-amber-700 mb-3">התוכן ארוך, והגופן הוקטן כדי שהכל ייכנס בעמוד אחד.</p>}
+            <button type="button" onClick={print} disabled={!ready}
+              className="w-full flex items-center justify-center gap-2 bg-[#1B3A6B] text-white rounded-xl py-2.5 text-sm font-bold disabled:opacity-40 mb-2">
+              <Printer size={16} />הדפסה / PDF
+            </button>
             <div className="flex gap-2">
-              <button type="button" onClick={print} disabled={!ready}
-                className="flex-1 flex items-center justify-center gap-2 bg-[#1B3A6B] text-white rounded-xl py-2.5 text-sm font-bold disabled:opacity-40">
-                <Printer size={16} />הדפסה / PDF
+              <button type="button" onClick={download} disabled={!ready || !!busy}
+                className="flex-1 flex items-center justify-center gap-1.5 border border-[#1B3A6B] text-[#1B3A6B] rounded-xl py-2 text-sm font-bold disabled:opacity-40">
+                {done === 'download' ? <Check size={15} /> : <Download size={15} />}{busy === 'download' ? 'מכין...' : 'תמונה'}
               </button>
-              <button type="button" onClick={png} disabled={!ready || busy}
-                className="flex-1 flex items-center justify-center gap-2 border border-[#1B3A6B] text-[#1B3A6B] rounded-xl py-2.5 text-sm font-bold disabled:opacity-40">
-                <Download size={16} />{busy ? 'מכין...' : 'תמונה לשיתוף'}
-              </button>
+              {canCopy && (
+                <button type="button" onClick={copy} disabled={!ready || !!busy}
+                  className="flex-1 flex items-center justify-center gap-1.5 border border-[#1B3A6B] text-[#1B3A6B] rounded-xl py-2 text-sm font-bold disabled:opacity-40">
+                  {done === 'copy' ? <Check size={15} /> : <Copy size={15} />}{done === 'copy' ? 'הועתק' : 'העתקה'}
+                </button>
+              )}
+              {canShare && (
+                <button type="button" onClick={share} disabled={!ready || !!busy}
+                  className="flex-1 flex items-center justify-center gap-1.5 border border-[#1B3A6B] text-[#1B3A6B] rounded-xl py-2 text-sm font-bold disabled:opacity-40">
+                  <Share2 size={15} />שיתוף
+                </button>
+              )}
             </div>
-            {!ready && <p className="text-xs text-slate-400 mt-2 text-center">יש להזין את שם הנפטר/ת</p>}
+            {!ready && <p className="text-xs text-slate-400 mt-2 text-center">יש להקליד את שם הנפטר/ת במודעה</p>}
           </div>
         </div>
 
         <div className="flex-1 min-w-0 w-full xl:sticky xl:top-4">
-          <div className="font-bold text-slate-700 mb-2">תצוגה מקדימה</div>
-          {/* zoom shrinks the real sheet, so the preview cannot differ from the print */}
-          <div className="inline-block shadow-md border border-slate-200" style={{ zoom: 0.6 }}>
-            <Sheet n={n} a3={false} fit={fit} logo={logoUrl} />
+          <div className="font-bold text-slate-700 mb-2">המודעה — לחצו על טקסט כדי לערוך</div>
+          <div ref={wrap} className="w-full">
+            {/* zoom shrinks the real sheet, so the preview cannot differ from the print */}
+            <div className="inline-block shadow-md border border-slate-200" style={{ zoom }}>
+              <Sheet n={n} a3={false} fit={fit} logo={logoUrl} ctx={ctx} />
+            </div>
           </div>
         </div>
       </div>
