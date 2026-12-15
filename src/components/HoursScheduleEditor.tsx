@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
-import type { DayKey, HoursBlock, HoursTiming, ZmanimAnchor } from '../types';
+import type { DayKey, HoursBlock, HoursDayKey, HoursTiming, ZmanimAnchor } from '../types';
 import { nanoid } from '../utils/nanoid';
 import { appAlert } from '../utils/dialogs';
 
@@ -8,6 +8,9 @@ const DAY_CHIPS: [DayKey, string][] = [
   ['sunday', "א'"], ['monday', "ב'"], ['tuesday', "ג'"], ['wednesday', "ד'"],
   ['thursday', "ה'"], ['friday', "ו'"], ['saturday', "ש'"],
 ];
+
+// Offered only where it makes sense (a mikveh): the evening before a Yom Tov and the one it ends.
+const HOLIDAY_CHIPS: [HoursDayKey, string][] = [['erevChag', 'ערב יו"ט'], ['motzeiChag', 'מוצאי יו"ט']];
 
 const ANCHORS: { key: ZmanimAnchor; label: string }[] = [
   { key: 'netz', label: 'הנץ' }, { key: 'shkia', label: 'שקיעה' }, { key: 'tzeit', label: 'צאת הכוכבים' },
@@ -49,6 +52,8 @@ function timingOf(b: HoursTiming): HoursTiming {
 export interface HoursScheduleEditorProps {
   value: HoursBlock[];
   onChange: (blocks: HoursBlock[]) => void;
+  /** Offer "ערב יו\"ט" and "מוצאי יו\"ט" next to the weekdays. */
+  holidays?: boolean;
 }
 
 // Flexible opening-hours editor: each block is a time range applied to
@@ -58,7 +63,8 @@ export interface HoursScheduleEditorProps {
 // to a halachic anchor (e.g. "30 min before sunset"), mirroring the anchor
 // model already used for synagogue prayer times (see SynagogueDetailPage's
 // SlotModal). Formula-only display here — no zmanim engine in this app.
-export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEditorProps) {
+export default function HoursScheduleEditor({ value, onChange, holidays }: HoursScheduleEditorProps) {
+  const dayChips: [HoursDayKey, string][] = holidays ? [...DAY_CHIPS, ...HOLIDAY_CHIPS] : DAY_CHIPS;
   const [draft, setDraft] = useState<HoursBlock | null>(null);
   const [side, setSide] = useState<'summer' | 'winter'>('summer');
   // The hours the two boundary fields show and change.
@@ -87,7 +93,7 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
     editBlock({ id: nanoid(8), days: [], start: '18:00', end: '22:00' });
   }
 
-  function toggleDay(day: DayKey) {
+  function toggleDay(day: HoursDayKey) {
     if (!draft) return;
     setDraft({
       ...draft,
@@ -122,10 +128,10 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
       {value.map(block => (
         <div key={block.id} className="flex items-center gap-2 py-2 border-b border-slate-100">
           <div className="flex gap-1">
-            {DAY_CHIPS.map(([key, label]) => (
+            {dayChips.filter(([key]) => !key.endsWith('Chag') || block.days.includes(key)).map(([key, label]) => (
               <span
                 key={key}
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold border ${
+                className={`h-5 rounded-full flex items-center justify-center text-[10px] font-bold border ${key.endsWith('Chag') ? 'px-1.5' : 'w-5'} ${
                   block.days.includes(key) ? 'bg-[#1B3A6B] border-[#1B3A6B] text-white' : 'bg-white border-slate-200 text-slate-400'
                 }`}
               >
@@ -148,14 +154,14 @@ export default function HoursScheduleEditor({ value, onChange }: HoursScheduleEd
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1.5">ימים</label>
             <div className="flex flex-wrap gap-1.5">
-              {DAY_CHIPS.map(([key, label]) => {
+              {dayChips.map(([key, label]) => {
                 const active = draft.days.includes(key);
                 return (
                   <button
                     type="button"
                     key={key}
                     onClick={() => toggleDay(key)}
-                    className={`w-8 h-8 rounded-full text-xs font-bold border-[1.5px] ${
+                    className={`h-8 rounded-full text-xs font-bold border-[1.5px] ${key.endsWith('Chag') ? 'px-3' : 'w-8'} ${
                       active ? 'bg-[#1B3A6B] border-[#1B3A6B] text-white' : 'bg-white border-slate-200 text-slate-600'
                     }`}
                   >

@@ -4,7 +4,8 @@ import { db } from '../firebase';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useMapSync } from '../contexts/MapSyncContext';
-import type { Mikveh, MikvehType } from '../types';
+import type { Mikveh, MikvehAudience } from '../types';
+import MikvehAudiencePicker from '../components/MikvehAudiencePicker';
 import DataTable, { type Column } from '../components/DataTable';
 import ManagersCell from '../components/ManagersCell';
 import InviteHost from '../components/InviteHost';
@@ -16,13 +17,13 @@ import { Plus, Trash2, Upload, Download, Copy, Users } from 'lucide-react';
 import { nanoid } from '../utils/nanoid';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
 import { appError } from '../utils/dialogs';
-import { TYPE_LABELS } from '../utils/mikveh';
+import { audiencesLabel, mikvehAudiences, typeFromAudiences } from '../utils/mikveh';
 import { Field } from '../components/detail';
 import { inp } from '../components/formStyles';
 import { NeighborhoodFields, useCityPlaces } from '../components/placeFields';
 import TranslationsButton from '../components/TranslationsButton';
 
-const EMPTY_FORM = { name: '', type: 'women' as MikvehType, neighborhood: '', areaId: '', address: '' };
+const EMPTY_FORM = { name: '', audiences: ['women'] as MikvehAudience[], neighborhood: '', areaId: '', address: '' };
 
 export default function MikvehPage() {
   const { cityId = '' } = useParams<{ cityId: string }>();
@@ -81,7 +82,7 @@ export default function MikvehPage() {
   // mikvaot, so a copy starts with them; name, address and contacts are its own.
   const handleDuplicate = (row: Mikveh) => {
     setSource(row);
-    setForm({ ...EMPTY_FORM, name: `${row.name} (העתק)`, type: row.type });
+    setForm({ ...EMPTY_FORM, name: `${row.name} (העתק)`, audiences: mikvehAudiences(row) });
     setModalOpen(true);
   };
 
@@ -92,7 +93,7 @@ export default function MikvehPage() {
     try {
       const id = nanoid();
       await setDoc(doc(db, 'mikvaot', id), {
-        ...form, id, cityId, updatedAt: serverTimestamp(),
+        ...form, type: typeFromAudiences(form.audiences), id, cityId, updatedAt: serverTimestamp(),
         requiresAppointment: source?.requiresAppointment ?? false,
         hoursSchedule: source?.hoursSchedule ?? [],
         appointmentConfig: source?.requiresAppointment ? source.appointmentConfig ?? null : null,
@@ -125,7 +126,7 @@ export default function MikvehPage() {
   const handleExport = () => {
     exportToExcel(
       data.map(m => ({
-        'שם': m.name, 'סוג': TYPE_LABELS[m.type], 'שכונה': m.neighborhood ?? '',
+        'שם': m.name, 'סוג': audiencesLabel(m), 'שכונה': m.neighborhood ?? '',
         'כתובת': m.address, 'טלפון': m.phone ?? '',
         'דורש תיאום': m.requiresAppointment ? 'כן' : 'לא',
         'קו רוחב': m.latitude ?? '', 'קו אורך': m.longitude ?? '', 'הערות': m.notes ?? '',
@@ -143,7 +144,7 @@ export default function MikvehPage() {
   const cm = useCityManagers(cityId);
   const columns: Column<Mikveh>[] = [
     { key: 'name', header: 'שם', sortable: true },
-    { key: 'type', header: 'סוג', render: r => TYPE_LABELS[r.type] },
+    { key: 'type', header: 'סוג', render: r => audiencesLabel(r) },
     { key: 'neighborhood', header: 'שכונה', sortable: true },
     ...(areas.length > 1 ? [{ key: 'areaId', header: 'יישוב', render: (r: Mikveh) => areaName(r.areaId) } as Column<Mikveh>] : []),
     { key: 'address', header: 'כתובת' },
@@ -216,10 +217,8 @@ export default function MikvehPage() {
           <Field label="שם *" colSpan>
             <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} className={inp} />
           </Field>
-          <Field label="סוג" colSpan>
-            <select value={form.type} onChange={e => setForm(p => ({ ...p, type: e.target.value as MikvehType }))} className={inp}>
-              {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+          <Field label="למי המקווה" colSpan>
+            <MikvehAudiencePicker value={form.audiences} onChange={audiences => setForm(p => ({ ...p, audiences }))} />
           </Field>
           <NeighborhoodFields places={places} neighborhood={form.neighborhood} areaId={form.areaId}
             onChange={patch => setForm(p => ({ ...p, ...patch }))} />
@@ -254,6 +253,8 @@ export default function MikvehPage() {
         fields={[
           { key: 'name', label: 'שם', required: true },
           { key: 'type', label: 'סוג', transform: v => (['women','men','both'].includes(v) ? v : 'women') },
+          // Import keeps the three legacy kinds; utensils are added in the editor.
+
           { key: 'neighborhood', label: 'שכונה' },
           { key: 'address', label: 'כתובת', required: true },
           { key: 'phone', label: 'טלפון' },

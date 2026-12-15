@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import type { HoursBlock, Mikveh, MikvehType } from '../types';
+import type { HoursBlock, Mikveh, MikvehAudience, MikvehFeature } from '../types';
+import MikvehFeaturePicker from '../components/MikvehFeaturePicker';
+import MikvehAudiencePicker from '../components/MikvehAudiencePicker';
 import { Card, DetailHeader, Field, SaveBar, Tabs, useLeave, useSaver, useTabParam } from '../components/detail';
 import { inp } from '../components/formStyles';
 import {
@@ -15,16 +17,16 @@ import { cropToStore, type MoodCrop } from '../utils/moodCrop';
 import { useRecord } from '../utils/useRecord';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
 import { appError } from '../utils/dialogs';
-import { EMPTY_APPT_CONFIG, TYPE_LABELS, type ApptConfig } from '../utils/mikveh';
+import { EMPTY_APPT_CONFIG, audiencesLabel, mikvehAudiences, typeFromAudiences, type ApptConfig } from '../utils/mikveh';
 
 type Form = {
-  name: string; type: MikvehType; neighborhood: string; areaId: string; address: string; phone: string; notes: string;
+  name: string; audiences: MikvehAudience[]; features: MikvehFeature[]; neighborhood: string; areaId: string; address: string; phone: string; notes: string;
   latitude?: number; longitude?: number; contacts: ContactRow[]; hoursSchedule: HoursBlock[];
   requiresAppointment: boolean; appointmentConfig: ApptConfig; images: string[]; imageCrop?: MoodCrop;
 };
 
 const toForm = (m: Mikveh): Form => ({
-  name: m.name ?? '', type: m.type, neighborhood: m.neighborhood ?? '', areaId: m.areaId ?? '',
+  name: m.name ?? '', audiences: mikvehAudiences(m), features: m.features ?? [], neighborhood: m.neighborhood ?? '', areaId: m.areaId ?? '',
   address: m.address ?? '', phone: m.phone ?? '', notes: m.notes ?? '',
   latitude: m.latitude, longitude: m.longitude,
   contacts: toContactRows(m.contacts), hoursSchedule: m.hoursSchedule ?? [],
@@ -36,7 +38,7 @@ const toForm = (m: Mikveh): Form => ({
 });
 
 const toPayload = (f: Form): Record<string, unknown> => ({
-  name: f.name, type: f.type, neighborhood: f.neighborhood, areaId: f.areaId, address: f.address,
+  name: f.name, audiences: f.audiences, features: f.features, type: typeFromAudiences(f.audiences), neighborhood: f.neighborhood, areaId: f.areaId, address: f.address,
   phone: f.phone, notes: f.notes, latitude: f.latitude, longitude: f.longitude,
   contacts: cleanContacts(f.contacts), hoursSchedule: f.hoursSchedule,
   requiresAppointment: f.requiresAppointment,
@@ -45,7 +47,7 @@ const toPayload = (f: Form): Record<string, unknown> => ({
 });
 
 const TAB_FIELDS: Record<Tab, string[]> = {
-  details: ['name', 'type', 'neighborhood', 'areaId', 'address', 'phone', 'notes', 'latitude', 'longitude', 'contacts'],
+  details: ['name', 'type', 'audiences', 'features', 'neighborhood', 'areaId', 'address', 'phone', 'notes', 'latitude', 'longitude', 'contacts'],
   hours: ['hoursSchedule'],
   appointments: ['requiresAppointment', 'appointmentConfig'],
   pictures: ['imageUrl', 'images', 'imageCrop'],
@@ -102,7 +104,7 @@ export default function MikvehDetailPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
-      <DetailHeader title={record.name} subtitle={[record.neighborhood, TYPE_LABELS[record.type]].filter(Boolean).join(' · ')}
+      <DetailHeader title={record.name} subtitle={[record.neighborhood, audiencesLabel(record)].filter(Boolean).join(' · ')}
         saved={saved} onBack={back} />
       <Tabs tabs={tabs.map(t => ({ ...t, dirty: dirty(TAB_FIELDS[t.key]) }))} value={tab} onChange={setTab} />
 
@@ -111,10 +113,11 @@ export default function MikvehDetailPage() {
           <Card>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field label="שם *" colSpan><input value={form.name} onChange={e => update({ name: e.target.value })} className={inp} /></Field>
-              <Field label="סוג">
-                <select value={form.type} onChange={e => update({ type: e.target.value as MikvehType })} className={inp}>
-                  {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
+              <Field label="למי המקווה">
+                <MikvehAudiencePicker value={form.audiences} onChange={audiences => update({ audiences })} />
+              </Field>
+              <Field label="מאפיינים" colSpan>
+                <MikvehFeaturePicker value={form.features} onChange={features => update({ features })} />
               </Field>
               <Field label="טלפון (קו ישיר)"><input value={form.phone} type="tel" onChange={e => update({ phone: e.target.value })} className={inp} /></Field>
               <NeighborhoodFields places={places} neighborhood={form.neighborhood} areaId={form.areaId} onChange={update} />
@@ -134,7 +137,7 @@ export default function MikvehDetailPage() {
         {tab === 'hours' && (
           <Card>
             <p className="text-xs text-slate-400 mb-3">השעות משמשות גם ליצירת התורים אונליין.</p>
-            <HoursScheduleEditor value={form.hoursSchedule} onChange={hoursSchedule => update({ hoursSchedule })} />
+            <HoursScheduleEditor holidays value={form.hoursSchedule} onChange={hoursSchedule => update({ hoursSchedule })} />
             {bar}
           </Card>
         )}

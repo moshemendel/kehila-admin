@@ -264,7 +264,7 @@ export interface Shiur {
   /** One of the app's SHIUR_TOPICS; absent = the app infers it from the title. */
   topic?: string;
   /** Absent = not stated, open to everyone. */
-  audience?: 'men' | 'women' | 'all';
+  audience?: 'men' | 'women' | 'all' | 'baalei-batim';
   lastPushAt?: unknown;
 }
 
@@ -338,6 +338,10 @@ export interface Synagogue {
 }
 
 export type MikvehType = 'women' | 'men' | 'both';
+/** Who a mikveh serves; one mikveh can serve several. */
+export type MikvehAudience = 'women' | 'men' | 'kelim';
+/** A fixed amenity a mikveh can be tagged with. */
+export type MikvehFeature = 'parking' | 'bath' | 'duty' | 'freeBride' | 'accessible';
 
 export interface OpeningHours {
   sunday?: string; monday?: string; tuesday?: string;
@@ -352,9 +356,12 @@ export type DayKey = 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' 
 // (e.g. "shkia -30"), mirroring PrayerTimeSlot's anchor/offsetMin/proportional
 // convention: the string field ('start'/'end') is '' when the corresponding
 // anchor field is set.
+/** A day a block of opening hours can apply to: a weekday, or the evening before / the end of a Yom Tov. */
+export type HoursDayKey = DayKey | 'erevChag' | 'motzeiChag';
+
 export interface HoursBlock {
   id: string;
-  days: DayKey[];
+  days: HoursDayKey[];
   start: string; // "HH:MM"; '' when startAnchor is set
   end: string;   // "HH:MM"; '' when endAnchor is set
   startAnchor?: ZmanimAnchor;
@@ -380,6 +387,10 @@ export interface AppointmentConfig {
 }
 
 export interface Mikveh {
+  /** Who it serves. Absent on older records: derive from `type` (see utils/mikveh). */
+  audiences?: MikvehAudience[];
+  /** Amenity tags shown on the mikveh's page in the app. */
+  features?: MikvehFeature[];
   imageUrl?: string;              // primary / atmosphere image
   images?: string[];              // additional gallery images
   /** Pan/zoom of the primary image; applies only while url === imageUrl. See utils/moodCrop. */

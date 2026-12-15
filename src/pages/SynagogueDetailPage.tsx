@@ -33,6 +33,7 @@ import { appAlert, appError } from '../utils/dialogs';
 import SynagogueHallSection from '../components/SynagogueHallSection';
 import SynagogueLinksCard from '../components/SynagogueLinksCard';
 import CommunityAccessCard from '../components/CommunityAccessCard';
+import CommunityManager from '../components/CommunityManager';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -490,7 +491,7 @@ function FrameworkModal({ open, fw, onSave, onClose }: {
 
 // ─── Shiur modal ──────────────────────────────────────────────────────────────
 // Mirrors SHIUR_TOPICS in the app (src/utils/shiurim.ts) — keep the two lists equal.
-const SHIUR_TOPICS = ['גמרא', 'הלכה', 'פרשת שבוע', 'מוסר ומחשבה', 'תנ"ך', 'חסידות', 'אמונה', 'אחר'];
+const SHIUR_TOPICS = ['גמרא', 'דף יומי', 'הלכה', 'פרשת שבוע', 'מוסר ומחשבה', 'תנ"ך', 'חסידות', 'אמונה', 'אחר'];
 function ShiurModal({ open, shiur, onSave, onClose }: {
   open: boolean; shiur: Shiur | null;
   onSave: (s: Shiur) => void; onClose: () => void;
@@ -503,7 +504,7 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
   const [days, setDays] = useState<number[]>([]);
   const [desc, setDesc] = useState('');
   const [topic, setTopic] = useState('');
-  const [audience, setAudience] = useState<'men' | 'women' | 'all'>('all');
+  const [audience, setAudience] = useState<'men' | 'women' | 'all' | 'baalei-batim'>('all');
   const [season, setSeason] = useState<Shiur['season']>(undefined);
   // One entry may hold a summer and a winter time: time/endTime edit `side`, the other waits in `other`.
   const [split, setSplit] = useState(false);
@@ -640,10 +641,11 @@ function ShiurModal({ open, shiur, onSave, onClose }: {
           </div>
           <div>
             <label className={lbl}>קהל יעד</label>
-            <select value={audience} onChange={e => setAudience(e.target.value as 'men' | 'women' | 'all')} className={inp}>
+            <select value={audience} onChange={e => setAudience(e.target.value as 'men' | 'women' | 'all' | 'baalei-batim')} className={inp}>
               <option value="all">כולם</option>
               <option value="men">גברים</option>
               <option value="women">נשים</option>
+              <option value="baalei-batim">בעלי בתים</option>
             </select>
           </div>
         </div>
@@ -770,7 +772,7 @@ export function MapPicker({ lat, lng, onPick }: { lat: number | null; lng: numbe
 }
 
 // ─── Main page ────────────────────────────────────────────────────────────────
-type Tab = 'info' | 'weekday' | 'shabbat' | 'zmanim' | 'shiurim' | 'announcements' | 'translations';
+type Tab = 'info' | 'weekday' | 'shabbat' | 'zmanim' | 'shiurim' | 'announcements' | 'community' | 'translations';
 
 export default function SynagogueDetailPage() {
   const { id, cityId } = useParams<{ id: string; cityId: string }>();
@@ -1118,6 +1120,7 @@ export default function SynagogueDetailPage() {
     { key: 'zmanim',        label: 'שיטת זמנים' },
     { key: 'shiurim',       label: `שיעורים (${shiurim.length})` },
     { key: 'announcements', label: `אירועים (${announcements.length})` },
+    ...(syn?.communityEnabled ? [{ key: 'community' as const, label: 'קהילה' }] : []),
     ...(canEditTranslations ? [{ key: 'translations' as const, label: 'תרגומים' }] : []),
   ];
 
@@ -1554,6 +1557,7 @@ export default function SynagogueDetailPage() {
       )}
 
       {/* ── Announcements ──────────────────────────────────────────────────────── */}
+      {tab === 'community' && syn?.communityEnabled && id && <CommunityManager synagogueId={id} />}
       {tab === 'translations' && canEditTranslations && id && <TranslationsEditor collectionName="synagogues" docId={id} />}
 
       {tab === 'announcements' && (() => {
