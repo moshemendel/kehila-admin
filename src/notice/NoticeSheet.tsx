@@ -54,7 +54,7 @@ const civilShort = (iso: string) => {
 };
 
 /** The name's size by its length; a long notice is shrunk further to fit. */
-const nameSize = (len: number) => (len <= 12 ? 30 : len <= 18 ? 23 : len <= 26 ? 17 : 13);
+const nameSize = (len: number) => (len <= 14 ? 32 : len <= 22 ? 25 : len <= 30 ? 19 : 15);
 
 /** A time range typed as 10:00-12:00 would read backwards in a right-to-left
  *  line, so each is set as one left-to-right unit. */
@@ -64,6 +64,7 @@ const rangesRead = (text: string) =>
 function Sheet({ n, a3, fit, logo }: { n: Notice; a3: boolean; fit: number; logo: string | null }) {
   const named = [n.title.trim(), n.name.trim() || '__________', n.suffix.trim()].filter(Boolean).join(' ');
   const funeral = n.funeral.date;
+  const hasFuneral = !!(funeral || n.funeralTime || n.funeralPlace.trim());
   const hasShiva = n.shivaAddress.trim() || n.shivaHours.trim() || n.shivaPrayers.trim() || n.phone.trim();
   const died = n.death.date
     ? `${n.gender === 'f' ? 'נפטרה' : 'נפטר'} ביום ${hebrewLine(n.death, true, true)}` : '';
@@ -80,50 +81,46 @@ function Sheet({ n, a3, fit, logo }: { n: Notice; a3: boolean; fit: number; logo
         {n.extra.trim() && <div className="nt-extra">{n.extra.trim()}</div>}
         {(died || ageLine) && <div className="nt-when">{[died, ageLine].filter(Boolean).join(' · ')}</div>}
 
-        {funeral && (
-          <>
-            <div className="nt-rule" />
-            <div className="nt-head">מועד ההלוויה</div>
-            <div className="nt-big">{hebrewLine(n.funeral, false)}</div>
-            <div className="nt-line">{civilShort(funeral)}{n.funeralTime && ` · בשעה ${n.funeralTime}`}</div>
-            {n.funeralPlace.trim() && <div className="nt-line nt-gap">{n.funeralPlace.trim()}</div>}
-          </>
-        )}
-        {!funeral && (n.funeralTime || n.funeralPlace.trim()) && (
-          <>
-            <div className="nt-rule" />
-            <div className="nt-head">ההלוויה</div>
-            <div className="nt-line">{[n.funeralTime && `בשעה ${n.funeralTime}`, n.funeralPlace.trim()].filter(Boolean).join(' · ')}</div>
-          </>
-        )}
-
-        {hasShiva && (
-          <>
-            <div className="nt-rule" />
-            <div className="nt-head">האבלים יושבים שבעה</div>
-            {n.shivaAddress.trim() && <div className="nt-big">{n.shivaAddress.trim()}</div>}
-            {n.shivaHours.trim() && <div className="nt-line nt-gap">{rangesRead(n.shivaHours.trim())}</div>}
-            {n.shivaPrayers.trim() && <div className="nt-small nt-gap">{rangesRead(n.shivaPrayers.trim())}</div>}
-            {n.phone.trim() && <div className="nt-line nt-gap">טלפון: <bdi>{n.phone.trim()}</bdi></div>}
-          </>
+        {(hasFuneral || hasShiva) && (
+          <div className={`nt-cols${hasFuneral && hasShiva ? ' nt-two' : ''}`}>
+            {hasFuneral && (
+              <div className="nt-col">
+                <div className="nt-head">{funeral ? 'מועד ההלוויה' : 'ההלוויה'}</div>
+                {funeral && <div className="nt-big">{hebrewLine(n.funeral, false)}</div>}
+                {funeral && <div className="nt-line">{civilShort(funeral)}{n.funeralTime && ` · בשעה ${n.funeralTime}`}</div>}
+                {!funeral && n.funeralTime && <div className="nt-line">בשעה {n.funeralTime}</div>}
+                {n.funeralPlace.trim() && <div className="nt-line nt-gap">{n.funeralPlace.trim()}</div>}
+              </div>
+            )}
+            {hasFuneral && hasShiva && <div className="nt-vr" />}
+            {hasShiva && (
+              <div className="nt-col">
+                <div className="nt-head">האבלים יושבים שבעה</div>
+                {n.shivaAddress.trim() && <div className="nt-big">{n.shivaAddress.trim()}</div>}
+                {n.shivaHours.trim() && <div className="nt-line nt-gap">{rangesRead(n.shivaHours.trim())}</div>}
+                {n.shivaPrayers.trim() && <div className="nt-small nt-gap">{rangesRead(n.shivaPrayers.trim())}</div>}
+                {n.phone.trim() && <div className="nt-line nt-gap">טלפון: <bdi>{n.phone.trim()}</bdi></div>}
+              </div>
+            )}
+          </div>
         )}
 
         {n.mourners.trim() && (
-          <>
-            <div className="nt-rule" />
-            <div className="nt-head">המשפחה האבלה</div>
-            <div className="nt-small">{rangesRead(n.mourners.trim())}</div>
-          </>
-        )}
-
-        <div className="nt-rule" />
-        <div className="nt-closing">המקום ינחם אתכם בתוך שאר אבלי ציון וירושלים</div>
-        {(n.signature.trim() || (n.emblem && logo)) && (
-          <div className="nt-sign">
-            {n.emblem && logo && <img src={logo} alt="" crossOrigin="anonymous" />}
-            <span>{n.signature.trim()}</span>
+          <div className="nt-mourners">
+            <span className="nt-head">המשפחה האבלה: </span>
+            <span className="nt-small">{rangesRead(n.mourners.trim())}</span>
           </div>
         )}
+
+        <div className="nt-foot">
+          <div className="nt-closing">המקום ינחם אתכם בתוך שאר אבלי ציון וירושלים</div>
+          {(n.signature.trim() || (n.emblem && logo)) && (
+            <div className="nt-sign">
+              {n.emblem && logo && <img src={logo} alt="" crossOrigin="anonymous" />}
+              <span>{n.signature.trim()}</span>
+            </div>
+          )}
+        </div>
       </div>
       {n.credit && <div className="nt-credit">הופק על ידי קהילה · kehila-app.com</div>}
     </div>

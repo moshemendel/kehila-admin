@@ -3,21 +3,21 @@
    notice would not fit. */
 .nt-sheet {
   --u: 1mm; --fit: 1; --s: calc(var(--u) * var(--fit));
-  width: calc(var(--u) * 210); height: calc(var(--u) * 296.6); position: relative; overflow: hidden; flex: none;
+  width: calc(var(--u) * 297); height: calc(var(--u) * 209.6); position: relative; overflow: hidden; flex: none;
   background: #fff; color: #000; direction: rtl; text-align: center;
   font-family: 'BookletFrank', serif; line-height: 1.35;
 }
 .nt-a3 { --u: 1.41421mm; }
 
 /* A thick rule and a thin one, as on the printed notices. */
-.nt-frame { position: absolute; inset: calc(var(--u) * 8); border: calc(var(--u) * 1.6) solid #000; }
-.nt-frame::after { content: ''; position: absolute; inset: calc(var(--u) * 2); border: calc(var(--u) * 0.4) solid #000; }
+.nt-frame { position: absolute; inset: calc(var(--u) * 6); border: calc(var(--u) * 3.2) solid #000; }
+.nt-frame::after { content: ''; position: absolute; inset: calc(var(--u) * 1.8); border: calc(var(--u) * 0.5) solid #000; }
 
 .nt-body {
-  position: absolute; inset: calc(var(--u) * 16) calc(var(--u) * 20);
+  position: absolute; inset: calc(var(--u) * 13) calc(var(--u) * 20) calc(var(--u) * 17);
   display: flex; flex-direction: column; justify-content: center; align-items: center;
 }
-.nt-bsd { position: absolute; top: calc(var(--u) * 12); right: calc(var(--u) * 16); font-size: calc(var(--u) * 5); }
+.nt-bsd { position: absolute; top: calc(var(--u) * 11); right: calc(var(--u) * 15); font-size: calc(var(--u) * 5); }
 
 .nt-top { font-size: calc(var(--s) * 9); font-weight: 700; margin-bottom: calc(var(--s) * 3); }
 .nt-lead { font-size: calc(var(--s) * 7); margin-bottom: calc(var(--s) * 4); }
@@ -34,10 +34,16 @@
 .nt-small { font-size: calc(var(--s) * 6.5); white-space: pre-line; }
 .nt-gap { margin-top: calc(var(--s) * 2); }
 
+.nt-cols { width: 100%; display: grid; grid-template-columns: 1fr; gap: calc(var(--s) * 8); margin-top: calc(var(--s) * 6); padding-top: calc(var(--s) * 5); border-top: calc(var(--u) * 0.5) solid #000; }
+.nt-cols.nt-two { grid-template-columns: 1fr auto 1fr; }
+.nt-vr { width: calc(var(--u) * 0.5); background: #000; }
+.nt-mourners { margin-top: calc(var(--s) * 4); max-width: 100%; }
+.nt-mourners .nt-head, .nt-mourners .nt-small { display: inline; }
+.nt-foot { margin-top: calc(var(--s) * 4); display: flex; flex-direction: column; align-items: center; }
 .nt-closing { font-size: calc(var(--s) * 7); margin-top: calc(var(--s) * 2); }
 .nt-sign { display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 4); margin-top: calc(var(--s) * 4); font-size: calc(var(--s) * 8); font-weight: 700; }
 .nt-sign img { height: calc(var(--s) * 16); width: auto; max-width: calc(var(--s) * 30); object-fit: contain; }
-.nt-credit { position: absolute; bottom: calc(var(--u) * 12.5); left: 0; right: 0; font-size: calc(var(--u) * 3.2); color: #555; }
+.nt-credit { position: absolute; bottom: calc(var(--u) * 10); left: 0; right: 0; font-size: calc(var(--u) * 3.2); color: #555; }
 
 .nt-measure { position: fixed; top: 0; left: -10000px; visibility: hidden; }
 .nt-print { display: none; }

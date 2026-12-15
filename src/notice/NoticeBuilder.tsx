@@ -181,10 +181,10 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
           </div>
         </div>
 
-        <div className="flex-1 min-w-0 w-full">
+        <div className="flex-1 min-w-0 w-full xl:sticky xl:top-4">
           <div className="font-bold text-slate-700 mb-2">תצוגה מקדימה</div>
           {/* zoom shrinks the real sheet, so the preview cannot differ from the print */}
-          <div className="inline-block shadow-md border border-slate-200" style={{ zoom: 0.62 }}>
+          <div className="inline-block shadow-md border border-slate-200" style={{ zoom: 0.6 }}>
             <Sheet n={n} a3={false} fit={fit} logo={logoUrl} />
           </div>
         </div>
@@ -194,7 +194,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
       <div ref={capture} className="nt-capture"><Sheet n={n} a3={false} fit={fit} logo={logoUrl} /></div>
       {createPortal(
         <div className="nt-print">
-          <style>{`@page { size: ${size === 'a3' ? 'A3' : 'A4'} portrait; margin: 0; }`}</style>
+          <style>{`@page { size: ${size === 'a3' ? 'A3' : 'A4'} landscape; margin: 0; }`}</style>
           <Sheet n={n} a3={size === 'a3'} fit={fit} logo={logoUrl} />
         </div>,
         document.body,
