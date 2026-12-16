@@ -186,7 +186,7 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
         )}
 
         <div className="nt-foot">
-          {(closing || edit) && <Ed cls="nt-closing" sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
+          {n.closingOn !== false && (closing || edit) && <Ed cls="nt-closing" sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
         </div>
 
         <div className="nt-bottom">

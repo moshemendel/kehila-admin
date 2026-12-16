@@ -55,6 +55,8 @@ export interface Notice {
   /** Index into LEADS[kind], or -1 for the text in `lead`. */
   leadIdx: number;
   lead: string;
+  /** Off: the closing line is left out altogether, also in the preview. */
+  closingOn: boolean;
   closingIdx: number;
   closing: string;
   /** Headings the user has retyped on the sheet. */
@@ -121,6 +123,6 @@ export const newNotice = (cityName: string, logoUrl: string | null): Notice => (
   death: EMPTY_DATE, funeral: EMPTY_DATE, funeralTime: '', funeralPlace: '', placeOwnLine: false,
   places: [newPlace('p1')], order: ['p1'], phone: '', mourners: '',
   signature: cityName ? `המועצה הדתית ${cityName}` : '',
-  top: TOP.death, leadIdx: 0, lead: '', closingIdx: 0, closing: '', heads: {},
+  top: TOP.death, leadIdx: 0, lead: '', closingOn: true, closingIdx: 0, closing: '', heads: {},
   sizes: {}, font: 'rubik', frame: 'bold', emblem: !!logoUrl, credit: true,
 });

@@ -242,8 +242,8 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                 {leadOptions.map((t, i) => <option key={t} value={i}>{fill(t, n.gender).replace(/ של$/, '')}</option>)}
               </select>
             )}
-            <span className={`${label} mt-3 flex items-center justify-between`}><span>שורת סיום</span><Stepper {...sz('closing')} /></span>
-            <select className={select} value={n.closingIdx} onChange={(e) => set({ closingIdx: Number(e.target.value) })}>
+            <span className={`${label} mt-3 flex items-center justify-between`}><label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" className="accent-[#1B3A6B]" checked={n.closingOn !== false} onChange={(e) => set({ closingOn: e.target.checked })} />שורת סיום</label><Stepper {...sz('closing')} /></span>
+            <select className={`${select} disabled:opacity-40`} disabled={n.closingOn === false} value={n.closingIdx} onChange={(e) => set({ closingIdx: Number(e.target.value) })}>
               {n.closingIdx < 0 && <option value={-1}>טקסט שנערך במודעה</option>}
               {CLOSINGS[n.kind].map((_, i) => <option key={i} value={i}>{closingLabels[i]}</option>)}
             </select>
@@ -270,7 +270,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
               </div>
               <Field {...sz('extra')} title="שורה מעל השם" value={n.extra} ph="אשתנו, אמנו, סבתנו" onChange={(extra) => set({ extra })} />
               <Field {...sz('name')} title="שם הנפטר/ת" value={n.name} onChange={(name) => set({ name })} />
-              <Field {...sz('parent')} title="שם האב" value={n.parent} onChange={(parent) => set({ parent })} />
+              <Field {...sz('parent')} title="שם האב / אם" value={n.parent} onChange={(parent) => set({ parent })} />
               {memorial && <DeathDatePicker key={`d${pickerKey}`} value={n.death} onChange={(death) => set({ death })} />}
             </div>
           </div>
