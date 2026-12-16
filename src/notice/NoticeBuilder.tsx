@@ -106,11 +106,17 @@ function Field({ title, value, onChange, rows, ph, size, onSize }: { title: stri
   );
 }
 
-export interface NoticeBuilderProps { cityId: string; cityName: string; logoUrl: string | null }
+export interface NoticeBuilderProps {
+  cityId: string; cityName: string; logoUrl: string | null;
+  /** The council's own editor: it adds the council's signature and emblem. Open to everyone without it. */
+  council?: boolean;
+}
 
-export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuilderProps) {
+export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, council = true }: NoticeBuilderProps) {
+  const logoUrl = council ? councilLogo : null;
+  const councilSign = `המועצה הדתית ${cityName}`;
   const [n, setN] = useState<Notice>(() => {
-    const fresh = newNotice(cityName, logoUrl);
+    const fresh = newNotice(logoUrl);
     try {
       const saved = localStorage.getItem(DRAFT);
       if (saved) return { ...fresh, ...JSON.parse(saved) };
@@ -214,7 +220,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuild
   };
   const reset = () => {
     if (!window.confirm('להתחיל מודעה חדשה? הפרטים הנוכחיים יימחקו.')) return;
-    setN(newNotice(cityName, logoUrl));
+    setN(newNotice(logoUrl));
     setPublished(0);
     setOtherDay(false);
     setPickerKey((k) => k + 1);
@@ -413,10 +419,30 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuild
           <div className={card}>
             <div className="font-bold text-slate-700 mb-3">האבלים והחתימה</div>
             <div className="space-y-2">
-              <Field {...sz('mourners')} title="האבלים" value={n.mourners} rows={3} ph="בניו: דוד, יעקב · בנותיו: שרה, לאה" onChange={(mourners) => set({ mourners })} />
-              <Field {...sz('sign')} title="חתימה" value={n.signature} onChange={(signature) => set({ signature })} />
+              <Field {...sz('mourners')} title="האבלים (מתחת ל״המשפחה האבלה״)" value={n.mourners} rows={3} ph="בניו: דוד, יעקב · בנותיו: שרה, לאה" onChange={(mourners) => set({ mourners })} />
+              <p className="text-xs text-slate-400 -mt-1">אפשר להוסיף טקסט חופשי, כגון: בניו: דוד, יעקב · בנותיו: שרה, לאה</p>
+              <Field {...sz('sign')} title="חתימה (לא חובה)" value={n.signature} onChange={(signature) => set({ signature })} />
             </div>
           </div>
+
+          {council && (
+            <div className={card}>
+              <div className="font-bold text-slate-700 mb-3">המועצה הדתית</div>
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-2 text-sm text-slate-600">
+                  <input type="checkbox" className="accent-[#1B3A6B]" checked={n.signature === councilSign}
+                    onChange={(e) => set({ signature: e.target.checked ? councilSign : '' })} />חתימת {councilSign}
+                </label>
+                {logoUrl
+                  ? (
+                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                      <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />סמל המועצה ליד החתימה
+                    </label>
+                  )
+                  : <p className="text-xs text-slate-400">לא הועלה סמל למועצה.</p>}
+              </div>
+            </div>
+          )}
 
           <div className={card}>
             <div className="font-bold text-slate-700 mb-3">עיצוב</div>
@@ -434,11 +460,6 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuild
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input type="checkbox" className="accent-[#1B3A6B]" checked={n.bsd} onChange={(e) => set({ bsd: e.target.checked })} />בס״ד בראש המודעה
               </label>
-              {logoUrl && (
-                <label className="flex items-center gap-2 text-sm text-slate-600">
-                  <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />סמל המועצה ליד החתימה
-                </label>
-              )}
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input type="checkbox" className="accent-[#1B3A6B]" checked={n.credit} onChange={(e) => set({ credit: e.target.checked })} />שורת קרדיט לקהילה בתחתית
               </label>
@@ -515,7 +536,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuild
       </div>
 
       {measurer}
-      <div ref={capture} className="nt-capture"><Sheet n={n} a3={false} fit={fit} logo={logoUrl} /></div>
+      <div ref={capture} className="nt-capture"><Sheet n={n} a3={false} fit={fit} logo={logoUrl} anon /></div>
       {createPortal(
         <div className="nt-print">
           <style>{`@page { size: ${size === 'a3' ? 'A3' : 'A4'} landscape; margin: 0; }`}</style>

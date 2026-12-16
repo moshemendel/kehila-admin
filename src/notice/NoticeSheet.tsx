@@ -94,7 +94,15 @@ function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false, sk, k = 1
   );
 }
 
-function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number; logo: string | null; ctx?: EditCtx }) {
+/** The council's emblem. A picture that cannot be loaded takes no room, and only
+ *  the copy that becomes an image asks for the cross-origin permission it needs. */
+function Emblem({ src, anon }: { src: string; anon: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)} />;
+}
+
+function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean; fit: number; logo: string | null; ctx?: EditCtx; anon?: boolean }) {
   const edit = !!ctx;
   const set = ctx?.set ?? (() => {});
   const memorial = n.kind === 'memorial';
@@ -221,15 +229,14 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
         <div className="nt-bottom">
           {(n.mourners.trim() || edit) && (
           <div className="nt-mourners" style={kv('mourners')}>
-            <Ed tag="span" cls="nt-head" sk="mourners" value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
-            <span className="nt-head">: </span>
-            <Ed tag="span" cls="nt-small" sk="mourners" value={n.mourners} ph="האבלים, למשל: בניו: דוד, יעקב · בנותיו: שרה, לאה" ctx={ctx} onChange={(mourners) => set({ mourners })} />
+            <Ed cls="nt-head" sk="mourners" value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
+            <Ed cls="nt-small" sk="mourners" value={n.mourners} ph="שמות האבלים" ctx={ctx} onChange={(mourners) => set({ mourners })} />
           </div>
         )}
 
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
             <div className="nt-sign" style={kv('sign')}>
-              {n.emblem && logo && <img src={logo} alt="" crossOrigin="anonymous" />}
+              {n.emblem && logo && <Emblem src={logo} anon={anon} />}
               <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
             </div>
           )}
