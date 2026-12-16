@@ -98,18 +98,18 @@ function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false, sk, k = 1
 
 /** The council's emblem. A picture that cannot be loaded takes no room, and only
  *  the copy that becomes an image asks for the cross-origin permission it needs. */
-function Emblem({ src, anon, k, shift, drag, side }: { src: string; anon: boolean; k: number; shift?: { x: number; y: number }; drag?: object; side: 'right' | 'left' }) {
+function Emblem({ src, anon, k, shift, drag, side, lit }: { src: string; anon: boolean; k: number; shift?: { x: number; y: number }; drag?: object; side: 'right' | 'left'; lit?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return (
     <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)}
-      className={`nt-emb-${side}${drag ? ' nt-emb-drag' : ''}`} title={drag ? 'סמל המועצה · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
+      className={`nt-emb-${side}${drag ? ' nt-emb-drag' : ''}${lit ? ' nt-lit' : ''}`} title={drag ? 'סמל המועצה · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
       style={{ height: `calc(var(--s) * 16 * ${k})`, maxWidth: `calc(var(--s) * 30 * ${k})`,
         transform: shift ? `translateY(-50%) translate(calc(var(--u) * ${shift.x}), calc(var(--u) * ${shift.y}))` : undefined }} />
   );
 }
 
-function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean; fit: number; logo: string | null; ctx?: EditCtx; anon?: boolean }) {
+function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: boolean; fit: number; logo: string | null; ctx?: EditCtx; anon?: boolean; hot?: string }) {
   const edit = !!ctx;
   const set = ctx?.set ?? (() => {});
   const memorial = n.kind === 'memorial';
@@ -128,6 +128,10 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
   const nameLen = [n.title, n.name || 'שם הנפטר', n.suffix].join(' ').length;
   const pick = (w: 'death' | 'funeral') => (edit ? { onClick: () => ctx!.pick(w), className: 'nt-pick' } : {});
 
+  /** The frame that shows which part of the notice a field or a card in the form is about:
+   *  `hot` is a line's key, or "sec:" and a card's name. */
+  const lit = (key: string | null, section?: string) =>
+    hot && (hot === key || (section && hot === `sec:${section}`)) ? ' nt-lit' : '';
   const kk = (key: string) => n.sizes?.[key] ?? 1;
   // A drag in progress; a plain holder, since it is only read from pointer events.
   const [drag] = useState<{ cur: { key: string; sx: number; sy: number; bx: number; by: number } | null }>(() => ({ cur: null }));
@@ -161,10 +165,10 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
   const setPlace = (id: string, patch: Partial<Place>) =>
     set({ places: n.places.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
   const placeEd = (own: boolean) => (n.funeralPlace.trim() || edit) && (
-    <Ed tag="span" cls="nt-fp" k={kk('fplace')} value={n.funeralPlace} ph="מקום: בית העלמין… · יציאה מ…" ctx={ctx} one={!own} sk="fplace" onChange={(funeralPlace) => set({ funeralPlace })} />
+    <Ed tag="span" cls={`nt-fp${lit('fplace')}`} k={kk('fplace')} value={n.funeralPlace} ph="מקום: בית העלמין… · יציאה מ…" ctx={ctx} one={!own} sk="fplace" onChange={(funeralPlace) => set({ funeralPlace })} />
   );
   const funeralBlock = hasFuneral && (
-    <div className="nt-funeral">
+    <div className={`nt-funeral${lit('funeral', 'funeral')}`}>
       <div className="nt-line" style={kv('funeral')}>
         <Ed tag="span" cls="nt-head-i" value={heads.funeral} ph="כותרת" ctx={ctx} one sk="funeral" onChange={(v) => set({ heads: { ...n.heads, funeral: v } })} />
         {(funeral || n.funeralTime || edit) && <span> </span>}
@@ -187,18 +191,18 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
   const placeBlock = (p: Place) => {
     const id = p.id;
     return (
-      <div className="nt-col" key={id} style={{ gridColumn: columns.get(id), ...moved(`p:${id}`) }}>
+      <div className={`nt-col${lit(null, 'places')}`} key={id} style={{ gridColumn: columns.get(id), ...moved(`p:${id}`) }}>
         {grip(`p:${id}`, 'מיקום השבעה')}
-        <Ed cls="nt-head" sk={`${id}.head`} value={p.head ?? 'האבלים יושבים שבעה'} ph="כותרת" ctx={ctx} one onChange={(head) => setPlace(id, { head })} />
-        {(p.address.trim() || edit) && <Ed cls="nt-big" sk={`${id}.a`} k={kk(`${id}.a`)} value={p.address} ph="כתובת בית האבלים" ctx={ctx} one onChange={(address) => setPlace(id, { address })} />}
+        <Ed cls={`nt-head${lit(`${id}.head`)}`} sk={`${id}.head`} value={p.head ?? 'האבלים יושבים שבעה'} ph="כותרת" ctx={ctx} one onChange={(head) => setPlace(id, { head })} />
+        {(p.address.trim() || edit) && <Ed cls={`nt-big${lit(`${id}.a`)}`} sk={`${id}.a`} k={kk(`${id}.a`)} value={p.address} ph="כתובת בית האבלים" ctx={ctx} one onChange={(address) => setPlace(id, { address })} />}
         {(p.hours.trim() || edit) && (
-          <div className="nt-hours nt-gap">
+          <div className={`nt-hours nt-gap${lit(`${id}.h`)}`}>
             {p.hours.trim() && <div className="nt-hours-l" style={kv(`${id}.h`)}>שעות ניחום:</div>}
             <Ed cls="nt-hours-v" fmt={rangesApart} sk={`${id}.h`} k={kk(`${id}.h`)} value={p.hours} ph="שעות ניחום" ctx={ctx} onChange={(hours) => setPlace(id, { hours })} />
           </div>
         )}
         {p.prayersOn !== false && (p.prayers.trim() || edit) && (
-          <div className="nt-prayers nt-gap">
+          <div className={`nt-prayers nt-gap${lit(`${id}.p`)}`}>
             {p.prayers.trim() && <span className="nt-prayers-l" style={kv(`${id}.p`)}>זמני תפילות:</span>}
             <div className={`nt-prayers-v${edit ? ' nt-pick' : ''}`} style={kv(`${id}.p`)} onClick={edit ? () => { ctx!.pick('places'); ctx!.focus(`${id}.p`); } : undefined}>
               {p.prayers.trim()
@@ -226,23 +230,25 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
       <div className="nt-frame" />
       {n.bsd && <div className="nt-bsd">בס״ד</div>}
       <div className="nt-body">
-        <Ed cls="nt-top" sk="top" k={kk('top')} value={n.top} ph="כותרת" ctx={ctx} one onChange={(top) => set({ top })} />
-        {(lead || edit) && <Ed cls="nt-lead" sk="lead" k={kk('lead')} value={lead} ph="שורת פתיחה" ctx={ctx} one onChange={(v) => set({ leadIdx: -1, lead: v })} />}
+        <Ed cls={`nt-top${lit('top', 'open')}`} sk="top" k={kk('top')} value={n.top} ph="כותרת" ctx={ctx} one onChange={(top) => set({ top })} />
+        {(lead || edit) && <Ed cls={`nt-lead${lit('lead', 'open')}`} sk="lead" k={kk('lead')} value={lead} ph="שורת פתיחה" ctx={ctx} one onChange={(v) => set({ leadIdx: -1, lead: v })} />}
 
-        {n.extraOn && (n.extra.trim() || edit) && <Ed cls="nt-extra" sk="extra" k={kk('extra')} value={n.extra} ph="אשתנו, אמנו, סבתנו" ctx={ctx} one onChange={(extra) => set({ extra })} />}
+        <div className={`nt-death${lit(null, 'death')}`}>
+        {n.extraOn && (n.extra.trim() || edit) && <Ed cls={`nt-extra${lit('extra')}`} sk="extra" k={kk('extra')} value={n.extra} ph="אשתנו, אמנו, סבתנו" ctx={ctx} one onChange={(extra) => set({ extra })} />}
 
-        <div className="nt-name" style={{ fontSize: `calc(var(--s) * ${nameSize(nameLen)} * ${kk('name')})` }}>
+        <div className={`nt-name${lit('name')}`} style={{ fontSize: `calc(var(--s) * ${nameSize(nameLen)} * ${kk('name')})` }}>
           {n.title.trim() && <span>{n.title.trim()} </span>}
           <Ed tag="span" sk="name" value={n.name} ph="שם הנפטר/ת" ctx={ctx} one onChange={(name) => set({ name })} />
           {n.suffix.trim() && <span> {n.suffix.trim()}</span>}
         </div>
 
         {(n.parent.trim() || edit) && (
-          <div className="nt-parent" style={kv('parent')}>
+          <div className={`nt-parent${lit('parent')}`} style={kv('parent')}>
             <span>{she ? 'בת ' : 'בן '}</span>
             <Ed tag="span" sk="parent" value={n.parent} ph="שם האב" ctx={ctx} one onChange={(parent) => set({ parent })} />
           </div>
         )}
+        </div>
 
         {memorial && (died || edit) && (
           <div className="nt-when">
@@ -260,22 +266,22 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
 
         <div className="nt-foot" style={moved('closing')}>
           {n.closingOn !== false && (closing || edit) && grip('closing', 'שורת הסיום')}
-          {n.closingOn !== false && (closing || edit) && <Ed cls="nt-closing" sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
+          {n.closingOn !== false && (closing || edit) && <Ed cls={`nt-closing${lit('closing', 'open')}`} sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
         </div>
 
         <div className={`nt-bottom${n.mournersSide === 'left' ? ' nt-bottom-l' : ''}`}>
           {(
-          <div className="nt-mourners" style={moved('mourners')}>
+          <div className={`nt-mourners${lit(null, 'mourners')}`} style={moved('mourners')}>
             {grip('mourners', 'המשפחה האבלה')}
-            <Ed cls="nt-head" sk="mourners.h" k={kk('mourners.h')} value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
-            {n.mournersOn !== false && (n.mourners.trim() || edit) && <Ed cls="nt-small" sk="mourners.t" k={kk('mourners.t')} value={n.mourners} ph="שמות האבלים" ctx={ctx} onChange={(mourners) => set({ mourners })} />}
+            <Ed cls={`nt-head${lit('mourners.h')}`} sk="mourners.h" k={kk('mourners.h')} value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
+            {n.mournersOn !== false && (n.mourners.trim() || edit) && <Ed cls={`nt-small${lit('mourners.t')}`} sk="mourners.t" k={kk('mourners.t')} value={n.mourners} ph="שמות האבלים" ctx={ctx} onChange={(mourners) => set({ mourners })} />}
           </div>
         )}
 
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
-            <div className="nt-sign" style={{ ...kv('sign'), ...moved('sign') }}>
+            <div className={`nt-sign${lit('sign', 'council')}`} style={{ ...kv('sign'), ...moved('sign') }}>
               {grip('sign', 'החתימה')}
-              {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} side={n.emblemSide === 'auto' || !n.emblemSide ? (n.mournersSide === 'left' ? 'left' : 'right') : n.emblemSide} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
+              {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} lit={hot === 'emblem'} side={n.emblemSide === 'auto' || !n.emblemSide ? (n.mournersSide === 'left' ? 'left' : 'right') : n.emblemSide} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
               <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
             </div>
           )}

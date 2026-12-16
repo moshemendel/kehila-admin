@@ -88,6 +88,9 @@
   outline: calc(var(--u) * 0.5) dashed #1b3a6b; outline-offset: calc(var(--u) * 1.5);
 }
 .nt-drag::after { content: attr(data-label); position: absolute; top: 50%; inset-inline-start: calc(100% + var(--u) * 1.5); transform: translateY(-50%); white-space: nowrap; background: #1b3a6b; color: #fff; font: 600 calc(var(--u) * 3.2) / 1 'Rubik', Arial, sans-serif; padding: calc(var(--u) * 1) calc(var(--u) * 2); border-radius: calc(var(--u) * 1); pointer-events: none; }
+.nt-death { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+/* The frame that ties a card or a field of the form to its place on the notice. */
+.nt-lit { outline: calc(var(--u) * 0.7) solid #4a86e8; outline-offset: calc(var(--u) * 1.5); background: rgba(74, 134, 232, 0.07); border-radius: calc(var(--u) * 1); }
 .nt-credit { position: absolute; bottom: calc(var(--u) * 12.6); left: 0; right: 0; font-size: calc(var(--u) * 3.2); color: #555; }
 
 /* Editing in place: nothing here changes the layout, and none of it is printed. */

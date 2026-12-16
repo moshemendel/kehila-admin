@@ -80,7 +80,7 @@ function TimeField({ value, onChange }: { value: string; onChange: (v: string) =
   return <div><span className={label}>שעה</span><TimeSelect value={value} onChange={onChange} /></div>;
 }
 
-interface Sz { size?: number; onSize?: (v: number) => void }
+interface Sz { size?: number; onSize?: (v: number) => void; /** the line of the notice this control is about */ hk?: string }
 
 /** Text size for one line: a step down, the percentage, a step up. */
 function Stepper({ size = 1, onSize }: Sz) {
@@ -95,9 +95,9 @@ function Stepper({ size = 1, onSize }: Sz) {
   );
 }
 
-function Field({ title, value, onChange, rows, ph, size, onSize }: { title: string; value: string; onChange: (v: string) => void; rows?: number; ph?: string } & Sz) {
+function Field({ title, value, onChange, rows, ph, size, onSize, hk }: { title: string; value: string; onChange: (v: string) => void; rows?: number; ph?: string } & Sz) {
   return (
-    <label className="block">
+    <label className="block" data-hot={hk}>
       <span className={`${label} flex items-center justify-between`}><span>{title}</span><Stepper size={size} onSize={onSize} /></span>
       {rows
         ? <textarea className={input} rows={rows} value={value} placeholder={ph} onChange={(e) => onChange(e.target.value)} />
@@ -130,6 +130,16 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
   const [active, setActive] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0.6);
   const [line, setLine] = useState('');
+  // What the form points at, so the notice can frame it: the pointer's, else the one in focus.
+  const [hover, setHover] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  const hot = hover ?? focused ?? undefined;
+  const hotOf = (t: EventTarget | null) => {
+    const el = t instanceof HTMLElement ? t : null;
+    const key = el?.closest<HTMLElement>('[data-hot]')?.dataset.hot;
+    const sec = el?.closest<HTMLElement>('[data-sec]')?.dataset.sec;
+    return key ?? (sec ? `sec:${sec}` : null);
+  };
   const [otherDay, setOtherDay] = useState(false);
   const [published, setPublished] = useState(0);
   const capture = useRef<HTMLDivElement>(null);
@@ -205,7 +215,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
     });
   };
   const resize = (to: number) => setLineSize(line, to);
-  const sz = (key: string): Sz => ({ size: n.sizes?.[key] ?? 1, onSize: (v) => setLineSize(key, v) });
+  const sz = (key: string): Sz => ({ size: n.sizes?.[key] ?? 1, onSize: (v) => setLineSize(key, v), hk: key });
   const addPlace = () => {
     const id = `p${crypto.randomUUID().slice(0, 8)}`;
     set({ places: [...n.places, newPlace(id, freeSlot(n.places.map((p) => p.slot)))] });
@@ -289,34 +299,36 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
       <p className="text-slate-500 text-sm mb-6">לחצו על כל טקסט במודעה כדי לערוך אותו במקום. תאריכים, נוסחים ועיצוב נבחרים בצד. הטיוטה נשמרת בדפדפן הזה בלבד.</p>
 
       <div className="flex flex-col-reverse xl:flex-row gap-6 items-start">
-        <div className="w-full xl:w-[22rem] shrink-0 space-y-4">
-          <div ref={cardRef('open')} className={`${card}${ring('open')}`}>
+        <div className="w-full xl:w-[22rem] shrink-0 space-y-4"
+          onMouseOver={(e) => setHover(hotOf(e.target))} onMouseLeave={() => setHover(null)}
+          onFocus={(e) => setFocused(hotOf(e.target))} onBlur={() => setFocused(null)}>
+          <div ref={cardRef('open')} data-sec="open" className={`${card}${ring('open')}`}>
             <div className="flex gap-2 mb-3">
               <button type="button" className={chip(!memorial)} onClick={() => setKind('death')}>מודעת אבל</button>
               <button type="button" className={chip(memorial)} onClick={() => setKind('memorial')}>מודעת אזכרה</button>
             </div>
-            <div className="flex items-center justify-between mb-3"><span className={label + ' !mb-0'}>כותרת עליונה ({n.top})</span><Stepper {...sz('top')} /></div>
-            <span className={`${label} flex items-center justify-between`}><span>שורת פתיחה</span><Stepper {...sz('lead')} /></span>
+            <div data-hot="top" className="flex items-center justify-between mb-3"><span className={label + ' !mb-0'}>כותרת עליונה ({n.top})</span><Stepper {...sz('top')} /></div>
+            <span data-hot="lead" className={`${label} flex items-center justify-between`}><span>שורת פתיחה</span><Stepper {...sz('lead')} /></span>
             {memorial ? (
               <div className="flex flex-wrap gap-1.5">
                 {MEMORIAL_OCCASIONS.map((t, i) => <button key={t} type="button" className={chip(n.leadIdx === i)} onClick={() => set({ leadIdx: i })}>{t}</button>)}
               </div>
             ) : (
-              <select className={select} value={n.leadIdx} onChange={(e) => set({ leadIdx: Number(e.target.value) })}>
+              <select data-hot="lead" className={select} value={n.leadIdx} onChange={(e) => set({ leadIdx: Number(e.target.value) })}>
                 {n.leadIdx < 0 && <option value={-1}>טקסט שנערך במודעה</option>}
                 {leadOptions.map((t, i) => <option key={t} value={i}>{fill(t, n.gender).replace(/ של$/, '')}</option>)}
               </select>
             )}
-            <span className={`${label} mt-3 flex items-center justify-between`}><label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" className="accent-[#1B3A6B]" checked={n.closingOn !== false} onChange={(e) => set({ closingOn: e.target.checked })} />שורת סיום</label>{n.closingOn !== false && <Stepper {...sz('closing')} />}</span>
+            <span data-hot="closing" className={`${label} mt-3 flex items-center justify-between`}><label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" className="accent-[#1B3A6B]" checked={n.closingOn !== false} onChange={(e) => set({ closingOn: e.target.checked })} />שורת סיום</label>{n.closingOn !== false && <Stepper {...sz('closing')} />}</span>
             {n.closingOn !== false && (
-              <select className={`${select}`} value={n.closingIdx} onChange={(e) => set({ closingIdx: Number(e.target.value) })}>
+              <select data-hot="closing" className={`${select}`} value={n.closingIdx} onChange={(e) => set({ closingIdx: Number(e.target.value) })}>
                 {n.closingIdx < 0 && <option value={-1}>טקסט שנערך במודעה</option>}
                 {CLOSINGS[n.kind].map((_, i) => <option key={i} value={i}>{closingLabels[i]}</option>)}
               </select>
             )}
           </div>
 
-          <div ref={cardRef('death')} className={`${card}${ring('death')}`}>
+          <div ref={cardRef('death')} data-sec="death" className={`${card}${ring('death')}`}>
             <div className="font-bold text-slate-700 mb-3">הנפטר/ת</div>
             <div className="space-y-2">
               <div className="flex gap-2">
@@ -345,7 +357,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
             </div>
           </div>
 
-          <div ref={cardRef('funeral')} className={`${card}${ring('funeral')}`}>
+          <div ref={cardRef('funeral')} data-sec="funeral" className={`${card}${ring('funeral')}`}>
             <div className="font-bold text-slate-700 mb-3">{memorial ? 'מועד האזכרה' : 'ההלוויה'}</div>
             <div className="space-y-2">
                 <div className="flex items-center justify-between"><span className={label}>גודל שורת ההלוויה</span><Stepper {...sz('funeral')} /></div>
@@ -370,7 +382,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           </div>
 
           {!memorial && (
-            <div ref={cardRef('places')} className={`${card}${ring('places')}`}>
+            <div ref={cardRef('places')} data-sec="places" className={`${card}${ring('places')}`}>
               <div className="font-bold text-slate-700 mb-1">מיקום השבעה</div>
               <p className="text-xs text-slate-500 mb-3">מועד ההלוויה מופיע במרכז, מתחת לשם. לכל מקום בוחרים אם יופיע מימין, באמצע או משמאל. אפשר למלא כאן או להקליד ישירות על המודעה.</p>
               {n.places.map((p, i) => (
@@ -390,7 +402,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
                   <Field {...sz(`${p.id}.a`)} title="כתובת" value={p.address} onChange={(address) => setPlace(p.id, { address })} />
                   <Field {...sz(`${p.id}.h`)} title="שעות ניחום (טווח בכל שורה)" value={p.hours} rows={2} onChange={(hours) => setPlace(p.id, { hours })} />
 
-                  <div className="space-y-2">
+                  <div className="space-y-2" data-hot={`${p.id}.p`}>
                     <span className={`${label} flex items-center justify-between`}>
                       <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" className="accent-[#1B3A6B]" checked={p.prayersOn !== false} onChange={(e) => setPlace(p.id, { prayersOn: e.target.checked })} />זמני תפילה</label>
                       {p.prayersOn !== false && <Stepper {...sz(`${p.id}.p`)} />}
@@ -426,7 +438,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
             </div>
           )}
 
-          <div ref={cardRef('mourners')} className={`${card}${ring('mourners')}`}>
+          <div ref={cardRef('mourners')} data-sec="mourners" className={`${card}${ring('mourners')}`}>
             <div className="font-bold text-slate-700 mb-3">האבלים</div>
             <div className="space-y-2">
               <Field {...sz('mourners.h')} title="כותרת" value={n.heads.mourners ?? (memorial ? 'המשפחה' : 'המשפחה האבלה')} onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
@@ -450,10 +462,10 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           </div>
 
           {council && (
-            <div ref={cardRef('council')} className={`${card}${ring('council')}`}>
+            <div ref={cardRef('council')} data-sec="council" className={`${card}${ring('council')}`}>
               <div className="font-bold text-slate-700 mb-3">המועצה הדתית</div>
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
+                <div data-hot="sign" className="flex items-center justify-between gap-2">
                   <label className="flex items-center gap-2 text-sm text-slate-600">
                     <input type="checkbox" className="accent-[#1B3A6B]" checked={n.signature === councilSign}
                       onChange={(e) => set({ signature: e.target.checked ? councilSign : '' })} />חתימת {councilSign}
@@ -463,7 +475,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
                 {logoUrl
                   ? (
                     <>
-                    <div className="flex items-center justify-between gap-2">
+                    <div data-hot="emblem" className="flex items-center justify-between gap-2">
                       <label className="flex items-center gap-2 text-sm text-slate-600">
                         <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />סמל המועצה ליד החתימה
                       </label>
@@ -571,7 +583,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           <div ref={wrap} className="w-full">
             {/* zoom shrinks the real sheet, so the preview cannot differ from the print */}
             <div className="inline-block shadow-md border border-slate-200" style={{ zoom }}>
-              <Sheet n={n} a3={false} fit={fit} logo={logoUrl} ctx={ctx} />
+              <Sheet n={n} a3={false} fit={fit} logo={logoUrl} ctx={ctx} hot={hot} />
             </div>
           </div>
         </div>
