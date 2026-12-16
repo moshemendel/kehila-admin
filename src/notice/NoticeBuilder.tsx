@@ -138,7 +138,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
   const funeralCard = useRef<HTMLDivElement>(null);
   const placesCard = useRef<HTMLDivElement>(null);
   const set = (p: Partial<Notice>) => setN((x) => ({ ...x, ...p }));
-  const { fit, measurer } = useFit(n, logoUrl);
+  const { fit, measurer } = useFit(n);
   const ready = n.name.trim() !== '';
   const memorial = n.kind === 'memorial';
 

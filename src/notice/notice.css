@@ -73,7 +73,10 @@
 .nt-foot { margin-top: calc(var(--s) * 4); display: flex; flex-direction: column; align-items: center; }
 .nt-closing { font-size: calc(var(--s) * 7 * var(--k, 1)); margin-top: calc(var(--s) * 2); }
 .nt-sign { flex: none; max-width: 42%; margin-inline-start: auto; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 4); font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; }
-.nt-sign img { height: calc(var(--s) * 16); width: auto; max-width: calc(var(--s) * 30); object-fit: contain; }
+.nt-sign { position: relative; }
+/* The emblem is out of the flow: its size never moves the text. */
+.nt-sign img { width: auto; object-fit: contain; position: absolute; top: 50%; transform: translateY(-50%); inset-inline-start: calc(100% + var(--s) * 4); }
+.nt-bottom-l .nt-sign img { inset-inline-start: auto; inset-inline-end: calc(100% + var(--s) * 4); }
 .nt-credit { position: absolute; bottom: calc(var(--u) * 12.6); left: 0; right: 0; font-size: calc(var(--u) * 3.2); color: #555; }
 
 /* Editing in place: nothing here changes the layout, and none of it is printed. */

@@ -258,10 +258,10 @@ const FONTS = [
 /** Shrinks the text until it fits, measuring the sheet off screen at its A4
  *  size. The result is the same at A3, whose unit scales with the page. The
  *  measured sheet carries the empty "type here" lines, so paper never overflows. */
-export function useFit(n: Notice, logo: string | null): { fit: number; measurer: React.ReactNode } {
+export function useFit(n: Notice): { fit: number; measurer: React.ReactNode } {
   const box = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(1);
-  const key = JSON.stringify([n, logo]);
+  const key = JSON.stringify(n);
 
   useLayoutEffect(() => {
     let stale = false;
@@ -283,7 +283,7 @@ export function useFit(n: Notice, logo: string | null): { fit: number; measurer:
     fit,
     measurer: (
       <div ref={box} className="nt-measure" aria-hidden>
-        <Sheet n={n} a3={false} fit={1} logo={logo} ctx={{ set: () => {}, pick: () => {}, focus: () => {} }} />
+        <Sheet n={n} a3={false} fit={1} logo={null} ctx={{ set: () => {}, pick: () => {}, focus: () => {} }} />
       </div>
     ),
   };
