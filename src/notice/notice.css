@@ -75,7 +75,7 @@
 .nt-sg { position: absolute; bottom: 0; inset-inline-end: 0; max-width: 46%; width: max-content; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 4); }
 .nt-sign { font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; text-align: center; min-width: 0; }
 /* The emblem is out of the flow: its size never moves the text. */
-.nt-sg img { width: auto; object-fit: contain; flex: none; }
+.nt-sg img { width: auto; object-fit: contain; flex: 0 1 auto; min-width: 0; }
 .nt-sg img.nt-emb-right { order: -1; }
 .nt-sg img.nt-emb-left { order: 1; }
 .nt-col, .nt-foot { position: relative; }
