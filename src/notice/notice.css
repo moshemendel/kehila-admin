@@ -63,21 +63,20 @@
 .nt-head-i { font-weight: 600; }
 .nt-funeral .nt-line { font-weight: 500; }
 .nt-funeral { margin-top: calc(var(--s) * 4); max-width: 100%; }
-.nt-bottom { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: calc(var(--s) * 8); margin-top: calc(var(--s) * 4); }
-.nt-bottom-l { flex-direction: row-reverse; }
-.nt-bottom-l .nt-mourners { text-align: left; }
-.nt-bottom-l .nt-sign { margin-inline-start: 0; margin-inline-end: auto; }
-.nt-mourners { flex: 1 1 0; min-width: 0; text-align: right; white-space: pre-line; }
+/* The bottom row has a fixed height and its two blocks are out of the flow: their size never moves anything else. */
+.nt-bottom { flex: none; width: 100%; height: calc(var(--u) * 22); position: relative; margin-top: calc(var(--s) * 4); }
+.nt-bottom-l .nt-mourners { inset-inline-start: auto; inset-inline-end: 0; text-align: left; }
+.nt-bottom-l .nt-sign { inset-inline-end: auto; inset-inline-start: 0; }
+.nt-mourners { position: absolute; bottom: 0; inset-inline-start: 0; width: max-content; max-width: 62%; text-align: right; white-space: pre-line; }
 .nt-mourners .nt-head, .nt-mourners .nt-small { display: block; font-size: calc(var(--s) * 6.5 * var(--k, 1)); }
 .nt-mourners .nt-head { font-size: calc(var(--s) * 8 * var(--k, 1)); margin-bottom: calc(var(--s) * 1); }
 .nt-foot { margin-top: calc(var(--s) * 4); display: flex; flex-direction: column; align-items: center; }
 .nt-closing { font-size: calc(var(--s) * 7 * var(--k, 1)); margin-top: calc(var(--s) * 2); }
-.nt-sign { flex: none; max-width: 42%; margin-inline-start: auto; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 4); font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; }
-.nt-sign { position: relative; }
+.nt-sign { position: absolute; bottom: 0; inset-inline-end: 0; max-width: 42%; width: max-content; display: flex; align-items: center; justify-content: center; font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; }
 /* The emblem is out of the flow: its size never moves the text. */
 .nt-sign img { width: auto; object-fit: contain; position: absolute; top: 50%; transform: translateY(-50%); inset-inline-start: calc(100% + var(--s) * 4); }
 .nt-bottom-l .nt-sign img { inset-inline-start: auto; inset-inline-end: calc(100% + var(--s) * 4); }
-.nt-col, .nt-mourners, .nt-foot { position: relative; }
+.nt-col, .nt-foot { position: relative; }
 .nt-emb-drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; }
 .nt-emb-drag:active { cursor: grabbing; }
 .nt-drag { position: absolute; top: calc(var(--u) * -4); inset-inline-start: calc(var(--u) * -3); width: calc(var(--u) * 5); height: calc(var(--u) * 5); line-height: calc(var(--u) * 5); font-size: calc(var(--u) * 3.6); text-align: center; border-radius: 50%; background: #1b3a6b; color: #fff; cursor: grab; opacity: 0; touch-action: none; z-index: 2; user-select: none; }

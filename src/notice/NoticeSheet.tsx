@@ -310,7 +310,11 @@ export function useFit(n: Notice): { fit: number; measurer: React.ReactNode } {
       let f = 1;
       for (; f > 0.45; f -= 0.025) {
         sheet.style.setProperty('--fit', String(f));
-        if (body.scrollHeight <= body.clientHeight + 1) break;
+        // The flow's own height, from its first block to its last. The dragged and
+        // the corner blocks are outside it, so their size never shrinks the text.
+        const first = body.firstElementChild?.getBoundingClientRect();
+        const last = body.lastElementChild?.getBoundingClientRect();
+        if (!first || !last || last.bottom - first.top <= body.clientHeight + 1) break;
       }
       setFit(Math.round(f * 1000) / 1000);
     });
