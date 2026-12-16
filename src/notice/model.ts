@@ -34,6 +34,8 @@ export interface Notice {
   parent: string;
   /** A line above the name: "אשתנו, אמנו, סבתנו". */
   extra: string;
+  /** Off: no line above the name, also in the preview. */
+  extraOn: boolean;
   /** The day of death; shown on memorial notices only. */
   death: DeathDate;
   /** The funeral, or the memorial gathering. */
@@ -105,7 +107,7 @@ export const MEMORIAL_CLOSING_LABELS = ['הנכם מוזמנים', 'יהי זכ�
 export const fill = (text: string, g: Gender) => text.replace(/\{g\}/g, g === 'f' ? 'ה' : 'ו');
 
 export const TITLES: Record<Gender, string[]> = { m: ['הרב', 'הרה״ג', 'הר״ר', 'מר'], f: ['מרת', 'הגב׳', 'הרבנית'] };
-export const SUFFIXES: Record<Gender, string[]> = { m: ['ז״ל', 'זצ״ל', 'זצוק״ל'], f: ['ע״ה', 'תבדל״א'] };
+export const SUFFIXES: Record<Gender, string[]> = { m: ['ז״ל', 'ע״ה', 'זצ״ל'], f: ['ע״ה', 'ז״ל'] };
 
 export const TOP: Record<Kind, string> = { death: 'ברוך דיין האמת', memorial: 'אזכרה' };
 
@@ -117,7 +119,7 @@ export const closingOf = (n: Notice) =>
 export const EMPTY_DATE: DeathDate = { date: '', afterSunset: false };
 
 export const newNotice = (cityName: string, logoUrl: string | null): Notice => ({
-  kind: 'death', bsd: true, gender: 'm', title: '', name: '', suffix: 'ז״ל', parent: '', extra: '',
+  kind: 'death', bsd: true, gender: 'm', title: '', name: '', suffix: 'ז״ל', parent: '', extra: '', extraOn: false,
   death: EMPTY_DATE, funeral: EMPTY_DATE, funeralTime: '', funeralPlace: '', placeOwnLine: false,
   places: [newPlace('p1')], order: ['p1'], phone: '', mourners: '',
   signature: cityName ? `המועצה הדתית ${cityName}` : '',

@@ -156,7 +156,7 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
         <Ed cls="nt-top" sk="top" k={kk('top')} value={n.top} ph="כותרת" ctx={ctx} one onChange={(top) => set({ top })} />
         {(lead || edit) && <Ed cls="nt-lead" sk="lead" k={kk('lead')} value={lead} ph="שורת פתיחה" ctx={ctx} one onChange={(v) => set({ leadIdx: -1, lead: v })} />}
 
-        {(n.extra.trim() || edit) && <Ed cls="nt-extra" sk="extra" k={kk('extra')} value={n.extra} ph="אשתנו, אמנו, סבתנו" ctx={ctx} one onChange={(extra) => set({ extra })} />}
+        {n.extraOn && (n.extra.trim() || edit) && <Ed cls="nt-extra" sk="extra" k={kk('extra')} value={n.extra} ph="אשתנו, אמנו, סבתנו" ctx={ctx} one onChange={(extra) => set({ extra })} />}
 
         <div className="nt-name" style={{ fontSize: `calc(var(--s) * ${nameSize(nameLen)} * ${kk('name')})` }}>
           {n.title.trim() && <span>{n.title.trim()} </span>}

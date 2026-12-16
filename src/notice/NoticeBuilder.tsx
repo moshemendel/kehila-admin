@@ -268,7 +268,10 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                   {SUFFIXES[n.gender].map((x) => <button key={x} type="button" className={chip(n.suffix === x)} onClick={() => set({ suffix: n.suffix === x ? '' : x })}>{x}</button>)}
                 </div>
               </div>
-              <Field {...sz('extra')} title="שורה מעל השם" value={n.extra} ph="אשתנו, אמנו, סבתנו" onChange={(extra) => set({ extra })} />
+              <label className="flex items-center gap-2 text-sm text-slate-600">
+                <input type="checkbox" className="accent-[#1B3A6B]" checked={n.extraOn} onChange={(e) => set({ extraOn: e.target.checked })} />שורה מעל השם (אשתנו, אמנו…)
+              </label>
+              {n.extraOn && <Field {...sz('extra')} title="השורה מעל השם" value={n.extra} ph="אשתנו, אמנו, סבתנו" onChange={(extra) => set({ extra })} />}
               <Field {...sz('name')} title="שם הנפטר/ת" value={n.name} onChange={(name) => set({ name })} />
               <Field {...sz('parent')} title="שם האב / אם" value={n.parent} onChange={(parent) => set({ parent })} />
               {memorial && <DeathDatePicker key={`d${pickerKey}`} value={n.death} onChange={(death) => set({ death })} />}
