@@ -66,25 +66,26 @@
 /* The bottom row has a fixed height and its two blocks are out of the flow: their size never moves anything else. */
 .nt-bottom { flex: none; width: 100%; height: calc(var(--u) * 22); position: relative; margin-top: calc(var(--s) * 4); }
 .nt-bottom-l .nt-mourners { inset-inline-start: auto; inset-inline-end: 0; text-align: left; }
-.nt-bottom-l .nt-sign { inset-inline-end: auto; inset-inline-start: 0; }
+.nt-bottom-l .nt-sg { inset-inline-end: auto; inset-inline-start: 0; }
 .nt-mourners { position: absolute; bottom: 0; inset-inline-start: 0; width: max-content; max-width: 62%; text-align: right; white-space: pre-line; }
 .nt-mourners .nt-head, .nt-mourners .nt-small { display: block; font-size: calc(var(--s) * 6.5 * var(--k, 1)); }
 .nt-mourners .nt-head { font-size: calc(var(--s) * 8 * var(--k, 1)); margin-bottom: calc(var(--s) * 1); }
 .nt-foot { margin-top: calc(var(--s) * 4); display: flex; flex-direction: column; align-items: center; }
 .nt-closing { font-size: calc(var(--s) * 7 * var(--k, 1)); margin-top: calc(var(--s) * 2); }
-.nt-sign { position: absolute; bottom: 0; inset-inline-end: 0; max-width: 42%; width: max-content; display: flex; align-items: center; justify-content: center; font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; }
+.nt-sg { position: absolute; bottom: 0; inset-inline-end: 0; max-width: 46%; width: max-content; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 4); }
+.nt-sign { font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; text-align: center; min-width: 0; }
 /* The emblem is out of the flow: its size never moves the text. */
-.nt-sign img { width: auto; object-fit: contain; position: absolute; top: 50%; transform: translateY(-50%); }
-.nt-sign img.nt-emb-right { left: calc(100% + var(--s) * 4); }
-.nt-sign img.nt-emb-left { right: calc(100% + var(--s) * 4); }
+.nt-sg img { width: auto; object-fit: contain; flex: none; }
+.nt-sg img.nt-emb-right { order: -1; }
+.nt-sg img.nt-emb-left { order: 1; }
 .nt-col, .nt-foot { position: relative; }
 .nt-emb-drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; }
 .nt-emb-drag:active { cursor: grabbing; }
 .nt-drag { position: absolute; top: calc(var(--u) * -4); inset-inline-start: calc(var(--u) * -3); width: calc(var(--u) * 5); height: calc(var(--u) * 5); line-height: calc(var(--u) * 5); font-size: calc(var(--u) * 3.6); text-align: center; border-radius: 50%; background: #1b3a6b; color: #fff; cursor: grab; opacity: 0; touch-action: none; z-index: 2; user-select: none; }
-.nt-col:hover > .nt-drag, .nt-mourners:hover > .nt-drag, .nt-foot:hover > .nt-drag, .nt-sign:hover > .nt-drag, .nt-drag:active { opacity: 1; }
+.nt-col:hover > .nt-drag, .nt-mourners:hover > .nt-drag, .nt-foot:hover > .nt-drag, .nt-sg:hover > .nt-drag, .nt-drag:active { opacity: 1; }
 .nt-drag:active { cursor: grabbing; }
 /* The frame shows which block the grip moves, and the grip names it. */
-.nt-edit .nt-col:hover, .nt-edit .nt-mourners:hover, .nt-edit .nt-foot:hover, .nt-edit .nt-sign:hover, .nt-edit .nt-emb-drag:hover {
+.nt-edit .nt-col:hover, .nt-edit .nt-mourners:hover, .nt-edit .nt-foot:hover, .nt-edit .nt-sg:hover, .nt-edit .nt-emb-drag:hover {
   outline: calc(var(--u) * 0.5) dashed #1b3a6b; outline-offset: calc(var(--u) * 1.5);
 }
 .nt-drag::after { content: attr(data-label); position: absolute; top: 50%; inset-inline-start: calc(100% + var(--u) * 1.5); transform: translateY(-50%); white-space: nowrap; background: #1b3a6b; color: #fff; font: 600 calc(var(--u) * 3.2) / 1 'Rubik', Arial, sans-serif; padding: calc(var(--u) * 1) calc(var(--u) * 2); border-radius: calc(var(--u) * 1); pointer-events: none; }

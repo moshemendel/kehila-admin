@@ -105,7 +105,7 @@ function Emblem({ src, anon, k, shift, drag, side, lit }: { src: string; anon: b
     <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)}
       className={`nt-emb-${side}${drag ? ' nt-emb-drag' : ''}${lit ? ' nt-lit' : ''}`} title={drag ? 'סמל המועצה · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
       style={{ height: `calc(var(--s) * 16 * ${k})`, maxWidth: `calc(var(--s) * 30 * ${k})`,
-        transform: shift ? `translateY(-50%) translate(calc(var(--u) * ${shift.x}), calc(var(--u) * ${shift.y}))` : undefined }} />
+        transform: shift ? `translate(calc(var(--u) * ${shift.x}), calc(var(--u) * ${shift.y}))` : undefined }} />
   );
 }
 
@@ -279,10 +279,12 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
         )}
 
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
-            <div className={`nt-sign${lit('sign', 'council')}`} style={{ ...kv('sign'), ...moved('sign') }}>
-              {grip('sign', 'החתימה')}
+            <div className={`nt-sg${lit('sign', 'council')}`} style={moved('sign')}>
+              {grip('sign', 'החתימה והסמל')}
               {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} lit={hot === 'emblem'} side={n.emblemSide === 'auto' || !n.emblemSide ? (n.mournersSide === 'left' ? 'left' : 'right') : n.emblemSide} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
-              <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
+              <div className="nt-sign" style={kv('sign')}>
+                <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
+              </div>
             </div>
           )}
         </div>
