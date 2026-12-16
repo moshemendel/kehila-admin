@@ -1,10 +1,12 @@
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { BookOpen, FileText } from 'lucide-react';
+import ShivaApproval from '../components/ShivaApproval';
 import CouncilServicesEditor from '../components/CouncilServicesEditor';
 
 // The services the religious council offers the bereaved, shown at the top of
 // the app's mourning tab.
 export default function MourningServicesPage() {
+  const { cityId } = useParams<{ cityId: string }>();
   return (
     <>
     <div className="px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 flex flex-wrap gap-2" dir="rtl">
@@ -15,6 +17,7 @@ export default function MourningServicesPage() {
         <BookOpen size={16} />הפקת חוברת אזכרה
       </Link>
     </div>
+    {cityId && <ShivaApproval key={cityId} cityId={cityId} />}
     <CouncilServicesEditor
       field="mourningServices"
       heading="שירותי אבלות"
