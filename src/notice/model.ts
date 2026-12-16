@@ -55,7 +55,15 @@ export const placeColumns = (places: Place[]): Map<string, number> => {
   return out;
 };
 
+export type Corner = 'tl' | 'tr' | 'bl' | 'br';
+
+/** A partner's logo added beside the council's (the municipality, an institution). */
+export interface ExtraLogo { id: string; src: string; pos: Corner }
+
+export const MAX_LOGOS = 3;
+
 export interface Notice {
+  logos?: ExtraLogo[];
   kind: Kind;
   bsd: boolean;
   gender: Gender;

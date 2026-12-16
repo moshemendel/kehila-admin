@@ -8,7 +8,7 @@ import { sendToApp } from './sendToApp';
 import Sheet, { useFit, type EditCtx, type Notice } from './NoticeSheet';
 import { extraHint,
   CLOSINGS, CLOSING_LABELS, EMPTY_DATE, LEADS, MEMORIAL_CLOSING_LABELS, MEMORIAL_OCCASIONS,
-  PRAYER_NAMES, SLOT_NAMES, SUFFIXES, TITLES, TOP, fill, freeSlot, newNotice, newPlace, prayerText,
+  MAX_LOGOS, type Corner, PRAYER_NAMES, SLOT_NAMES, SUFFIXES, TITLES, TOP, fill, freeSlot, newNotice, newPlace, prayerText,
   type Place, type PrayerChoice, type PrayerRow, type Slot, type FontKey, type FrameKey, type Kind,
 } from './model';
 
@@ -121,7 +121,8 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
   // The council's editor uses the council's logo; anyone else can upload their own, kept in this browser.
   const [ownLogo, setOwnLogo] = useState<string | null>(() => { try { return localStorage.getItem(LOGO_KEY); } catch { return null; } });
   const logoUrl = council ? councilLogo : ownLogo;
-  const uploadLogo = (file: File | undefined) => {
+  /** An image file as a small PNG data URI, so it fits in the browser's draft. */
+  const readLogo = (file: File | undefined, done: (url: string) => void) => {
     if (!file || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
     reader.onload = () => {
@@ -131,15 +132,28 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
         const c = document.createElement('canvas');
         c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
         c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-        const url = c.toDataURL('image/png');
-        try { localStorage.setItem(LOGO_KEY, url); } catch { /* too large to keep: it still works until the page closes */ }
-        setOwnLogo(url);
-        setN((x) => ({ ...x, emblem: true }));
+        done(c.toDataURL('image/png'));
       };
       img.src = String(reader.result);
     };
     reader.readAsDataURL(file);
   };
+  const uploadLogo = (file: File | undefined) => readLogo(file, (url) => {
+    try { localStorage.setItem(LOGO_KEY, url); } catch { /* too large to keep: it still works until the page closes */ }
+    setOwnLogo(url);
+    setN((x) => ({ ...x, emblem: true }));
+  });
+  const addLogo = (file: File | undefined) => readLogo(file, (src) => setN((x) => {
+    const taken = new Set([x.emblem ? x.emblemPos ?? 'tl' : null, ...(x.logos ?? []).map((l) => l.pos)]);
+    const pos = (['tr', 'tl', 'br', 'bl'] as const).find((p) => !taken.has(p)) ?? 'tr';
+    return { ...x, logos: [...(x.logos ?? []), { id: crypto.randomUUID().slice(0, 8), src, pos }] };
+  }));
+  const moveLogo = (id: string, pos: Corner) => setN((x) => ({
+    ...x,
+    logos: (x.logos ?? []).map((l) => (l.id === id ? { ...l, pos } : l)),
+    offsets: Object.fromEntries(Object.entries(x.offsets ?? {}).filter(([k]) => k !== `logo:${id}`)),
+  }));
+  const removeExtra = (id: string) => setN((x) => ({ ...x, logos: (x.logos ?? []).filter((l) => l.id !== id) }));
   const removeLogo = () => { try { localStorage.removeItem(LOGO_KEY); } catch { /* nothing kept */ } setOwnLogo(null); };
   const defaultSign = council ? `המועצה הדתית ${cityName}` : '';
   const [n, setN] = useState<Notice>(() => {
@@ -209,7 +223,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
     : ['extra', 'name', 'parent'].includes(key) ? 'death'
     : key === 'funeral' || key === 'fplace' ? 'funeral'
     : key.startsWith('mourners') ? 'mourners'
-    : key === 'sign' || key === 'emblem' ? 'council'
+    : key === 'sign' || key === 'emblem' || key.startsWith('logo:') ? 'council'
     : 'places';
   const show = (section: string) => {
     if (section === active) return;
@@ -566,6 +580,27 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
                     </>
                   )
                   : council && <p className="text-xs text-slate-400">לא הועלה סמל למועצה.</p>}
+                <div className="pt-2 border-t border-slate-100 space-y-2">
+                  <span className={label}>לוגואים נוספים (עירייה, שותפים)</span>
+                  {(n.logos ?? []).map((l) => (
+                    <div key={l.id} data-hot={`logo:${l.id}`} className="flex items-center gap-2">
+                      <img src={l.src} alt="" className="w-8 h-8 object-contain shrink-0" />
+                      <select className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600"
+                        aria-label="פינת הלוגו" value={l.pos} onChange={(e) => moveLogo(l.id, e.target.value as Corner)}>
+                        <option value="tr">למעלה מימין</option><option value="tl">למעלה משמאל</option>
+                        <option value="br">למטה מימין</option><option value="bl">למטה משמאל</option>
+                      </select>
+                      <Stepper {...sz(`logo:${l.id}`)} />
+                      <button type="button" aria-label="הסרת הלוגו" className="text-slate-400 hover:text-red-600" onClick={() => removeExtra(l.id)}><Trash2 size={14} /></button>
+                    </div>
+                  ))}
+                  {(n.logos?.length ?? 0) < MAX_LOGOS && (
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+                      <Plus size={14} />הוספת לוגו
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => { addLogo(e.target.files?.[0]); e.target.value = ''; }} />
+                    </label>
+                  )}
+                </div>
               </div>
             </div>
           )}

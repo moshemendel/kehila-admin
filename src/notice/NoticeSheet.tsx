@@ -103,7 +103,7 @@ function Emblem({ src, anon, k, shift, drag, pos, lit }: { src: string; anon: bo
   if (failed) return null;
   return (
     <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)}
-      className={`nt-emb nt-emb-${pos}${drag ? ' nt-emb-drag' : ''}${lit ? ' nt-lit' : ''}`} title={drag ? 'סמל המועצה · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
+      className={`nt-emb nt-emb-${pos}${drag ? ' nt-emb-drag' : ''}${lit ? ' nt-lit' : ''}`} title={drag ? 'לוגו · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
       style={{ height: `calc(var(--s) * 16 * ${k})`, maxWidth: `calc(var(--s) * 30 * ${k})`,
         transform: shift ? `translate(calc(var(--u) * ${shift.x}), calc(var(--u) * ${shift.y}))` : undefined }} />
   );
@@ -255,9 +255,13 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
   };
 
   return (
-    <div className={`nt-sheet nt-${n.font} nt-f-${n.frame}${a3 ? ' nt-a3' : ''}${edit ? ' nt-edit' : ''}`} style={{ ['--fit' as string]: fit }}>
+    <div className={`nt-sheet nt-${n.font} nt-f-${n.frame}${a3 ? ' nt-a3' : ''}${edit ? ' nt-edit' : ''}${n.bsd ? ' nt-has-bsd' : ''}`} style={{ ['--fit' as string]: fit }}>
       <div className="nt-frame" />
       {n.bsd && <div className="nt-bsd">בס״ד</div>}
+      {n.logos?.map((l) => (
+        <Emblem key={l.id} src={l.src} anon={false} k={kk(`logo:${l.id}`)} lit={hot === `logo:${l.id}`} pos={l.pos}
+          shift={n.offsets?.[`logo:${l.id}`]} drag={edit ? dragProps(`logo:${l.id}`) : undefined} />
+      ))}
       {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} lit={hot === 'emblem'} pos={n.emblemPos ?? 'tl'} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
       <div className="nt-body">
         <Ed cls={`nt-top${lit('top', 'open')}`} sk="top" k={kk('top')} value={n.top} ph="כותרת" ctx={ctx} one onChange={(top) => set({ top })} />
