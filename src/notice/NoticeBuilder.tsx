@@ -242,11 +242,13 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                 {leadOptions.map((t, i) => <option key={t} value={i}>{fill(t, n.gender).replace(/ של$/, '')}</option>)}
               </select>
             )}
-            <span className={`${label} mt-3 flex items-center justify-between`}><label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" className="accent-[#1B3A6B]" checked={n.closingOn !== false} onChange={(e) => set({ closingOn: e.target.checked })} />שורת סיום</label><Stepper {...sz('closing')} /></span>
-            <select className={`${select} disabled:opacity-40`} disabled={n.closingOn === false} value={n.closingIdx} onChange={(e) => set({ closingIdx: Number(e.target.value) })}>
-              {n.closingIdx < 0 && <option value={-1}>טקסט שנערך במודעה</option>}
-              {CLOSINGS[n.kind].map((_, i) => <option key={i} value={i}>{closingLabels[i]}</option>)}
-            </select>
+            <span className={`${label} mt-3 flex items-center justify-between`}><label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" className="accent-[#1B3A6B]" checked={n.closingOn !== false} onChange={(e) => set({ closingOn: e.target.checked })} />שורת סיום</label>{n.closingOn !== false && <Stepper {...sz('closing')} />}</span>
+            {n.closingOn !== false && (
+              <select className={`${select}`} value={n.closingIdx} onChange={(e) => set({ closingIdx: Number(e.target.value) })}>
+                {n.closingIdx < 0 && <option value={-1}>טקסט שנערך במודעה</option>}
+                {CLOSINGS[n.kind].map((_, i) => <option key={i} value={i}>{closingLabels[i]}</option>)}
+              </select>
+            )}
           </div>
 
           <div ref={deathCard} className={`${card}${ring('death')}`}>
