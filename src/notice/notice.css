@@ -85,7 +85,7 @@
 .nt-col:hover > .nt-drag, .nt-mourners:hover > .nt-drag, .nt-foot:hover > .nt-drag, .nt-sg:hover > .nt-drag, .nt-drag:active { opacity: 1; }
 .nt-drag:active { cursor: grabbing; }
 /* The frame shows which block the grip moves, and the grip names it. */
-.nt-edit .nt-col:hover, .nt-edit .nt-mourners:hover, .nt-edit .nt-foot:hover, .nt-edit .nt-sg:hover, .nt-edit .nt-emb-drag:hover {
+.nt-edit .nt-col:hover, .nt-edit .nt-mourners:hover, .nt-edit .nt-foot:hover, .nt-edit .nt-emb-drag:hover {
   outline: calc(var(--u) * 0.5) dashed #1b3a6b; outline-offset: calc(var(--u) * 1.5);
 }
 .nt-drag::after { content: attr(data-label); position: absolute; top: 50%; inset-inline-start: calc(100% + var(--u) * 1.5); transform: translateY(-50%); white-space: nowrap; background: #1b3a6b; color: #fff; font: 600 calc(var(--u) * 3.2) / 1 'Rubik', Arial, sans-serif; padding: calc(var(--u) * 1) calc(var(--u) * 2); border-radius: calc(var(--u) * 1); pointer-events: none; }
@@ -112,3 +112,7 @@
   body > #root { display: none !important; }
   .nt-print { display: block; }
 }
+
+/* Frame of the signature block: sized from its children, so it follows a moved emblem. */
+.nt-ov { position: absolute; display: none; pointer-events: none; outline: calc(var(--u) * 0.5) dashed #1b3a6b; outline-offset: calc(var(--u) * 1.5); }
+.nt-edit .nt-sg:hover > .nt-ov { display: block; }

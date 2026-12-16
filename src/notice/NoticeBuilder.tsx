@@ -481,7 +481,13 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
                       </label>
                       {n.emblem && <Stepper {...sz('emblem')} />}
                     </div>
-                    {n.emblem && (
+                    {n.emblem && n.offsets?.emblem && (
+                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                        <span>הסמל הוזז ידנית על המודעה</span>
+                        <button type="button" className="text-[#1B3A6B] underline" onClick={() => set({ offsets: Object.fromEntries(Object.entries(n.offsets ?? {}).filter(([k]) => k !== 'emblem')) })}>החזר למקום</button>
+                      </div>
+                    )}
+                    {n.emblem && !n.offsets?.emblem && (
                       <div>
                         <span className={label}>הסמל ביחס לחתימה</span>
                         <div className="flex gap-1.5">

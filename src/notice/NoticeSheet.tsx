@@ -111,6 +111,21 @@ function Emblem({ src, anon, k, shift, drag, side, lit }: { src: string; anon: b
 
 function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: boolean; fit: number; logo: string | null; ctx?: EditCtx; anon?: boolean; hot?: string }) {
   const edit = !!ctx;
+  // The frame of the signature block follows the emblem when it is dragged away from the text.
+  const [sgBox, setSgBox] = useState<{ l: number; t: number; w: number; h: number } | null>(null);
+  const measureSg = (e: { currentTarget: HTMLElement }) => {
+    const g = e.currentTarget, u = ctx?.unit;
+    if (!u) return;
+    const gr = g.getBoundingClientRect();
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    for (const c of Array.from(g.children)) {
+      if (c.classList.contains('nt-drag') || c.classList.contains('nt-ov')) continue;
+      const cr = c.getBoundingClientRect();
+      l = Math.min(l, cr.left); t = Math.min(t, cr.top); r = Math.max(r, cr.right); b = Math.max(b, cr.bottom);
+    }
+    if (l === Infinity) return;
+    setSgBox({ l: (l - gr.left) / u, t: (t - gr.top) / u, w: (r - l) / u, h: (b - t) / u });
+  };
   const set = ctx?.set ?? (() => {});
   const memorial = n.kind === 'memorial';
   const she = n.gender === 'f';
@@ -279,7 +294,8 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
         )}
 
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
-            <div className={`nt-sg${lit('sign', 'council')}`} style={moved('sign')}>
+            <div className={`nt-sg${lit('sign', 'council')}`} style={moved('sign')} onMouseEnter={edit ? measureSg : undefined} onPointerMove={edit ? measureSg : undefined}>
+              {edit && sgBox && <span className="nt-ov" style={{ left: `calc(var(--u) * ${sgBox.l})`, top: `calc(var(--u) * ${sgBox.t})`, width: `calc(var(--u) * ${sgBox.w})`, height: `calc(var(--u) * ${sgBox.h})` }} />}
               {grip('sign', 'החתימה והסמל')}
               {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} lit={hot === 'emblem'} side={n.emblemSide === 'auto' || !n.emblemSide ? (n.mournersSide === 'left' ? 'left' : 'right') : n.emblemSide} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
               <div className="nt-sign" style={kv('sign')}>
