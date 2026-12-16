@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Copy, Download, Plus, Printer, RotateCcw, Share2, Trash2 } from 'lucide-react';
-import { toBlob } from 'html-to-image';
+import { toBlob, toJpeg } from 'html-to-image';
 import DeathDatePicker from '../booklet/DeathDatePicker';
 import { publishToApp, publishable } from './publish';
+import { sendToApp } from './sendToApp';
 import Sheet, { useFit, type EditCtx, type Notice } from './NoticeSheet';
 import {
   CLOSINGS, CLOSING_LABELS, EMPTY_DATE, LEADS, MEMORIAL_CLOSING_LABELS, MEMORIAL_OCCASIONS,
@@ -110,11 +111,13 @@ export interface NoticeBuilderProps {
   cityId: string; cityName: string; logoUrl: string | null;
   /** The council's own editor: it adds the council's signature and emblem. Open to everyone without it. */
   council?: boolean;
+  /** Set when the app opened the page: where to leave the finished notice for it. */
+  draftId?: string;
 }
 
 const LOGO_KEY = 'kehila-notice-logo';
 
-export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, council = true }: NoticeBuilderProps) {
+export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, council = true, draftId }: NoticeBuilderProps) {
   // The council's editor uses the council's logo; anyone else can upload their own, kept in this browser.
   const [ownLogo, setOwnLogo] = useState<string | null>(() => { try { return localStorage.getItem(LOGO_KEY); } catch { return null; } });
   const logoUrl = council ? councilLogo : ownLogo;
@@ -262,6 +265,23 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
     catch { window.alert('הפרסום באפליקציה נכשל. הכניסה לקונסולה או ההרשאות לא אפשרו שמירה.'); }
     finally { setBusy(''); }
   };
+  const [sent, setSent] = useState(false);
+  const send = async () => {
+    if (!draftId) return;
+    setBusy('send');
+    try {
+      await sendToApp(draftId, n, async (quality) => {
+        const el = capture.current?.firstElementChild as HTMLElement;
+        await document.fonts.ready;
+        return toJpeg(el, { pixelRatio: 1.5, quality, cacheBust: true, backgroundColor: '#fff' });
+      });
+      setSent(true);
+    } catch {
+      window.alert('השליחה לאפליקציה נכשלה. פתחו את המחולל מחדש מתוך האפליקציה ונסו שוב.');
+    } finally {
+      setBusy('');
+    }
+  };
   const reset = () => {
     if (!window.confirm('להתחיל מודעה חדשה? הפרטים הנוכחיים יימחקו.')) return;
     setN(newNotice(logoUrl));
@@ -320,7 +340,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           <RotateCcw size={14} />מודעה חדשה
         </button>
       </div>
-      <p className="text-slate-500 text-sm mb-6">לחצו על כל טקסט במודעה כדי לערוך אותו במקום. תאריכים, נוסחים ועיצוב נבחרים בצד. הטיוטה נשמרת בדפדפן הזה בלבד.</p>
+      <p className="hidden sm:block text-slate-500 text-sm mb-6">לחצו על כל טקסט במודעה כדי לערוך אותו במקום. תאריכים, נוסחים ועיצוב נבחרים בצד. הטיוטה נשמרת בדפדפן הזה בלבד.</p>
 
       <div className="flex flex-col-reverse xl:flex-row gap-6 items-start">
         <div className="w-full xl:w-[22rem] shrink-0 space-y-4"
@@ -559,7 +579,21 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
             </div>
           </div>
 
-          {!memorial && (
+          {!memorial && !council && draftId && (
+            <div className={card}>
+              <div className="font-bold text-slate-700 mb-1">פרסום באפליקציה</div>
+              <p className="text-xs text-slate-500 mb-3">המודעה והזמנים יועברו לאפליקציה. שם תראו אותם ותאשרו את הפרסום. הכתובת תהיה גלויה לכל משתמשי האפליקציה.</p>
+              {sent
+                ? <a href="kehila://notice" className="block w-full text-center bg-[#1B3A6B] text-white rounded-xl py-2.5 text-sm font-bold">חזרה לאפליקציה לאישור</a>
+                : <button type="button" onClick={send} disabled={!toPublish.length || !!busy}
+                    className="w-full bg-[#1B3A6B] text-white rounded-xl py-2.5 text-sm font-bold disabled:opacity-40">
+                    {busy === 'send' ? 'מעביר...' : 'המשך לפרסום באפליקציה'}
+                  </button>}
+              {!toPublish.length && <p className="text-xs text-slate-400 mt-2">נדרשים שם, תאריך הלוויה וכתובת לפחות במקום ישיבה אחד.</p>}
+            </div>
+          )}
+
+          {!memorial && council && (
             <div className={card}>
               <div className="font-bold text-slate-700 mb-1">פרסום באפליקציה</div>
               <p className="text-xs text-slate-500 mb-3">בחינם. כל מקום ישיבה עם כתובת יופיע באפליקציה כבית אבלים: כתובת, שעות ניחום וזמני התפילה שבחרתם, לשבעה ימים מיום ההלוויה.</p>
@@ -607,9 +641,9 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           </div>
         </div>
 
-        <div className="flex-1 min-w-0 w-full xl:sticky xl:top-4">
+        <div className="flex-1 min-w-0 w-full sticky top-0 z-20 bg-slate-50 py-1 xl:top-4 xl:py-0 xl:bg-transparent">
           <div className="flex flex-wrap items-center gap-3 mb-2">
-            <div className="font-bold text-slate-700">המודעה: לחצו על טקסט לעריכה, וגררו את ✥ להזזת בלוק בחלק התחתון</div>
+            <div className="hidden sm:block font-bold text-slate-700">המודעה: לחצו על טקסט לעריכה, וגררו את ✥ להזזת בלוק בחלק התחתון</div>
             <div className="flex items-center gap-1.5 text-sm text-slate-600 mr-auto">
               {Object.keys(n.offsets ?? {}).length > 0 && <button type="button" className="text-xs text-slate-400 hover:text-slate-600" onClick={() => set({ offsets: {} })}>איפוס מיקומים</button>}
               <span>גודל כתב{lineName ? `: ${lineName}` : ''}</span>

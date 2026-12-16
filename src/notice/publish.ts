@@ -5,7 +5,7 @@ import type { Notice } from './model';
 type Time = { prayer: 'shacharit' | 'mincha' | 'maariv'; time: string };
 
 /** The seven civil days of the shiva, counting the burial day as the first. */
-const shivaDates = (iso: string) => {
+export const shivaDates = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
   return Array.from({ length: 7 }, (_, i) => {
     const t = new Date(y, m - 1, d + i, 12);
@@ -13,7 +13,7 @@ const shivaDates = (iso: string) => {
   });
 };
 
-const timesOf = (n: Notice['places'][number]): Time[] =>
+export const timesOf = (n: Notice['places'][number]): Time[] =>
   (n.rows ?? []).filter((r) => r.time).flatMap((r): Time[] =>
     r.kind === 'minmaar'
       ? [{ prayer: 'mincha', time: r.time }, { prayer: 'maariv', time: r.time }]

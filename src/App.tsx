@@ -35,6 +35,7 @@ import HallsPage from './pages/HallsPage';
 import CemeteriesPage from './pages/CemeteriesPage';
 import MourningServicesPage from './pages/MourningServicesPage';
 import NoticePage from './pages/NoticePage';
+import PublicNoticePage from './pages/PublicNoticePage';
 import BookletPage from './pages/BookletPage';
 import MarriageServicesPage from './pages/MarriageServicesPage';
 
@@ -63,6 +64,8 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       {/* Public: the invitee has no staff role yet — see InvitePage */}
       <Route path="/invite/:token" element={<InvitePage />} />
+      {/* Public: the mourning-notice generator, opened from the app too */}
+      <Route path="/notice" element={<PublicNoticePage />} />
 
       {/* Global routes (sidebar layout) */}
       <Route path="/"      element={<ProtectedLayout><Dashboard /></ProtectedLayout>} />
