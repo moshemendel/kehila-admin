@@ -5,22 +5,51 @@ export type Gender = 'm' | 'f';
 export type FontKey = 'rubik' | 'serif' | 'sans';
 export type FrameKey = 'bold' | 'double' | 'thin';
 
+export type PrayerChoice = 'shacharit' | 'mincha' | 'maariv' | 'minmaar';
+export const PRAYER_NAMES: Record<PrayerChoice, string> = {
+  shacharit: 'שחרית', mincha: 'מנחה', maariv: 'ערבית', minmaar: 'מנחה וערבית',
+};
+export interface PrayerRow { kind: PrayerChoice; time: string }
+
+/** 0 is the right edge, 1 the middle, 2 the left. */
+export type Slot = 0 | 1 | 2;
+export const SLOT_NAMES = ['ימין', 'מרכז', 'שמאל'];
+
 export interface Place {
   id: string;
   head?: string;
   address: string;
   hours: string;
+  /** The prayer lines as printed; rewritten whenever `rows` change. */
   prayers: string;
+  rows: PrayerRow[];
+  prayersOn: boolean;
   phone: string;
+  phoneOn: boolean;
+  slot: Slot;
 }
 
-export const newPlace = (id: string): Place => ({ id, address: '', hours: '', prayers: '', phone: '' });
+/** The first free place in the row: right, then left, then the middle. */
+export const freeSlot = (taken: Slot[]): Slot => ([0, 2, 1] as Slot[]).find((s) => !taken.includes(s)) ?? 1;
 
-/** The block ids in the order they are laid out, tolerant of a stale draft. */
-export const blockOrder = (n: Notice): string[] => {
-  const ids = n.places.map((p) => p.id);
-  const known = (n.order ?? []).filter((id) => ids.includes(id));
-  return [...known, ...ids.filter((id) => !known.includes(id))];
+export const newPlace = (id: string, slot: Slot = 0): Place =>
+  ({ id, address: '', hours: '', prayers: '', rows: [], prayersOn: true, phone: '', phoneOn: false, slot });
+
+export const prayerText = (rows: PrayerRow[]) =>
+  rows.filter((r) => r.time).map((r) => `${PRAYER_NAMES[r.kind]}: ${r.time}`).join('\n');
+
+/** Each place's column in the three-column row, a clash moved to the next free one. */
+export const placeColumns = (places: Place[]): Map<string, number> => {
+  const used = new Set<number>();
+  const out = new Map<string, number>();
+  [...places].sort((a, b) => (a.slot ?? 1) - (b.slot ?? 1)).forEach((p) => {
+    let c: number = p.slot ?? 1;
+    while (used.has(c) && c < 3) c += 1;
+    if (c > 2) c = [0, 1, 2].find((x) => !used.has(x)) ?? 2;
+    used.add(c);
+    out.set(p.id, c + 1);
+  });
+  return out;
 };
 
 export interface Notice {
@@ -46,8 +75,6 @@ export interface Notice {
   placeOwnLine: boolean;
   /** Places where the mourners sit, each its own block beside the funeral. */
   places: Place[];
-  /** Place ids from the right edge to the left. */
-  order: string[];
   /** The phone on a memorial notice. */
   phone: string;
   mourners: string;
@@ -121,7 +148,7 @@ export const EMPTY_DATE: DeathDate = { date: '', afterSunset: false };
 export const newNotice = (cityName: string, logoUrl: string | null): Notice => ({
   kind: 'death', bsd: true, gender: 'm', title: '', name: '', suffix: 'ז״ל', parent: '', extra: '', extraOn: false,
   death: EMPTY_DATE, funeral: EMPTY_DATE, funeralTime: '', funeralPlace: '', placeOwnLine: false,
-  places: [newPlace('p1')], order: ['p1'], phone: '', mourners: '',
+  places: [newPlace('p1', 0)], phone: '', mourners: '',
   signature: cityName ? `המועצה הדתית ${cityName}` : '',
   top: TOP.death, leadIdx: 0, lead: '', closingOn: true, closingIdx: 0, closing: '', heads: {},
   sizes: {}, font: 'rubik', frame: 'bold', emblem: !!logoUrl, credit: true,

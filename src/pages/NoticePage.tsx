@@ -21,5 +21,5 @@ export default function NoticePage() {
   if (loading) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">טוען...</div>;
   if (!city) return <div className="p-4 sm:p-6 lg:p-8 text-slate-400 text-sm">העיר לא נמצאה</div>;
   // Keyed by city so the signature and emblem start from this city's.
-  return <NoticeBuilder key={city.id} cityName={city.name} logoUrl={city.religiousCouncilLogoUrl ?? null} />;
+  return <NoticeBuilder key={city.id} cityId={city.id} cityName={city.name} logoUrl={city.religiousCouncilLogoUrl ?? null} />;
 }

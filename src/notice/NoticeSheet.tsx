@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { JewishDate, HebrewDateFormatter } from 'kosher-zmanim';
 import type { DeathDate } from '../booklet/DeathDatePicker';
-import { blockOrder, closingOf, leadOf, type Notice, type Place } from './model';
+import { closingOf, leadOf, placeColumns, type Notice, type Place } from './model';
 import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/700.css';
 import '@fontsource/rubik/900.css';
@@ -129,24 +129,28 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
       {n.placeOwnLine && (n.funeralPlace.trim() || edit) && <div className="nt-line nt-gap">{placeEd(true)}</div>}
     </div>
   );
-  const placeBlock = (id: string) => {
-    const p = places.find((x) => x.id === id);
-    if (!p) return null;
+  const columns = placeColumns(places);
+  const placeBlock = (p: Place) => {
+    const id = p.id;
     return (
-      <div className="nt-col" key={id}>
+      <div className="nt-col" key={id} style={{ gridColumn: columns.get(id) }}>
         <Ed cls="nt-head" value={p.head ?? 'האבלים יושבים שבעה'} ph="כותרת" ctx={ctx} one onChange={(head) => setPlace(id, { head })} />
         {(p.address.trim() || edit) && <Ed cls="nt-big" sk={`${id}.a`} k={kk(`${id}.a`)} value={p.address} ph="כתובת בית האבלים" ctx={ctx} one onChange={(address) => setPlace(id, { address })} />}
-        {(p.hours.trim() || edit) && <Ed cls="nt-line nt-gap" sk={`${id}.h`} k={kk(`${id}.h`)} value={p.hours} ph="שעות ניחום" ctx={ctx} onChange={(hours) => setPlace(id, { hours })} />}
-        {(p.prayers.trim() || edit) && <Ed cls="nt-small nt-gap" sk={`${id}.p`} k={kk(`${id}.p`)} value={p.prayers} ph="זמני תפילה, שורה לכל תפילה" ctx={ctx} onChange={(prayers) => setPlace(id, { prayers })} />}
-        {(p.phone.trim() || edit) && (
+        {(p.hours.trim() || edit) && (
+          <div className="nt-hours nt-gap">
+            {p.hours.trim() && <div className="nt-hours-l" style={kv(`${id}.h`)}>שעות ניחום:</div>}
+            <Ed cls="nt-hours-v" sk={`${id}.h`} k={kk(`${id}.h`)} value={p.hours} ph="שעות ניחום" ctx={ctx} onChange={(hours) => setPlace(id, { hours })} />
+          </div>
+        )}
+        {p.prayersOn !== false && (p.prayers.trim() || edit) && <Ed cls="nt-small nt-gap" sk={`${id}.p`} k={kk(`${id}.p`)} value={p.prayers} ph="זמני תפילה, שורה לכל תפילה" ctx={ctx} onChange={(prayers) => setPlace(id, { prayers })} />}
+        {p.phoneOn && (p.phone.trim() || edit) && (
           <div className="nt-line nt-gap">
-            טלפון: <Ed tag="span" value={p.phone} ph="טלפון" ctx={ctx} one onChange={(phone) => setPlace(id, { phone })} />
+            <span className="nt-lab">טלפון:</span> <Ed tag="span" value={p.phone} ph="טלפון" ctx={ctx} one onChange={(phone) => setPlace(id, { phone })} />
           </div>
         )}
       </div>
     );
   };
-  const order = blockOrder(n).filter((id) => places.some((p) => p.id === id));
 
   return (
     <div className={`nt-sheet nt-${n.font} nt-f-${n.frame}${a3 ? ' nt-a3' : ''}${edit ? ' nt-edit' : ''}`} style={{ ['--fit' as string]: fit }}>
@@ -180,8 +184,8 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
         {funeralBlock}
 
         {places.length > 0 && (
-          <div className="nt-cols" style={{ ['--cols' as string]: order.length }}>
-            {order.map(placeBlock)}
+          <div className="nt-cols">
+            {places.map(placeBlock)}
           </div>
         )}
 

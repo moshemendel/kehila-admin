@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Check, Copy, Download, Plus, Printer, RotateCcw, Share2, Trash2 } from 'lucide-react';
+import { Check, Copy, Download, Plus, Printer, RotateCcw, Share2, Trash2 } from 'lucide-react';
 import { toBlob } from 'html-to-image';
 import DeathDatePicker from '../booklet/DeathDatePicker';
+import { publishToApp, publishable } from './publish';
 import Sheet, { useFit, type EditCtx, type Notice } from './NoticeSheet';
 import {
   CLOSINGS, CLOSING_LABELS, EMPTY_DATE, LEADS, MEMORIAL_CLOSING_LABELS, MEMORIAL_OCCASIONS,
-  SUFFIXES, TITLES, TOP, blockOrder, fill, newNotice, newPlace, type Place, type FontKey, type FrameKey, type Kind,
+  PRAYER_NAMES, SLOT_NAMES, SUFFIXES, TITLES, TOP, fill, freeSlot, newNotice, newPlace, prayerText,
+  type Place, type PrayerChoice, type PrayerRow, type Slot, type FontKey, type FrameKey, type Kind,
 } from './model';
 
 const card = 'border border-slate-200 rounded-2xl p-4 bg-white transition-shadow';
@@ -67,9 +69,9 @@ function Field({ title, value, onChange, rows, ph, size, onSize }: { title: stri
   );
 }
 
-export interface NoticeBuilderProps { cityName: string; logoUrl: string | null }
+export interface NoticeBuilderProps { cityId: string; cityName: string; logoUrl: string | null }
 
-export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps) {
+export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuilderProps) {
   const [n, setN] = useState<Notice>(() => {
     const fresh = newNotice(cityName, logoUrl);
     try {
@@ -86,6 +88,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
   const [zoom, setZoom] = useState(0.6);
   const [line, setLine] = useState('');
   const [otherDay, setOtherDay] = useState(false);
+  const [published, setPublished] = useState(0);
   const capture = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const deathCard = useRef<HTMLDivElement>(null);
@@ -149,25 +152,32 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
   };
   const resize = (to: number) => setLineSize(line, to);
   const sz = (key: string): Sz => ({ size: n.sizes?.[key] ?? 1, onSize: (v) => setLineSize(key, v) });
-  const order = blockOrder(n);
-  const move = (id: string, by: number) => {
-    const i = order.indexOf(id), j = i + by;
-    if (j < 0 || j >= order.length) return;
-    const next = [...order];
-    [next[i], next[j]] = [next[j], next[i]];
-    set({ order: next });
-  };
   const addPlace = () => {
     const id = `p${crypto.randomUUID().slice(0, 8)}`;
-    // The new place goes second from the right, so the first stays at the left edge.
-    set({ places: [...n.places, newPlace(id)], order: order.length ? [order[0], id, ...order.slice(1)] : [id] });
+    set({ places: [...n.places, newPlace(id, freeSlot(n.places.map((p) => p.slot)))] });
   };
+  // A place moved onto an occupied spot swaps with whoever is there.
+  const setSlot = (id: string, slot: Slot) => {
+    const mine = n.places.find((p) => p.id === id);
+    if (!mine) return;
+    set({ places: n.places.map((p) => (p.id === id ? { ...p, slot } : p.slot === slot ? { ...p, slot: mine.slot } : p)) });
+  };
+  const setRows = (id: string, rows: PrayerRow[]) => setPlace(id, { rows, prayers: prayerText(rows) });
   const setPlace = (id: string, patch: Partial<Place>) =>
     set({ places: n.places.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
-  const removePlace = (id: string) => set({ places: n.places.filter((p) => p.id !== id), order: order.filter((x) => x !== id) });
+  const removePlace = (id: string) => set({ places: n.places.filter((p) => p.id !== id) });
+  const toPublish = publishable(n);
+  const publish = async () => {
+    if (!window.confirm(`לפרסם באפליקציה ${toPublish.length} בתי אבלים של ${n.name.trim()}? הם יופיעו מיד בלשונית האבלות.`)) return;
+    setBusy('publish');
+    try { setPublished(await publishToApp(cityId, n)); }
+    catch { window.alert('הפרסום באפליקציה נכשל. הכניסה לקונסולה או ההרשאות לא אפשרו שמירה.'); }
+    finally { setBusy(''); }
+  };
   const reset = () => {
     if (!window.confirm('להתחיל מודעה חדשה? הפרטים הנוכחיים יימחקו.')) return;
     setN(newNotice(cityName, logoUrl));
+    setPublished(0);
     setOtherDay(false);
     setPickerKey((k) => k + 1);
   };
@@ -231,6 +241,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
               <button type="button" className={chip(!memorial)} onClick={() => setKind('death')}>מודעת אבל</button>
               <button type="button" className={chip(memorial)} onClick={() => setKind('memorial')}>מודעת אזכרה</button>
             </div>
+            <div className="flex items-center justify-between mb-3"><span className={label + ' !mb-0'}>כותרת עליונה ({n.top})</span><Stepper {...sz('top')} /></div>
             <span className={`${label} flex items-center justify-between`}><span>שורת פתיחה</span><Stepper {...sz('lead')} /></span>
             {memorial ? (
               <div className="flex flex-wrap gap-1.5">
@@ -306,30 +317,53 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
 
           {!memorial && (
             <div className={card}>
-              <div className="font-bold text-slate-700 mb-1">סידור מקומות הישיבה</div>
-              <p className="text-xs text-slate-500 mb-3">מועד ההלוויה מופיע במרכז, מתחת לשם. מקומות הישיבה מימין לשמאל. אפשר למלא כאן או להקליד ישירות על המודעה, והשניים מתעדכנים יחד.</p>
-              <div className="space-y-1.5 mb-3">
-                {order.map((id, i) => {
-                  const idx = n.places.findIndex((p) => p.id === id);
-                  return (
-                    <div key={id} className="flex items-center gap-2 border border-slate-200 rounded-xl px-3 py-1.5 text-sm text-slate-700">
-                      <span className="flex-1">{`מקום ישיבה ${idx + 1}`}</span>
-                      <button type="button" aria-label="הזזה ימינה" disabled={i === 0} className="p-1 text-slate-500 disabled:opacity-25" onClick={() => move(id, -1)}><ArrowRight size={15} /></button>
-                      <button type="button" aria-label="הזזה שמאלה" disabled={i === order.length - 1} className="p-1 text-slate-500 disabled:opacity-25" onClick={() => move(id, 1)}><ArrowLeft size={15} /></button>
-                      {n.places.length > 1 && (
-                        <button type="button" aria-label="מחיקה" className="p-1 text-slate-400 hover:text-red-600" onClick={() => removePlace(id)}><Trash2 size={15} /></button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+              <div className="font-bold text-slate-700 mb-1">מקומות ישיבה</div>
+              <p className="text-xs text-slate-500 mb-3">מועד ההלוויה מופיע במרכז, מתחת לשם. לכל מקום בוחרים אם יופיע מימין, באמצע או משמאל. אפשר למלא כאן או להקליד ישירות על המודעה.</p>
               {n.places.map((p, i) => (
                 <div key={p.id} className="border border-slate-200 rounded-xl p-3 mb-3 space-y-2">
-                  <div className="text-xs font-bold text-slate-600">מקום ישיבה {i + 1}</div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-600">מקום ישיבה {i + 1}</span>
+                    {n.places.length > 1 && (
+                      <button type="button" aria-label="מחיקה" className="p-1 text-slate-400 hover:text-red-600" onClick={() => removePlace(p.id)}><Trash2 size={15} /></button>
+                    )}
+                  </div>
+                  <div>
+                    <span className={label}>מיקום במודעה</span>
+                    <div className="flex gap-1.5">
+                      {SLOT_NAMES.map((t, slot) => <button key={t} type="button" className={chip(p.slot === slot)} onClick={() => setSlot(p.id, slot as Slot)}>{t}</button>)}
+                    </div>
+                  </div>
                   <Field {...sz(`${p.id}.a`)} title="כתובת" value={p.address} onChange={(address) => setPlace(p.id, { address })} />
-                  <Field {...sz(`${p.id}.h`)} title="שעות ניחום" value={p.hours} rows={2} onChange={(hours) => setPlace(p.id, { hours })} />
-                  <Field {...sz(`${p.id}.p`)} title="זמני תפילה (שורה לכל תפילה)" value={p.prayers} rows={3} onChange={(prayers) => setPlace(p.id, { prayers })} />
-                  <Field title="טלפון" value={p.phone} onChange={(phone) => setPlace(p.id, { phone })} />
+                  <Field {...sz(`${p.id}.h`)} title="שעות ניחום (טווח בכל שורה)" value={p.hours} rows={2} onChange={(hours) => setPlace(p.id, { hours })} />
+
+                  <div className="space-y-2">
+                    <span className={`${label} flex items-center justify-between`}>
+                      <label className="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" className="accent-[#1B3A6B]" checked={p.prayersOn !== false} onChange={(e) => setPlace(p.id, { prayersOn: e.target.checked })} />זמני תפילה</label>
+                      {p.prayersOn !== false && <Stepper {...sz(`${p.id}.p`)} />}
+                    </span>
+                    {p.prayersOn !== false && (
+                      <>
+                        {(p.rows ?? []).map((r, ri) => (
+                          <div key={ri} className="flex items-center gap-2">
+                            <select aria-label="תפילה" className={`${select} !w-auto`} value={r.kind}
+                              onChange={(e) => setRows(p.id, p.rows.map((x, xi) => (xi === ri ? { ...x, kind: e.target.value as PrayerChoice } : x)))}>
+                              {(Object.keys(PRAYER_NAMES) as PrayerChoice[]).map((k) => <option key={k} value={k}>{PRAYER_NAMES[k]}</option>)}
+                            </select>
+                            <TimeSelect value={r.time} onChange={(time) => setRows(p.id, p.rows.map((x, xi) => (xi === ri ? { ...x, time } : x)))} />
+                            <button type="button" aria-label="הסרה" className="p-1 text-slate-400 hover:text-red-600" onClick={() => setRows(p.id, p.rows.filter((_, xi) => xi !== ri))}><Trash2 size={14} /></button>
+                          </div>
+                        ))}
+                        <button type="button" className="flex items-center gap-1 text-xs text-[#1B3A6B] font-bold"
+                          onClick={() => setRows(p.id, [...(p.rows ?? []), { kind: (p.rows ?? []).length ? 'mincha' : 'shacharit', time: '' }])}><Plus size={13} />הוספת תפילה</button>
+                        <textarea className={input} rows={3} value={p.prayers} placeholder="או להקליד שורה לכל תפילה" onChange={(e) => setPlace(p.id, { prayers: e.target.value })} />
+                      </>
+                    )}
+                  </div>
+
+                  <label className="flex items-center gap-2 text-sm text-slate-600">
+                    <input type="checkbox" className="accent-[#1B3A6B]" checked={p.phoneOn} onChange={(e) => setPlace(p.id, { phoneOn: e.target.checked })} />טלפון
+                  </label>
+                  {p.phoneOn && <Field title="מספר טלפון" value={p.phone} onChange={(phone) => setPlace(p.id, { phone })} />}
                 </div>
               ))}
               <button type="button" onClick={addPlace} className="flex items-center gap-1.5 text-sm text-[#1B3A6B] font-bold"><Plus size={15} />הוספת מקום ישיבה</button>
@@ -370,6 +404,20 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
               </label>
             </div>
           </div>
+
+          {!memorial && (
+            <div className={card}>
+              <div className="font-bold text-slate-700 mb-1">פרסום באפליקציה</div>
+              <p className="text-xs text-slate-500 mb-3">בחינם. כל מקום ישיבה עם כתובת יופיע באפליקציה כבית אבלים: כתובת, שעות ניחום וזמני התפילה שבחרתם, לשבעה ימים מיום ההלוויה.</p>
+              {published > 0
+                ? <p className="text-sm text-green-700 flex items-center gap-1.5"><Check size={15} />פורסמו {published} בתי אבלים באפליקציה</p>
+                : <button type="button" onClick={publish} disabled={!toPublish.length || !!busy}
+                    className="w-full border border-[#1B3A6B] text-[#1B3A6B] rounded-xl py-2 text-sm font-bold disabled:opacity-40">
+                    {busy === 'publish' ? 'מפרסם...' : 'פרסום באפליקציה'}
+                  </button>}
+              {!toPublish.length && <p className="text-xs text-slate-400 mt-2">נדרשים שם, תאריך הלוויה וכתובת לפחות במקום ישיבה אחד.</p>}
+            </div>
+          )}
 
           <div className={card}>
             <div className="font-bold text-slate-700 mb-3">הדפסה ושיתוף</div>
