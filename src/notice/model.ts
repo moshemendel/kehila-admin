@@ -57,6 +57,8 @@ export interface Notice {
   closing: string;
   /** Headings the user has retyped on the sheet. */
   heads: { funeral?: string; mourners?: string };
+  /** Per-line text size, as a multiple of the default; keyed by line. */
+  sizes: Record<string, number>;
   font: FontKey;
   frame: FrameKey;
   emblem: boolean;
@@ -118,5 +120,5 @@ export const newNotice = (cityName: string, logoUrl: string | null): Notice => (
   places: [newPlace('p1')], order: ['p1'], phone: '', mourners: '',
   signature: cityName ? `המועצה הדתית ${cityName}` : '',
   top: TOP.death, leadIdx: 0, lead: '', closingIdx: 0, closing: '', heads: {},
-  font: 'serif', frame: 'bold', emblem: !!logoUrl, credit: true,
+  sizes: {}, font: 'serif', frame: 'bold', emblem: !!logoUrl, credit: true,
 });

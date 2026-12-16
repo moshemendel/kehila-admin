@@ -29,27 +29,28 @@
 }
 .nt-bsd { position: absolute; top: calc(var(--u) * 11); right: calc(var(--u) * 15); font-size: calc(var(--u) * 5); }
 
-.nt-top { font-size: calc(var(--s) * 9.5); font-weight: 700; margin-bottom: calc(var(--s) * 3); }
-.nt-lead { font-size: calc(var(--s) * 7); margin-bottom: calc(var(--s) * 4); }
+.nt-top { font-size: calc(var(--s) * 9.5 * var(--k, 1)); font-weight: 700; margin-bottom: calc(var(--s) * 3); }
+.nt-lead { font-size: calc(var(--s) * 7 * var(--k, 1)); margin-bottom: calc(var(--s) * 4); }
 .nt-name { font-weight: 700; line-height: 1.15; text-wrap: balance; }
-.nt-parent { font-size: calc(var(--s) * 8.5); margin-top: calc(var(--s) * 2); font-weight: 500; }
-.nt-extra { font-size: calc(var(--s) * 7.5); margin-bottom: calc(var(--s) * 1.5); }
-.nt-when { font-size: calc(var(--s) * 7.5); margin-top: calc(var(--s) * 3); }
+.nt-parent { font-size: calc(var(--s) * 8.5 * var(--k, 1)); margin-top: calc(var(--s) * 2); font-weight: 500; }
+.nt-extra { font-size: calc(var(--s) * 7.5 * var(--k, 1)); margin-bottom: calc(var(--s) * 1.5); }
+.nt-when { font-size: calc(var(--s) * 7.5 * var(--k, 1)); margin-top: calc(var(--s) * 3); }
 
-.nt-head { font-size: calc(var(--s) * 8); font-weight: 700; margin-bottom: calc(var(--s) * 2); }
-.nt-line { font-size: calc(var(--s) * 7.5); white-space: pre-line; }
-.nt-big { font-size: calc(var(--s) * 9.5); font-weight: 700; }
-.nt-small { font-size: calc(var(--s) * 6.5); white-space: pre-line; }
+.nt-head { font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; margin-bottom: calc(var(--s) * 2); }
+.nt-line { font-size: calc(var(--s) * 7.5 * var(--k, 1)); white-space: pre-line; }
+.nt-big { font-size: calc(var(--s) * 9.5 * var(--k, 1)); font-weight: 700; }
+.nt-small { font-size: calc(var(--s) * 6.5 * var(--k, 1)); white-space: pre-line; }
 .nt-gap { margin-top: calc(var(--s) * 2); }
 
 .nt-cols { width: 100%; display: grid; grid-template-columns: repeat(var(--cols, 1), 1fr); gap: calc(var(--s) * 8); margin-top: calc(var(--s) * 6); }
+.nt-head-i { font-weight: 700; }
 .nt-funeral { margin-top: calc(var(--s) * 4); max-width: 100%; }
 .nt-mourners { margin-top: calc(var(--s) * 4); max-width: 100%; white-space: pre-line; }
-.nt-mourners .nt-head, .nt-mourners .nt-small { display: inline; font-size: calc(var(--s) * 6.5); }
-.nt-mourners .nt-head { font-size: calc(var(--s) * 8); }
+.nt-mourners .nt-head, .nt-mourners .nt-small { display: inline; font-size: calc(var(--s) * 6.5 * var(--k, 1)); }
+.nt-mourners .nt-head { font-size: calc(var(--s) * 8 * var(--k, 1)); }
 .nt-foot { margin-top: calc(var(--s) * 4); display: flex; flex-direction: column; align-items: center; }
-.nt-closing { font-size: calc(var(--s) * 7); margin-top: calc(var(--s) * 2); }
-.nt-sign { display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 4); margin-top: calc(var(--s) * 4); font-size: calc(var(--s) * 8); font-weight: 700; }
+.nt-closing { font-size: calc(var(--s) * 7 * var(--k, 1)); margin-top: calc(var(--s) * 2); }
+.nt-sign { display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 4); margin-top: calc(var(--s) * 4); font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; }
 .nt-sign img { height: calc(var(--s) * 16); width: auto; max-width: calc(var(--s) * 30); object-fit: contain; }
 .nt-credit { position: absolute; bottom: calc(var(--u) * 12.6); left: 0; right: 0; font-size: calc(var(--u) * 3.2); color: #555; }
 

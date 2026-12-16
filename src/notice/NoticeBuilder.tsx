@@ -69,6 +69,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
   const [done, setDone] = useState('');
   const [active, setActive] = useState<'death' | 'funeral' | null>(null);
   const [zoom, setZoom] = useState(0.6);
+  const [line, setLine] = useState('');
   const capture = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const deathCard = useRef<HTMLDivElement>(null);
@@ -97,6 +98,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
 
   const ctx: EditCtx = {
     set: (p) => setN((x) => ({ ...x, ...p })),
+    focus: setLine,
     pick: (which) => {
       setActive(which);
       (which === 'death' ? deathCard : funeralCard).current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -112,6 +114,18 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
     const d = new Date(); d.setDate(d.getDate() + days);
     set({ funeral: { date: toIso(d), afterSunset: false } });
     setPickerKey((k) => k + 1);
+  };
+  const LINE_NAMES: Record<string, string> = {
+    top: 'כותרת עליונה', lead: 'שורת הפתיחה', extra: 'שורה מעל השם', name: 'השם', parent: 'שם האב',
+    funeral: 'שורת ההלוויה', mourners: 'האבלים', closing: 'שורת הסיום', sign: 'החתימה',
+  };
+  const lineName = LINE_NAMES[line] ?? (line.endsWith('.a') ? 'כתובת בית האבלים' : line.endsWith('.h') ? 'שעות הניחום' : line.endsWith('.p') ? 'זמני התפילה' : '');
+  const lineSize = n.sizes?.[line] ?? 1;
+  const resize = (to: number) => {
+    const v = Math.round(Math.min(2.5, Math.max(0.4, to)) * 100) / 100;
+    const sizes = { ...(n.sizes ?? {}) };
+    if (v === 1) delete sizes[line]; else sizes[line] = v;
+    set({ sizes });
   };
   const order = blockOrder(n);
   const move = (id: string, by: number) => {
@@ -231,9 +245,9 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                   {SUFFIXES[n.gender].map((x) => <button key={x} type="button" className={chip(n.suffix === x)} onClick={() => set({ suffix: n.suffix === x ? '' : x })}>{x}</button>)}
                 </div>
               </div>
+              <Field title="שורה מעל השם" value={n.extra} ph="אשתנו, אמנו, סבתנו" onChange={(extra) => set({ extra })} />
               <Field title="שם הנפטר/ת" value={n.name} onChange={(name) => set({ name })} />
               <Field title="שם האב" value={n.parent} onChange={(parent) => set({ parent })} />
-              <Field title="שורה מעל השם" value={n.extra} ph="אשתנו, אמנו, סבתנו" onChange={(extra) => set({ extra })} />
               {memorial && <DeathDatePicker key={`d${pickerKey}`} value={n.death} onChange={(death) => set({ death })} />}
             </div>
           </div>
@@ -357,7 +371,17 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
         </div>
 
         <div className="flex-1 min-w-0 w-full xl:sticky xl:top-4">
-          <div className="font-bold text-slate-700 mb-2">המודעה — לחצו על טקסט כדי לערוך</div>
+          <div className="flex flex-wrap items-center gap-3 mb-2">
+            <div className="font-bold text-slate-700">המודעה — לחצו על טקסט כדי לערוך</div>
+            <div className="flex items-center gap-1.5 text-sm text-slate-600 mr-auto">
+              <span>גודל כתב{lineName ? `: ${lineName}` : ''}</span>
+              {/* mouse down is stopped so the line being edited keeps its caret */}
+              <button type="button" disabled={!lineName} className={`${chip(false)} px-2.5 disabled:opacity-40`} onMouseDown={(e) => e.preventDefault()} onClick={() => resize(lineSize - 0.1)}>A−</button>
+              <span className="w-10 text-center tabular-nums">{Math.round(lineSize * 100)}%</span>
+              <button type="button" disabled={!lineName} className={`${chip(false)} px-2.5 disabled:opacity-40`} onMouseDown={(e) => e.preventDefault()} onClick={() => resize(lineSize + 0.1)}>A+</button>
+              {lineSize !== 1 && <button type="button" className="text-xs text-slate-400 hover:text-slate-600" onMouseDown={(e) => e.preventDefault()} onClick={() => resize(1)}>איפוס</button>}
+            </div>
+          </div>
           <div ref={wrap} className="w-full">
             {/* zoom shrinks the real sheet, so the preview cannot differ from the print */}
             <div className="inline-block shadow-md border border-slate-200" style={{ zoom }}>

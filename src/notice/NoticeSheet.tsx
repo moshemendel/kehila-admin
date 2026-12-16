@@ -17,6 +17,8 @@ export type { Notice };
 export interface EditCtx {
   set: (patch: Partial<Notice>) => void;
   pick: (which: 'death' | 'funeral') => void;
+  /** The line that has the caret, so its size can be changed. */
+  focus: (key: string) => void;
 }
 
 const formatter = new HebrewDateFormatter();
@@ -54,8 +56,8 @@ const rangesRead = (text: string) =>
 
 /** A piece of text. Plain on paper; on screen it is typed into directly. Its
  *  text is written to the page only when it differs, so the caret stays put. */
-function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false }: {
-  value: string; ph: string; cls?: string; ctx?: EditCtx; onChange: (v: string) => void;
+function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false, sk, k = 1 }: {
+  value: string; ph: string; cls?: string; sk?: string; k?: number; ctx?: EditCtx; onChange: (v: string) => void;
   tag?: 'div' | 'span'; one?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -65,10 +67,11 @@ function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false }: {
     if (el && document.activeElement !== el && el.textContent !== shown) el.textContent = shown;
   }, [value]);
   const Tag = tag;
-  if (!ctx) return <Tag className={cls}>{rangesRead(value)}</Tag>;
+  const style = k === 1 ? undefined : ({ ['--k' as string]: k } as React.CSSProperties);
+  if (!ctx) return <Tag className={cls} style={style}>{rangesRead(value)}</Tag>;
   return (
     <Tag
-      ref={ref as React.RefObject<HTMLDivElement>} className={`${cls ?? ''} nt-ed`} data-ph={ph} spellCheck={false}
+      ref={ref as React.RefObject<HTMLDivElement>} className={`${cls ?? ''} nt-ed`} style={style} onFocus={() => sk && ctx.focus(sk)} data-ph={ph} spellCheck={false}
       contentEditable={'plaintext-only' as unknown as boolean} suppressContentEditableWarning
       onInput={(e) => onChange((e.currentTarget.innerText ?? '').replace(ISOLATES, '').split(String.fromCharCode(160)).join(' ').replace(/\n+$/, ''))}
       onBlur={(e) => { e.currentTarget.textContent = rangesRead(value); }}
@@ -90,33 +93,31 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
   const lead = leadOf(n);
   const closing = closingOf(n);
   const heads = {
-    funeral: n.heads.funeral ?? (memorial ? 'מועד האזכרה' : funeral ? 'מועד ההלוויה' : 'ההלוויה'),
+    funeral: n.heads.funeral ?? (memorial ? 'האזכרה תתקיים ב' : funeral ? 'ההלוויה תתקיים ב' : 'ההלוויה'),
     mourners: n.heads.mourners ?? (memorial ? 'המשפחה' : 'המשפחה האבלה'),
   };
   const nameLen = [n.title, n.name || 'שם הנפטר', n.suffix].join(' ').length;
   const pick = (w: 'death' | 'funeral') => (edit ? { onClick: () => ctx!.pick(w), className: 'nt-pick' } : {});
 
+  const kk = (key: string) => n.sizes?.[key] ?? 1;
+  const kv = (key: string) => (kk(key) === 1 ? undefined : ({ ['--k' as string]: kk(key) } as React.CSSProperties));
   const setPlace = (id: string, patch: Partial<Place>) =>
     set({ places: n.places.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
   const funeralBlock = hasFuneral && (
-    <div className="nt-funeral">
-      <Ed cls="nt-head" value={heads.funeral} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, funeral: v } })} />
-      <div {...pick('funeral')}>
-        {funeral
-          ? <>
-              <div className="nt-big">{hebrewLine(n.funeral, false)}</div>
-              <div className="nt-line">{civilShort(funeral)}{n.funeralTime && ` · בשעה ${n.funeralTime}`}</div>
-            </>
-          : n.funeralTime ? <div className="nt-line">בשעה {n.funeralTime}</div>
-          : edit ? <div className="nt-line nt-hint">תאריך ושעה</div> : null}
-      </div>
-      {(n.funeralPlace.trim() || edit) && (
-        <Ed cls="nt-line nt-gap" value={n.funeralPlace} ph="מקום: בית העלמין… · יציאה מ…" ctx={ctx} onChange={(funeralPlace) => set({ funeralPlace })} />
-      )}
+    <div className="nt-funeral nt-line" style={kv('funeral')}>
+      <Ed tag="span" cls="nt-head-i" value={heads.funeral} ph="כותרת" ctx={ctx} one sk="funeral" onChange={(v) => set({ heads: { ...n.heads, funeral: v } })} />
+      {(funeral || n.funeralTime || edit) && <span>{heads.funeral.trim()}</span>}
+      <span {...pick('funeral')}>
+        {funeral ? `${hebrewLine(n.funeral, false)} · ${civilShort(funeral)}` : edit && !n.funeralTime ? <span className="nt-hint">תאריך</span> : ''}
+        {n.funeralTime && `${funeral ? ' · ' : ''}בשעה ${n.funeralTime}`}
+      </span>
+      {(n.funeralPlace.trim() || edit) && <span> · </span>}
+      {(n.funeralPlace.trim() || edit) && <Ed tag="span" value={n.funeralPlace} ph="מקום: בית העלמין… · יציאה מ…" ctx={ctx} one sk="funeral" onChange={(funeralPlace) => set({ funeralPlace })} />}
       {memorial && (n.phone.trim() || edit) && (
-        <div className="nt-line nt-gap">
-          טלפון: <Ed tag="span" value={n.phone} ph="טלפון" ctx={ctx} one onChange={(phone) => set({ phone })} />
-        </div>
+        <>
+          <span> · טלפון: </span>
+          <Ed tag="span" value={n.phone} ph="טלפון" ctx={ctx} one sk="funeral" onChange={(phone) => set({ phone })} />
+        </>
       )}
     </div>
   );
@@ -126,9 +127,9 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
     return (
       <div className="nt-col" key={id}>
         <Ed cls="nt-head" value={p.head ?? 'האבלים יושבים שבעה'} ph="כותרת" ctx={ctx} one onChange={(head) => setPlace(id, { head })} />
-        {(p.address.trim() || edit) && <Ed cls="nt-big" value={p.address} ph="כתובת בית האבלים" ctx={ctx} one onChange={(address) => setPlace(id, { address })} />}
-        {(p.hours.trim() || edit) && <Ed cls="nt-line nt-gap" value={p.hours} ph="שעות ניחום" ctx={ctx} onChange={(hours) => setPlace(id, { hours })} />}
-        {(p.prayers.trim() || edit) && <Ed cls="nt-small nt-gap" value={p.prayers} ph="זמני תפילה, שורה לכל תפילה" ctx={ctx} onChange={(prayers) => setPlace(id, { prayers })} />}
+        {(p.address.trim() || edit) && <Ed cls="nt-big" sk={`${id}.a`} k={kk(`${id}.a`)} value={p.address} ph="כתובת בית האבלים" ctx={ctx} one onChange={(address) => setPlace(id, { address })} />}
+        {(p.hours.trim() || edit) && <Ed cls="nt-line nt-gap" sk={`${id}.h`} k={kk(`${id}.h`)} value={p.hours} ph="שעות ניחום" ctx={ctx} onChange={(hours) => setPlace(id, { hours })} />}
+        {(p.prayers.trim() || edit) && <Ed cls="nt-small nt-gap" sk={`${id}.p`} k={kk(`${id}.p`)} value={p.prayers} ph="זמני תפילה, שורה לכל תפילה" ctx={ctx} onChange={(prayers) => setPlace(id, { prayers })} />}
         {(p.phone.trim() || edit) && (
           <div className="nt-line nt-gap">
             טלפון: <Ed tag="span" value={p.phone} ph="טלפון" ctx={ctx} one onChange={(phone) => setPlace(id, { phone })} />
@@ -144,21 +145,21 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
       <div className="nt-frame" />
       {n.bsd && <div className="nt-bsd">בס״ד</div>}
       <div className="nt-body">
-        <Ed cls="nt-top" value={n.top} ph="כותרת" ctx={ctx} one onChange={(top) => set({ top })} />
-        {(lead || edit) && <Ed cls="nt-lead" value={lead} ph="שורת פתיחה" ctx={ctx} one onChange={(v) => set({ leadIdx: -1, lead: v })} />}
+        <Ed cls="nt-top" sk="top" k={kk('top')} value={n.top} ph="כותרת" ctx={ctx} one onChange={(top) => set({ top })} />
+        {(lead || edit) && <Ed cls="nt-lead" sk="lead" k={kk('lead')} value={lead} ph="שורת פתיחה" ctx={ctx} one onChange={(v) => set({ leadIdx: -1, lead: v })} />}
 
-        {(n.extra.trim() || edit) && <Ed cls="nt-extra" value={n.extra} ph="אשתנו, אמנו, סבתנו" ctx={ctx} one onChange={(extra) => set({ extra })} />}
+        {(n.extra.trim() || edit) && <Ed cls="nt-extra" sk="extra" k={kk('extra')} value={n.extra} ph="אשתנו, אמנו, סבתנו" ctx={ctx} one onChange={(extra) => set({ extra })} />}
 
-        <div className="nt-name" style={{ fontSize: `calc(var(--s) * ${nameSize(nameLen)})` }}>
+        <div className="nt-name" style={{ fontSize: `calc(var(--s) * ${nameSize(nameLen)} * ${kk('name')})` }}>
           {n.title.trim() && <span>{n.title.trim()} </span>}
-          <Ed tag="span" value={n.name} ph="שם הנפטר/ת" ctx={ctx} one onChange={(name) => set({ name })} />
+          <Ed tag="span" sk="name" value={n.name} ph="שם הנפטר/ת" ctx={ctx} one onChange={(name) => set({ name })} />
           {n.suffix.trim() && <span> {n.suffix.trim()}</span>}
         </div>
 
         {(n.parent.trim() || edit) && (
-          <div className="nt-parent">
+          <div className="nt-parent" style={kv('parent')}>
             <span>{she ? 'בת ' : 'בן '}</span>
-            <Ed tag="span" value={n.parent} ph="שם האב" ctx={ctx} one onChange={(parent) => set({ parent })} />
+            <Ed tag="span" sk="parent" value={n.parent} ph="שם האב" ctx={ctx} one onChange={(parent) => set({ parent })} />
           </div>
         )}
 
@@ -177,19 +178,19 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
         )}
 
         {(n.mourners.trim() || edit) && (
-          <div className="nt-mourners">
-            <Ed tag="span" cls="nt-head" value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
+          <div className="nt-mourners" style={kv('mourners')}>
+            <Ed tag="span" cls="nt-head" sk="mourners" value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
             <span className="nt-head">: </span>
-            <Ed tag="span" cls="nt-small" value={n.mourners} ph="האבלים, למשל: בניו: דוד, יעקב · בנותיו: שרה, לאה" ctx={ctx} onChange={(mourners) => set({ mourners })} />
+            <Ed tag="span" cls="nt-small" sk="mourners" value={n.mourners} ph="האבלים, למשל: בניו: דוד, יעקב · בנותיו: שרה, לאה" ctx={ctx} onChange={(mourners) => set({ mourners })} />
           </div>
         )}
 
         <div className="nt-foot">
-          {(closing || edit) && <Ed cls="nt-closing" value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
+          {(closing || edit) && <Ed cls="nt-closing" sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
-            <div className="nt-sign">
+            <div className="nt-sign" style={kv('sign')}>
               {n.emblem && logo && <img src={logo} alt="" crossOrigin="anonymous" />}
-              <Ed tag="span" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
+              <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
             </div>
           )}
         </div>
@@ -232,7 +233,7 @@ export function useFit(n: Notice, logo: string | null): { fit: number; measurer:
     fit,
     measurer: (
       <div ref={box} className="nt-measure" aria-hidden>
-        <Sheet n={n} a3={false} fit={1} logo={logo} ctx={{ set: () => {}, pick: () => {} }} />
+        <Sheet n={n} a3={false} fit={1} logo={logo} ctx={{ set: () => {}, pick: () => {}, focus: () => {} }} />
       </div>
     ),
   };
