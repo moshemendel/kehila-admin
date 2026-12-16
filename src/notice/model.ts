@@ -64,7 +64,7 @@ export interface Notice {
   /** "ז״ל", "ע״ה"… written after the name. */
   suffix: string;
   parent: string;
-  /** A line above the name: "אשתנו, אמנו, סבתנו". */
+  /** A line above the name: "אשתי, אמנו, סבתנו". */
   extra: string;
   /** Off: no line above the name, also in the preview. */
   extraOn: boolean;
@@ -145,6 +145,9 @@ export const MEMORIAL_CLOSING_LABELS = ['הנכם מוזמנים', 'יהי זכ�
 export const fill = (text: string, g: Gender) => text.replace(/\{g\}/g, g === 'f' ? 'ה' : 'ו');
 
 export const TITLES: Record<Gender, string[]> = { m: ['הרב', 'הרה״ג', 'הר״ר', 'מר'], f: ['מרת', 'הגב׳', 'הרבנית'] };
+/** An example of the line above the name, by the gender of the deceased. */
+export const extraHint = (gender: Notice['gender']) => (gender === 'f' ? 'אשתי, אמנו, סבתנו' : 'בעלי, אבינו, סבנו');
+
 export const SUFFIXES: Record<Gender, string[]> = { m: ['ז״ל', 'ע״ה', 'זצ״ל'], f: ['ע״ה', 'ז״ל'] };
 
 export const TOP: Record<Kind, string> = { death: 'ברוך דיין האמת', memorial: 'אזכרה' };

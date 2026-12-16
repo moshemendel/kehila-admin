@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { JewishDate, HebrewDateFormatter } from 'kosher-zmanim';
 import type { DeathDate } from '../booklet/DeathDatePicker';
-import { closingOf, leadOf, placeColumns, type Notice, type Place } from './model';
+import { closingOf, extraHint, leadOf, placeColumns, type Notice, type Place } from './model';
 import '@fontsource/rubik/400.css';
 import '@fontsource/rubik/700.css';
 import '@fontsource/rubik/900.css';
@@ -264,7 +264,7 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
         {(lead || edit) && <Ed cls={`nt-lead${lit('lead', 'open')}`} sk="lead" k={kk('lead')} value={lead} ph="שורת פתיחה" ctx={ctx} one onChange={(v) => set({ leadIdx: -1, lead: v })} />}
 
         <div className={`nt-death${lit(null, 'death')}`}>
-        {n.extraOn && (n.extra.trim() || edit) && <Ed cls={`nt-extra${lit('extra')}`} sk="extra" k={kk('extra')} value={n.extra} ph="אשתנו, אמנו, סבתנו" ctx={ctx} one onChange={(extra) => set({ extra })} />}
+        {n.extraOn && (n.extra.trim() || edit) && <Ed cls={`nt-extra${lit('extra')}`} sk="extra" k={kk('extra')} value={n.extra} ph={extraHint(n.gender)} ctx={ctx} one onChange={(extra) => set({ extra })} />}
 
         <div className={`nt-name${lit('name')}`} style={{ fontSize: `calc(var(--s) * ${nameSize(nameLen)} * ${kk('name')})` }}>
           {n.title.trim() && <span>{n.title.trim()} </span>}

@@ -6,7 +6,7 @@ import DeathDatePicker from '../booklet/DeathDatePicker';
 import { publishToApp, publishable } from './publish';
 import { sendToApp } from './sendToApp';
 import Sheet, { useFit, type EditCtx, type Notice } from './NoticeSheet';
-import {
+import { extraHint,
   CLOSINGS, CLOSING_LABELS, EMPTY_DATE, LEADS, MEMORIAL_CLOSING_LABELS, MEMORIAL_OCCASIONS,
   PRAYER_NAMES, SLOT_NAMES, SUFFIXES, TITLES, TOP, fill, freeSlot, newNotice, newPlace, prayerText,
   type Place, type PrayerChoice, type PrayerRow, type Slot, type FontKey, type FrameKey, type Kind,
@@ -392,9 +392,9 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
                 </div>
               </div>
               <label className="flex items-center gap-2 text-sm text-slate-600">
-                <input type="checkbox" className="accent-[#1B3A6B]" checked={n.extraOn} onChange={(e) => set({ extraOn: e.target.checked })} />שורה מעל השם (אשתנו, אמנו…)
+                <input type="checkbox" className="accent-[#1B3A6B]" checked={n.extraOn} onChange={(e) => set({ extraOn: e.target.checked })} />שורה מעל השם ({n.gender === 'f' ? 'אשתי, אמנו…' : 'בעלי, אבינו…'})
               </label>
-              {n.extraOn && <Field {...sz('extra')} title="השורה מעל השם" value={n.extra} ph="אשתנו, אמנו, סבתנו" onChange={(extra) => set({ extra })} />}
+              {n.extraOn && <Field {...sz('extra')} title="השורה מעל השם" value={n.extra} ph={extraHint(n.gender)} onChange={(extra) => set({ extra })} />}
               <Field {...sz('name')} title="שם הנפטר/ת" value={n.name} onChange={(name) => set({ name })} />
               <Field {...sz('parent')} title="שם האב / אם" value={n.parent} onChange={(parent) => set({ parent })} />
               {memorial && <DeathDatePicker key={`d${pickerKey}`} value={n.death} onChange={(death) => set({ death })} />}
