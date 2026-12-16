@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, FileText } from 'lucide-react';
 import CouncilServicesEditor from '../components/CouncilServicesEditor';
 
 // The services the religious council offers the bereaved, shown at the top of
@@ -7,7 +7,10 @@ import CouncilServicesEditor from '../components/CouncilServicesEditor';
 export default function MourningServicesPage() {
   return (
     <>
-    <div className="px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8" dir="rtl">
+    <div className="px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 flex flex-wrap gap-2" dir="rtl">
+      <Link to="notice" className="inline-flex items-center gap-2 bg-[#1B3A6B] text-white rounded-xl px-4 py-2 text-sm font-bold">
+        <FileText size={16} />הפקת מודעת אבל
+      </Link>
       <Link to="booklet" className="inline-flex items-center gap-2 bg-[#1B3A6B] text-white rounded-xl px-4 py-2 text-sm font-bold">
         <BookOpen size={16} />הפקת חוברת אזכרה
       </Link>

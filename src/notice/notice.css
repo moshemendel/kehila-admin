@@ -1,0 +1,120 @@
+/* The notice. One unit --u is a millimetre on A4 and 1.414 on A3, so the same
+   layout prints at either size; --fit shrinks the text when a long notice
+   would not fit. Landscape, as notices are posted. */
+.nt-sheet {
+  --u: 1mm; --fit: 1; --s: calc(var(--u) * var(--fit));
+  width: calc(var(--u) * 297); height: calc(var(--u) * 209.6); position: relative; overflow: hidden; flex: none;
+  background: #fff; color: #000; direction: rtl; text-align: center; line-height: 1.35;
+}
+.nt-a3 { --u: 1.41421mm; }
+
+/* Two real typefaces, each with a true heavy weight. */
+.nt-rubik { font-family: 'Rubik', Arial, sans-serif; }
+.nt-rubik .nt-top, .nt-rubik .nt-name { font-weight: 900; }
+.nt-fp { font-size: calc(1em * var(--k, 1)); }
+.nt-serif { font-family: 'Frank Ruhl Libre', 'BookletFrank', serif; }
+.nt-sans { font-family: 'Noto Sans Hebrew', Arial, sans-serif; }
+.nt-serif .nt-top, .nt-serif .nt-name { font-weight: 900; }
+.nt-sans .nt-top, .nt-sans .nt-name { font-weight: 900; }
+.nt-sans .nt-name { letter-spacing: -0.01em; }
+
+/* The frame: a thick rule and a thin one, a double line, or a single fine line. */
+.nt-frame { position: absolute; inset: calc(var(--u) * 6); }
+.nt-f-bold .nt-frame { border: calc(var(--u) * 3.2) solid #000; }
+.nt-f-bold .nt-frame::after { content: ''; position: absolute; inset: calc(var(--u) * 1.8); border: calc(var(--u) * 0.5) solid #000; }
+.nt-f-double .nt-frame { border: calc(var(--u) * 0.9) solid #000; }
+.nt-f-double .nt-frame::after { content: ''; position: absolute; inset: calc(var(--u) * 2); border: calc(var(--u) * 0.9) solid #000; }
+.nt-f-thin .nt-frame { border: calc(var(--u) * 0.6) solid #000; }
+
+.nt-body {
+  position: absolute; inset: calc(var(--u) * 13) calc(var(--u) * 20) calc(var(--u) * 17);
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+}
+.nt-bsd { position: absolute; top: calc(var(--u) * 11); right: calc(var(--u) * 15); font-size: calc(var(--u) * 5); }
+
+.nt-top { font-size: calc(var(--s) * 9.5 * var(--k, 1)); font-weight: 700; margin-bottom: calc(var(--s) * 3); }
+.nt-lead { font-size: calc(var(--s) * 7 * var(--k, 1)); margin-bottom: calc(var(--s) * 4); }
+.nt-name { font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.nt-parent { font-size: calc(var(--s) * 8.5 * var(--k, 1)); margin-top: calc(var(--s) * 2); font-weight: 600; }
+.nt-extra { font-size: calc(var(--s) * 7.5 * var(--k, 1)); margin-bottom: calc(var(--s) * 1.5); }
+.nt-when { font-size: calc(var(--s) * 7.5 * var(--k, 1)); margin-top: calc(var(--s) * 3); }
+
+.nt-head { font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; margin-bottom: calc(var(--s) * 2); }
+.nt-line { font-size: calc(var(--s) * 7.5 * var(--k, 1)); white-space: pre-line; font-weight: 600;}
+.nt-big { font-size: calc(var(--s) * 9.5 * var(--k, 1)); font-weight: 700; }
+.nt-small { font-size: calc(var(--s) * 6.5 * var(--k, 1)); white-space: pre-line; }
+.nt-hours { display: flex; justify-content: center; align-items: flex-start; gap: calc(var(--s) * 2.5); text-align: right; }
+.nt-hours-l { flex: none; }
+.nt-hours-v { min-width: 0; }
+.nt-hours-l, .nt-hours-v { font-size: calc(var(--s) * 7.5 * var(--k, 1)); font-weight: 500; white-space: pre-line; }
+.nt-hours-l { font-weight: 600; }
+/* The label sits beside the first prayer; the rest line up under it. */
+.nt-prayers { display: flex; justify-content: center; align-items: flex-start; gap: calc(var(--s) * 2.5); text-align: right; }
+.nt-prayers-l, .nt-prayers-v { font-size: calc(var(--s) * 7 * var(--k, 1)); white-space: pre-line; }
+.nt-prayers-l { font-weight: 600; flex: none; }
+.nt-prayers-v { font-weight: 500; min-width: 0; display: grid; grid-template-columns: auto auto; column-gap: calc(var(--s) * 4); justify-content: start; }
+.nt-pr { display: contents; }
+.nt-pt { direction: ltr; text-align: left; unicode-bidi: isolate; }
+.nt-pw { grid-column: 1 / -1; }
+.nt-lab { font-weight: 700; }
+.nt-gap { margin-top: calc(var(--s) * 2); }
+
+.nt-cols { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--s) * 8); margin-top: calc(var(--s) * 6); }
+.nt-head-i { font-weight: 600; }
+.nt-funeral .nt-line { font-weight: 500; }
+.nt-funeral { margin-top: calc(var(--s) * 4); max-width: 100%; }
+/* The bottom row has a fixed height and its two blocks are out of the flow: their size never moves anything else. */
+.nt-bottom { flex: none; width: 100%; height: calc(var(--u) * 22); position: relative; margin-top: calc(var(--s) * 4); }
+.nt-bottom-l .nt-mourners { inset-inline-start: auto; inset-inline-end: 0; text-align: left; }
+.nt-bottom-l .nt-sg { inset-inline-end: auto; inset-inline-start: 0; }
+.nt-mourners { position: absolute; bottom: 0; inset-inline-start: 0; width: max-content; max-width: 62%; text-align: right; white-space: pre-line; }
+.nt-mourners .nt-head, .nt-mourners .nt-small { display: block; font-size: calc(var(--s) * 6.5 * var(--k, 1)); }
+.nt-mourners .nt-head { font-size: calc(var(--s) * 8 * var(--k, 1)); margin-bottom: calc(var(--s) * 1); }
+.nt-foot { margin-top: calc(var(--s) * 4); display: flex; flex-direction: column; align-items: center; }
+.nt-closing { font-size: calc(var(--s) * 7 * var(--k, 1)); margin-top: calc(var(--s) * 2); }
+.nt-sg { position: absolute; bottom: 0; inset-inline-end: 0; max-width: 46%; width: max-content; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * 4); }
+.nt-sign { font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; text-align: center; min-width: 0; }
+/* The emblem is out of the flow: its size never moves the text. */
+.nt-emb { position: absolute; width: auto; object-fit: contain; z-index: 1; }
+.nt-emb-tl { top: calc(var(--u) * 13); left: calc(var(--u) * 13); }
+.nt-emb-tr { top: calc(var(--u) * 13); right: calc(var(--u) * 13); }
+.nt-emb-bl { bottom: calc(var(--u) * 13); left: calc(var(--u) * 13); }
+.nt-emb-br { bottom: calc(var(--u) * 13); right: calc(var(--u) * 13); }
+.nt-col, .nt-foot { position: relative; }
+.nt-emb-drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; }
+.nt-emb-drag:active { cursor: grabbing; }
+.nt-drag { position: absolute; top: calc(var(--u) * -4); inset-inline-start: calc(var(--u) * -3); width: calc(var(--u) * 5); height: calc(var(--u) * 5); line-height: calc(var(--u) * 5); font-size: calc(var(--u) * 3.6); text-align: center; border-radius: 50%; background: #1b3a6b; color: #fff; cursor: grab; opacity: 0; touch-action: none; z-index: 2; user-select: none; }
+.nt-col:hover > .nt-drag, .nt-mourners:hover > .nt-drag, .nt-foot:hover > .nt-drag, .nt-sg:hover > .nt-drag, .nt-drag:active { opacity: 1; }
+.nt-drag:active { cursor: grabbing; }
+/* The frame shows which block the grip moves, and the grip names it. */
+.nt-edit .nt-col:hover, .nt-edit .nt-mourners:hover, .nt-edit .nt-foot:hover, .nt-edit .nt-emb-drag:hover {
+  outline: calc(var(--u) * 0.5) dashed #1b3a6b; outline-offset: calc(var(--u) * 1.5);
+}
+.nt-drag::after { content: attr(data-label); position: absolute; top: 50%; inset-inline-start: calc(100% + var(--u) * 1.5); transform: translateY(-50%); white-space: nowrap; background: #1b3a6b; color: #fff; font: 600 calc(var(--u) * 3.2) / 1 'Rubik', Arial, sans-serif; padding: calc(var(--u) * 1) calc(var(--u) * 2); border-radius: calc(var(--u) * 1); pointer-events: none; }
+.nt-death { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+/* The frame that ties a card or a field of the form to its place on the notice. */
+.nt-lit { outline: calc(var(--u) * 0.7) solid #4a86e8; outline-offset: calc(var(--u) * 1.5); background: rgba(74, 134, 232, 0.07); border-radius: calc(var(--u) * 1); }
+.nt-credit { position: absolute; bottom: calc(var(--u) * 12.6); left: 0; right: 0; font-size: calc(var(--u) * 3.2); color: #555; }
+
+/* Editing in place: nothing here changes the layout, and none of it is printed. */
+.nt-ed { outline: none; cursor: text; border-radius: 2px; min-width: 1ch; }
+.nt-ed:hover { box-shadow: 0 0 0 calc(var(--u) * 0.5) rgba(27, 58, 107, 0.35); }
+.nt-ed:focus { box-shadow: 0 0 0 calc(var(--u) * 0.7) #1b3a6b; background: rgba(27, 58, 107, 0.05); }
+.nt-ed:empty::before { content: attr(data-ph); color: #9aa3b2; font-weight: 400; }
+.nt-pick { cursor: pointer; border-radius: 2px; }
+.nt-pick:hover { box-shadow: 0 0 0 calc(var(--u) * 0.5) rgba(27, 58, 107, 0.35); }
+.nt-hint { color: #9aa3b2; }
+
+.nt-measure { position: fixed; top: 0; left: -10000px; visibility: hidden; }
+.nt-print { display: none; }
+.nt-capture { position: fixed; top: 0; left: -10000px; }
+
+@media print {
+  body { background: #fff !important; }
+  body > #root { display: none !important; }
+  .nt-print { display: block; }
+}
+
+/* Frame of the signature block: sized from its children, so it follows a moved emblem. */
+.nt-ov { position: absolute; display: none; pointer-events: none; outline: calc(var(--u) * 0.5) dashed #1b3a6b; outline-offset: calc(var(--u) * 1.5); }
+.nt-edit .nt-sg:hover > .nt-ov { display: block; }

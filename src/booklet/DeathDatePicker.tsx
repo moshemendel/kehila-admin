@@ -60,7 +60,14 @@ function Select({ label, value, onChange, options }: {
   );
 }
 
-export default function DeathDatePicker({ value, onChange }: { value: DeathDate; onChange: (v: DeathDate) => void }) {
+export default function DeathDatePicker({ value, onChange, label = 'תאריך פטירה', sunset = true, ahead = 0 }: {
+  value: DeathDate; onChange: (v: DeathDate) => void;
+  label?: string;
+  /** Ask whether it was after sunset; off for a date that is only announced. */
+  sunset?: boolean;
+  /** Years after the current one the lists reach. */
+  ahead?: number;
+}) {
   const [calendar, setCalendar] = useState<Calendar>('hebrew');
   const [parts, setParts] = useState<Parts>(() => partsOf(value, 'hebrew'));
 
@@ -94,7 +101,7 @@ export default function DeathDatePicker({ value, onChange }: { value: DeathDate;
     else onChange({ date: '', afterSunset });
   };
 
-  const now = calendar === 'civil' ? new Date().getFullYear() : new JewishDate(new Date()).getJewishYear();
+  const now = (calendar === 'civil' ? new Date().getFullYear() : new JewishDate(new Date()).getJewishYear()) + ahead;
   const years = Array.from({ length: YEARS }, (_, i): [number, string] =>
     [now - i, calendar === 'civil' ? String(now - i) : formatter.formatHebrewNumber(now - i)]);
   const months: [number, string][] = calendar === 'civil'
@@ -110,7 +117,7 @@ export default function DeathDatePicker({ value, onChange }: { value: DeathDate;
   return (
     <div className="pt-1">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium text-slate-700">תאריך פטירה</span>
+        <span className="text-sm font-medium text-slate-700">{label}</span>
         <div className="flex bg-slate-100 rounded-xl p-0.5">
           {([['hebrew', 'עברי'], ['civil', 'לועזי']] as const).map(([key, text]) => (
             <button key={key} type="button" aria-pressed={calendar === key} onClick={() => switchTo(key)}
@@ -126,10 +133,12 @@ export default function DeathDatePicker({ value, onChange }: { value: DeathDate;
         <Select label="שנה" value={parts.y} onChange={(y) => pick({ y })} options={years} />
       </div>
       {other && <p className="text-xs text-slate-500 mt-1.5">{calendar === 'hebrew' ? 'בלוח הלועזי' : 'בלוח העברי'}: {other}</p>}
-      <label className="flex items-center gap-2 text-sm text-slate-600 mt-2">
-        <input type="checkbox" className="accent-[#1B3A6B]" checked={value.afterSunset} onChange={(e) => toggleSunset(e.target.checked)} />
-        הפטירה אחרי השקיעה
-      </label>
+      {sunset && (
+        <label className="flex items-center gap-2 text-sm text-slate-600 mt-2">
+          <input type="checkbox" className="accent-[#1B3A6B]" checked={value.afterSunset} onChange={(e) => toggleSunset(e.target.checked)} />
+          הפטירה אחרי השקיעה
+        </label>
+      )}
     </div>
   );
 }
