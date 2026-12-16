@@ -226,7 +226,6 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
     : key === 'sign' || key === 'emblem' || key.startsWith('logo:') ? 'council'
     : 'places';
   const show = (section: string) => {
-    if (section === active) return;
     setActive(section);
     cards[section]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
@@ -528,7 +527,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
 
           {(
             <div ref={cardRef('council')} data-sec="council" className={`${card}${ring('council')}`}>
-              <div className="font-bold text-slate-700 mb-3">{council ? 'המועצה הדתית' : 'חתימה ולוגו'}</div>
+              <div className="font-bold text-slate-700 mb-3">חתימה ולוגו</div>
               <div className="space-y-1.5">
                 {!council && (
                   <div className="flex items-center gap-2">

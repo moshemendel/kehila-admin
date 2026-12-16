@@ -184,6 +184,8 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
       set({ offsets: { ...n.offsets, [key]: { x: r(d.bx + dx / u), y: r(d.by + dy / u) } } });
     },
     onPointerUp: () => { drag.cur = null; },
+    // A click on a logo brings its card forward, like a click on a line of text.
+    onClick: () => { if (key === 'emblem' || key.startsWith('logo:')) ctx!.focus(key); },
     onDoubleClick: () => set({ offsets: Object.fromEntries(Object.entries(n.offsets ?? {}).filter(([k]) => k !== key)) }),
   });
   /** The grip that moves a block of the lower part. */
