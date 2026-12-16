@@ -301,7 +301,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
       <div className="flex flex-col-reverse xl:flex-row gap-6 items-start">
         <div className="w-full xl:w-[22rem] shrink-0 space-y-4"
           onMouseOver={(e) => setHover(hotOf(e.target))} onMouseLeave={() => setHover(null)}
-          onFocus={(e) => setFocused(hotOf(e.target))} onBlur={() => setFocused(null)}>
+          onFocus={(e) => { setFocused(hotOf(e.target)); const sec = (e.target as HTMLElement).closest<HTMLElement>('[data-sec]')?.dataset.sec; if (sec) setActive(sec); }} onBlur={() => setFocused(null)}>
           <div ref={cardRef('open')} data-sec="open" className={`${card}${ring('open')}`}>
             <div className="flex gap-2 mb-3">
               <button type="button" className={chip(!memorial)} onClick={() => setKind('death')}>מודעת אבל</button>
