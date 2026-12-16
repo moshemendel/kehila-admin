@@ -23,21 +23,32 @@ const SHEET_PX = (297 / 25.4) * 96;
 const toIso = (d: Date) =>
   [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 
+/** A time typed as two small number boxes, hours then minutes. Only digits are
+ *  taken, two at most; hours past 23 and minutes past 59 are held at the limit,
+ *  and a lone digit is padded when the box is left. */
 function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [h, m] = value ? value.split(':') : ['', ''];
-  const cls = 'border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white cursor-pointer hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30';
-  const set = (hh: string, mm: string) => onChange(hh ? `${hh}:${mm || '00'}` : '');
+  const [h = '', m = ''] = value ? value.split(':') : [];
+  const minutes = useRef<HTMLInputElement>(null);
+  const cls = 'w-16 border border-slate-200 rounded-xl px-2 py-2 text-sm text-center bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30 disabled:opacity-40';
+  const digits = (v: string, max: number) => {
+    const d = v.replace(/\D/g, '').slice(0, 2);
+    return d !== '' && Number(d) > max ? String(max) : d;
+  };
+  const pad = (v: string) => (v === '' ? v : v.padStart(2, '0'));
+  const setHours = (v: string) => {
+    const d = digits(v, 23);
+    onChange(d ? `${d}:${m}` : '');
+    // after the render, so leaving the hours box tidies the new value, not the old one
+    if (d.length === 2) setTimeout(() => minutes.current?.focus(), 0);
+  };
+  const tidy = () => { if (h) onChange(`${pad(h)}:${pad(m) || '00'}`); };
   return (
     <div className="flex items-center gap-2" dir="ltr">
-      <select aria-label="שעה" className={cls} value={h ?? ''} onChange={(e) => set(e.target.value, m)}>
-        {!h && <option value="" disabled>שעה</option>}
-        {Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((x) => <option key={x}>{x}</option>)}
-      </select>
+      <input aria-label="שעה" inputMode="numeric" autoComplete="off" placeholder="שעה" className={cls} value={h}
+        onChange={(e) => setHours(e.target.value)} onBlur={tidy} onFocus={(e) => e.target.select()} />
       <span className="text-slate-400">:</span>
-      <select aria-label="דקות" className={cls} value={m ?? ''} onChange={(e) => set(h, e.target.value)}>
-        {!m && <option value="" disabled>דק׳</option>}
-        {Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0')).map((x) => <option key={x}>{x}</option>)}
-      </select>
+      <input ref={minutes} aria-label="דקות" inputMode="numeric" autoComplete="off" placeholder="דק׳" className={cls} value={m} disabled={!h}
+        onChange={(e) => onChange(`${h}:${digits(e.target.value, 59)}`)} onBlur={tidy} onFocus={(e) => e.target.select()} />
       {value && <button type="button" className="text-xs text-slate-400 hover:text-slate-600" onClick={() => onChange('')}>נקה</button>}
     </div>
   );
