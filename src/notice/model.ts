@@ -92,17 +92,15 @@ export const CLOSINGS: Record<Kind, string[]> = {
     'המקום ינחם אתכם בתוך שאר אבלי ציון וירושלים',
     'יהי זכר{g} ברוך',
     'ה׳ נתן וה׳ לקח, יהי שם ה׳ מבורך',
-    '',
   ],
   memorial: [
     'הנכם מוזמנים להשתתף',
     'יהי זכר{g} ברוך',
     'תהא נשמת{g} צרורה בצרור החיים',
-    '',
   ],
 };
-export const CLOSING_LABELS = ['נחמה (ברירת מחדל)', 'יהי זכרו ברוך', 'ה׳ נתן וה׳ לקח', 'ללא'];
-export const MEMORIAL_CLOSING_LABELS = ['הנכם מוזמנים', 'יהי זכרו ברוך', 'תהא נשמתו צרורה', 'ללא'];
+export const CLOSING_LABELS = ['נחמה (ברירת מחדל)', 'יהי זכרו ברוך', 'ה׳ נתן וה׳ לקח'];
+export const MEMORIAL_CLOSING_LABELS = ['הנכם מוזמנים', 'יהי זכרו ברוך', 'תהא נשמתו צרורה'];
 
 export const fill = (text: string, g: Gender) => text.replace(/\{g\}/g, g === 'f' ? 'ה' : 'ו');
 
