@@ -39,7 +39,7 @@ const minutesOf = (t: string) => { const [h, m] = t.split(':').map(Number); retu
 
 /** Prayers are printed in the order of the day, whatever order they were added in. */
 export const prayerText = (rows: PrayerRow[]) =>
-  [...rows].filter((r) => r.time).sort((a, b) => minutesOf(a.time) - minutesOf(b.time)).map((r) => `${PRAYER_NAMES[r.kind]}: ${r.time}`).join('\n');
+  [...rows].filter((r) => r.time).sort((a, b) => minutesOf(a.time) - minutesOf(b.time)).map((r) => `${PRAYER_NAMES[r.kind]}: ${r.time.replace(/:$/, '')}`).join('\n');
 
 /** Each place's column in the three-column row, a clash moved to the next free one. */
 export const placeColumns = (places: Place[]): Map<string, number> => {

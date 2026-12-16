@@ -56,7 +56,13 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
       moving.current = false;
     }, 0);
   };
-  const tidy = () => { if (h && !moving.current) onChange(`${pad(h)}:${pad(m) || '00'}`); };
+  // Leaving the time pads it and fills empty minutes with 00; moving between the
+  // two boxes only pads the box that was left, so the minutes can be typed.
+  const tidy = (e: React.FocusEvent<HTMLInputElement>) => {
+    if (!h || moving.current) return;
+    const within = e.relatedTarget === minutes.current || e.relatedTarget === hours.current;
+    onChange(`${pad(h)}:${within ? pad(m) : pad(m) || '00'}`);
+  };
   return (
     <div className="flex items-center gap-2" dir="ltr">
       <input ref={hours} aria-label="שעה" inputMode="numeric" autoComplete="off" placeholder="שעה" className={cls} value={h}

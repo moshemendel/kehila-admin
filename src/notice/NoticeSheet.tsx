@@ -121,7 +121,7 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
         {(funeral || n.funeralTime || edit) && <span> </span>}
         <span {...pick('funeral')}>
           {funeral ? `ב${hebrewLine(n.funeral, true)} · ${civilShort(funeral)}` : edit && !n.funeralTime ? <span className="nt-hint">תאריך</span> : ''}
-          {n.funeralTime && `${funeral ? ' · ' : ''}בשעה ${n.funeralTime}`}
+          {n.funeralTime && `${funeral ? ' · ' : ''}בשעה ${n.funeralTime.replace(/:$/, '')}`}
         </span>
         {!n.placeOwnLine && (n.funeralPlace.trim() || edit) && <><span> · </span>{placeEd(false)}</>}
         {memorial && (n.phone.trim() || edit) && (
