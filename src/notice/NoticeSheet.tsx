@@ -149,7 +149,7 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
     hot && (hot === key || (section && hot === `sec:${section}`)) ? ' nt-lit' : '';
   const kk = (key: string) => n.sizes?.[key] ?? 1;
   // A drag in progress; a plain holder, since it is only read from pointer events.
-  const [drag] = useState<{ cur: { key: string; sx: number; sy: number; bx: number; by: number } | null }>(() => ({ cur: null }));
+  const [drag] = useState<{ cur: { key: string; sx: number; sy: number; bx: number; by: number; lim: { minX: number; maxX: number; minY: number; maxY: number } | null } | null }>(() => ({ cur: null }));
   const moved = (key: string): React.CSSProperties | undefined => {
     const o = n.offsets?.[key];
     return o && (o.x || o.y) ? { transform: `translate(calc(var(--u) * ${o.x}), calc(var(--u) * ${o.y}))` } : undefined;
@@ -160,14 +160,27 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       const b = n.offsets?.[key] ?? { x: 0, y: 0 };
-      drag.cur = { key, sx: e.clientX, sy: e.clientY, bx: b.x, by: b.y };
+      // How far the block may move before it reaches the inner line of the frame, in screen pixels.
+      const el = e.currentTarget, block = el.classList.contains('nt-drag') ? el.parentElement! : el;
+      const kids = block === el ? [block] : Array.from(block.children).filter((c) => !c.classList.contains('nt-drag') && !c.classList.contains('nt-ov'));
+      const rs = kids.map((c) => c.getBoundingClientRect());
+      const fr = el.closest('.nt-sheet')?.querySelector('.nt-frame')?.getBoundingClientRect();
+      const pad = (ctx!.unit || 1) * 5.5;
+      const lim = fr ? {
+        minX: fr.left + pad - Math.min(...rs.map((r) => r.left)), maxX: fr.right - pad - Math.max(...rs.map((r) => r.right)),
+        minY: fr.top + pad - Math.min(...rs.map((r) => r.top)), maxY: fr.bottom - pad - Math.max(...rs.map((r) => r.bottom)),
+      } : null;
+      drag.cur = { key, sx: e.clientX, sy: e.clientY, bx: b.x, by: b.y, lim };
     },
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
       const d = drag.cur;
       if (!d || d.key !== key) return;
       const u = ctx!.unit || 1;
       const r = (v: number) => Math.round(v * 2) / 2;
-      set({ offsets: { ...n.offsets, [key]: { x: r(d.bx + (e.clientX - d.sx) / u), y: r(d.by + (e.clientY - d.sy) / u) } } });
+      const c = (v: number, lo: number, hi: number) => Math.min(Math.max(v, Math.min(lo, 0)), Math.max(hi, 0));
+      const dx = d.lim ? c(e.clientX - d.sx, d.lim.minX, d.lim.maxX) : e.clientX - d.sx;
+      const dy = d.lim ? c(e.clientY - d.sy, d.lim.minY, d.lim.maxY) : e.clientY - d.sy;
+      set({ offsets: { ...n.offsets, [key]: { x: r(d.bx + dx / u), y: r(d.by + dy / u) } } });
     },
     onPointerUp: () => { drag.cur = null; },
     onDoubleClick: () => set({ offsets: Object.fromEntries(Object.entries(n.offsets ?? {}).filter(([k]) => k !== key)) }),
