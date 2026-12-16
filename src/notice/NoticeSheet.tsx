@@ -177,7 +177,8 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
       if (!d || d.key !== key) return;
       const u = ctx!.unit || 1;
       const r = (v: number) => Math.round(v * 2) / 2;
-      const c = (v: number, lo: number, hi: number) => Math.min(Math.max(v, Math.min(lo, 0)), Math.max(hi, 0));
+      // A block wider than the frame has no room to fit: let it move within its overhang so it never gets stuck.
+      const c = (v: number, lo: number, hi: number) => (lo > hi ? Math.min(Math.max(v, hi), lo) : Math.min(Math.max(v, Math.min(lo, 0)), Math.max(hi, 0)));
       const dx = d.lim ? c(e.clientX - d.sx, d.lim.minX, d.lim.maxX) : e.clientX - d.sx;
       const dy = d.lim ? c(e.clientY - d.sy, d.lim.minY, d.lim.maxY) : e.clientY - d.sy;
       set({ offsets: { ...n.offsets, [key]: { x: r(d.bx + dx / u), y: r(d.by + dy / u) } } });
