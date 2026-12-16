@@ -226,11 +226,11 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
           {n.closingOn !== false && (closing || edit) && <Ed cls="nt-closing" sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
         </div>
 
-        <div className="nt-bottom">
-          {n.mournersOn !== false && (n.mourners.trim() || edit) && (
+        <div className={`nt-bottom${n.mournersSide === 'left' ? ' nt-bottom-l' : ''}`}>
+          {(
           <div className="nt-mourners" style={kv('mourners')}>
             <Ed cls="nt-head" sk="mourners" value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
-            <Ed cls="nt-small" sk="mourners" value={n.mourners} ph="שמות האבלים" ctx={ctx} onChange={(mourners) => set({ mourners })} />
+            {n.mournersOn !== false && (n.mourners.trim() || edit) && <Ed cls="nt-small" sk="mourners" value={n.mourners} ph="שמות האבלים" ctx={ctx} onChange={(mourners) => set({ mourners })} />}
           </div>
         )}
 

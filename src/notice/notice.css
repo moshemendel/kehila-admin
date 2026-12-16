@@ -64,6 +64,9 @@
 .nt-funeral .nt-line { font-weight: 500; }
 .nt-funeral { margin-top: calc(var(--s) * 4); max-width: 100%; }
 .nt-bottom { width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: calc(var(--s) * 8); margin-top: calc(var(--s) * 4); }
+.nt-bottom-l { flex-direction: row-reverse; }
+.nt-bottom-l .nt-mourners { text-align: left; }
+.nt-bottom-l .nt-sign { margin-inline-start: 0; margin-inline-end: auto; }
 .nt-mourners { flex: 1 1 0; min-width: 0; text-align: right; white-space: pre-line; }
 .nt-mourners .nt-head, .nt-mourners .nt-small { display: block; font-size: calc(var(--s) * 6.5 * var(--k, 1)); }
 .nt-mourners .nt-head { font-size: calc(var(--s) * 8 * var(--k, 1)); margin-bottom: calc(var(--s) * 1); }
