@@ -127,16 +127,16 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
   const [pickerKey, setPickerKey] = useState(0);
   const [busy, setBusy] = useState('');
   const [done, setDone] = useState('');
-  const [active, setActive] = useState<'death' | 'funeral' | null>(null);
+  const [active, setActive] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0.6);
   const [line, setLine] = useState('');
   const [otherDay, setOtherDay] = useState(false);
   const [published, setPublished] = useState(0);
   const capture = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const deathCard = useRef<HTMLDivElement>(null);
-  const funeralCard = useRef<HTMLDivElement>(null);
-  const placesCard = useRef<HTMLDivElement>(null);
+  // The side cards by section, filled as they mount; only read from click handlers.
+  const [cards] = useState<Record<string, HTMLDivElement | null>>(() => ({}));
+  const cardRef = (k: string) => (el: HTMLDivElement | null) => { cards[k] = el; };
   const set = (p: Partial<Notice>) => setN((x) => ({ ...x, ...p }));
   const { fit, measurer } = useFit(n);
   const ready = n.name.trim() !== '';
@@ -159,15 +159,24 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
     return () => ro.disconnect();
   }, []);
 
+  // The card a line of the notice belongs to, and which one a click on the notice brings forward.
+  const sectionOf = (key: string) =>
+    ['top', 'lead', 'closing'].includes(key) ? 'open'
+    : ['extra', 'name', 'parent'].includes(key) ? 'death'
+    : key === 'funeral' || key === 'fplace' ? 'funeral'
+    : key.startsWith('mourners') ? 'mourners'
+    : key === 'sign' || key === 'emblem' ? 'council'
+    : 'places';
+  const show = (section: string) => {
+    if (section === active) return;
+    setActive(section);
+    cards[section]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
   const ctx: EditCtx = {
     set: (p) => setN((x) => ({ ...x, ...p })),
-    focus: setLine,
+    focus: (key) => { setLine(key); show(sectionOf(key)); },
     unit: zoom * (96 / 25.4),
-    pick: (which) => {
-      setActive(which === 'places' ? null : which);
-      (which === 'death' ? deathCard : which === 'places' ? placesCard : funeralCard).current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => setActive(null), 1800);
-    },
+    pick: show,
   };
 
   const setGender = (gender: 'm' | 'f') =>
@@ -267,7 +276,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
 
   const leadOptions = LEADS[n.kind];
   const closingLabels = memorial ? MEMORIAL_CLOSING_LABELS : CLOSING_LABELS;
-  const ring = (w: 'death' | 'funeral') => (active === w ? ' ring-2 ring-[#1B3A6B] shadow-lg' : '');
+  const ring = (w: string) => (active === w ? ' ring-2 ring-[#1B3A6B] shadow-lg' : '');
 
   return (
     <div className="p-4 sm:p-6 lg:p-8" dir="rtl">
@@ -281,7 +290,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
 
       <div className="flex flex-col-reverse xl:flex-row gap-6 items-start">
         <div className="w-full xl:w-[22rem] shrink-0 space-y-4">
-          <div className={card}>
+          <div ref={cardRef('open')} className={`${card}${ring('open')}`}>
             <div className="flex gap-2 mb-3">
               <button type="button" className={chip(!memorial)} onClick={() => setKind('death')}>מודעת אבל</button>
               <button type="button" className={chip(memorial)} onClick={() => setKind('memorial')}>מודעת אזכרה</button>
@@ -307,7 +316,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
             )}
           </div>
 
-          <div ref={deathCard} className={`${card}${ring('death')}`}>
+          <div ref={cardRef('death')} className={`${card}${ring('death')}`}>
             <div className="font-bold text-slate-700 mb-3">הנפטר/ת</div>
             <div className="space-y-2">
               <div className="flex gap-2">
@@ -336,7 +345,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
             </div>
           </div>
 
-          <div ref={funeralCard} className={`${card}${ring('funeral')}`}>
+          <div ref={cardRef('funeral')} className={`${card}${ring('funeral')}`}>
             <div className="font-bold text-slate-700 mb-3">{memorial ? 'מועד האזכרה' : 'ההלוויה'}</div>
             <div className="space-y-2">
                 <div className="flex items-center justify-between"><span className={label}>גודל שורת ההלוויה</span><Stepper {...sz('funeral')} /></div>
@@ -361,7 +370,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           </div>
 
           {!memorial && (
-            <div ref={placesCard} className={card}>
+            <div ref={cardRef('places')} className={`${card}${ring('places')}`}>
               <div className="font-bold text-slate-700 mb-1">מקומות ישיבה</div>
               <p className="text-xs text-slate-500 mb-3">מועד ההלוויה מופיע במרכז, מתחת לשם. לכל מקום בוחרים אם יופיע מימין, באמצע או משמאל. אפשר למלא כאן או להקליד ישירות על המודעה.</p>
               {n.places.map((p, i) => (
@@ -417,7 +426,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
             </div>
           )}
 
-          <div className={card}>
+          <div ref={cardRef('mourners')} className={`${card}${ring('mourners')}`}>
             <div className="font-bold text-slate-700 mb-3">האבלים</div>
             <div className="space-y-2">
               <Field {...sz('mourners.h')} title="כותרת" value={n.heads.mourners ?? (memorial ? 'המשפחה' : 'המשפחה האבלה')} onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
@@ -441,7 +450,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           </div>
 
           {council && (
-            <div className={card}>
+            <div ref={cardRef('council')} className={`${card}${ring('council')}`}>
               <div className="font-bold text-slate-700 mb-3">המועצה הדתית</div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
