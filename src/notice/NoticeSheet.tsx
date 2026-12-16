@@ -19,7 +19,7 @@ export type { Notice };
 /** What the sheet needs to be edited in place; without it the sheet is plain. */
 export interface EditCtx {
   set: (patch: Partial<Notice>) => void;
-  pick: (which: 'death' | 'funeral') => void;
+  pick: (which: 'death' | 'funeral' | 'places') => void;
   /** The line that has the caret, so its size can be changed. */
   focus: (key: string) => void;
 }
@@ -59,6 +59,12 @@ const rangesRead = (text: string) =>
 
 /** A piece of text. Plain on paper; on screen it is typed into directly. Its
  *  text is written to the page only when it differs, so the caret stays put. */
+/** "שחרית: 07:00" into its name and its time; a line without a time stays whole. */
+const prayerLine = (line: string): { name: string; time?: string } => {
+  const m = line.trim().match(/^(.*?)[:\s]+(\d{1,2}:\d{2}(?:\s*[-–]\s*\d{1,2}:\d{2})?)$/u);
+  return m ? { name: m[1].trim().replace(/:$/, ''), time: m[2].replace(/\s*[-–]\s*/, '–') } : { name: line.trim() };
+};
+
 /** Each time range on a line of its own, however the ranges were separated. */
 const RANGE = '\\d{1,2}:\\d{2}\\s*[-–]\\s*\\d{1,2}:\\d{2}';
 const rangesApart = (text: string) =>
@@ -147,7 +153,21 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
             <Ed cls="nt-hours-v" fmt={rangesApart} sk={`${id}.h`} k={kk(`${id}.h`)} value={p.hours} ph="שעות ניחום" ctx={ctx} onChange={(hours) => setPlace(id, { hours })} />
           </div>
         )}
-        {p.prayersOn !== false && (p.prayers.trim() || edit) && <Ed cls="nt-small nt-gap" sk={`${id}.p`} k={kk(`${id}.p`)} value={p.prayers} ph="זמני תפילה, שורה לכל תפילה" ctx={ctx} onChange={(prayers) => setPlace(id, { prayers })} />}
+        {p.prayersOn !== false && (p.prayers.trim() || edit) && (
+          <div className="nt-prayers nt-gap">
+            {p.prayers.trim() && <span className="nt-prayers-l" style={kv(`${id}.p`)}>זמני תפילות:</span>}
+            <div className={`nt-prayers-v${edit ? ' nt-pick' : ''}`} style={kv(`${id}.p`)} onClick={edit ? () => { ctx!.pick('places'); ctx!.focus(`${id}.p`); } : undefined}>
+              {p.prayers.trim()
+                ? p.prayers.split('\n').filter((l) => l.trim()).map((l, i) => {
+                    const r = prayerLine(l);
+                    return r.time
+                      ? <div className="nt-pr" key={i}><span>{r.name}</span><span className="nt-pt">{r.time}</span></div>
+                      : <div className="nt-pr nt-pw" key={i}>{r.name}</div>;
+                  })
+                : <span className="nt-hint">זמני תפילות — ממלאים בטופס</span>}
+            </div>
+          </div>
+        )}
         {p.phoneOn && (p.phone.trim() || edit) && (
           <div className="nt-line nt-gap">
             <span className="nt-lab">טלפון:</span> <Ed tag="span" value={p.phone} ph="טלפון" ctx={ctx} one onChange={(phone) => setPlace(id, { phone })} />

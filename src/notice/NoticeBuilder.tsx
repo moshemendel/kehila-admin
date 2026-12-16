@@ -130,6 +130,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuild
   const wrap = useRef<HTMLDivElement>(null);
   const deathCard = useRef<HTMLDivElement>(null);
   const funeralCard = useRef<HTMLDivElement>(null);
+  const placesCard = useRef<HTMLDivElement>(null);
   const set = (p: Partial<Notice>) => setN((x) => ({ ...x, ...p }));
   const { fit, measurer } = useFit(n, logoUrl);
   const ready = n.name.trim() !== '';
@@ -156,8 +157,8 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuild
     set: (p) => setN((x) => ({ ...x, ...p })),
     focus: setLine,
     pick: (which) => {
-      setActive(which);
-      (which === 'death' ? deathCard : funeralCard).current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setActive(which === 'places' ? null : which);
+      (which === 'death' ? deathCard : which === 'places' ? placesCard : funeralCard).current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setTimeout(() => setActive(null), 1800);
     },
   };
@@ -353,7 +354,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuild
           </div>
 
           {!memorial && (
-            <div className={card}>
+            <div ref={placesCard} className={card}>
               <div className="font-bold text-slate-700 mb-1">מקומות ישיבה</div>
               <p className="text-xs text-slate-500 mb-3">מועד ההלוויה מופיע במרכז, מתחת לשם. לכל מקום בוחרים אם יופיע מימין, באמצע או משמאל. אפשר למלא כאן או להקליד ישירות על המודעה.</p>
               {n.places.map((p, i) => (

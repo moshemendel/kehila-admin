@@ -43,9 +43,19 @@
 .nt-line { font-size: calc(var(--s) * 7.5 * var(--k, 1)); white-space: pre-line; font-weight: 600;}
 .nt-big { font-size: calc(var(--s) * 9.5 * var(--k, 1)); font-weight: 700; }
 .nt-small { font-size: calc(var(--s) * 6.5 * var(--k, 1)); white-space: pre-line; }
-.nt-hours { text-align: center; }
+.nt-hours { display: flex; justify-content: center; align-items: flex-start; gap: calc(var(--s) * 2.5); text-align: right; }
+.nt-hours-l { flex: none; }
+.nt-hours-v { min-width: 0; }
 .nt-hours-l, .nt-hours-v { font-size: calc(var(--s) * 7.5 * var(--k, 1)); font-weight: 500; white-space: pre-line; }
 .nt-hours-l { font-weight: 600; }
+/* The label sits beside the first prayer; the rest line up under it. */
+.nt-prayers { display: flex; justify-content: center; align-items: flex-start; gap: calc(var(--s) * 2.5); text-align: right; }
+.nt-prayers-l, .nt-prayers-v { font-size: calc(var(--s) * 7 * var(--k, 1)); white-space: pre-line; }
+.nt-prayers-l { font-weight: 600; flex: none; }
+.nt-prayers-v { font-weight: 500; min-width: 0; display: grid; grid-template-columns: auto auto; column-gap: calc(var(--s) * 4); justify-content: start; }
+.nt-pr { display: contents; }
+.nt-pt { direction: ltr; text-align: left; unicode-bidi: isolate; }
+.nt-pw { grid-column: 1 / -1; }
 .nt-lab { font-weight: 700; }
 .nt-gap { margin-top: calc(var(--s) * 2); }
 
