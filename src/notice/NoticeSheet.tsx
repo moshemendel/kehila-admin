@@ -93,7 +93,7 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
   const lead = leadOf(n);
   const closing = closingOf(n);
   const heads = {
-    funeral: n.heads.funeral ?? (memorial ? 'האזכרה תתקיים ב' : funeral ? 'ההלוויה תתקיים ב' : 'ההלוויה'),
+    funeral: n.heads.funeral?.replace(/\s*ב$/u, '') ?? (memorial ? 'האזכרה תתקיים' : funeral ? 'ההלוויה תתקיים' : 'ההלוויה'),
     mourners: n.heads.mourners ?? (memorial ? 'המשפחה' : 'המשפחה האבלה'),
   };
   const nameLen = [n.title, n.name || 'שם הנפטר', n.suffix].join(' ').length;
@@ -106,9 +106,9 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
   const funeralBlock = hasFuneral && (
     <div className="nt-funeral nt-line" style={kv('funeral')}>
       <Ed tag="span" cls="nt-head-i" value={heads.funeral} ph="כותרת" ctx={ctx} one sk="funeral" onChange={(v) => set({ heads: { ...n.heads, funeral: v } })} />
-      {(funeral || n.funeralTime || edit) && <span>{heads.funeral.trim()}</span>}
+      {(funeral || n.funeralTime || edit) && <span> </span>}
       <span {...pick('funeral')}>
-        {funeral ? `${hebrewLine(n.funeral, false)} · ${civilShort(funeral)}` : edit && !n.funeralTime ? <span className="nt-hint">תאריך</span> : ''}
+        {funeral ? `ב${hebrewLine(n.funeral, false)} · ${civilShort(funeral)}` : edit && !n.funeralTime ? <span className="nt-hint">תאריך</span> : ''}
         {n.funeralTime && `${funeral ? ' · ' : ''}בשעה ${n.funeralTime}`}
       </span>
       {(n.funeralPlace.trim() || edit) && <span> · </span>}
@@ -177,7 +177,12 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
           </div>
         )}
 
-        {(n.mourners.trim() || edit) && (
+        <div className="nt-foot">
+          {(closing || edit) && <Ed cls="nt-closing" sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
+        </div>
+
+        <div className="nt-bottom">
+          {(n.mourners.trim() || edit) && (
           <div className="nt-mourners" style={kv('mourners')}>
             <Ed tag="span" cls="nt-head" sk="mourners" value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
             <span className="nt-head">: </span>
@@ -185,8 +190,6 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
           </div>
         )}
 
-        <div className="nt-foot">
-          {(closing || edit) && <Ed cls="nt-closing" sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
             <div className="nt-sign" style={kv('sign')}>
               {n.emblem && logo && <img src={logo} alt="" crossOrigin="anonymous" />}
