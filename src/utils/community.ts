@@ -5,8 +5,7 @@
  * synagogues/{id}/private/community.adminUids are the ones it lets in.
  */
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp,
-  updateDoc, where, writeBatch,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { HebrewDateFormatter, JewishCalendar } from 'kosher-zmanim';
@@ -217,3 +216,66 @@ export const editPaidCharge = (synId: string, id: string, payment: Payment, note
 
 /** For good. The rules allow it for a paid charge only. */
 export const deleteCharge = (synId: string, id: string) => deleteDoc(doc(charges(synId), id));
+
+// ── Service providers and what was paid them ─────────────────────────────────
+export type ProviderRole = 'rav' | 'chazan' | 'teacher' | 'cleaner' | 'other';
+/** synagogues/{id}/providers: someone the shul pays. */
+export interface Provider {
+  id: string;
+  name: string;
+  role: ProviderRole;
+  phone: string;
+  monthlyAgorot: number; // the agreed monthly sum; 0 = none
+}
+
+export type ExpenseCategory = 'provider' | 'kiddush' | 'shopping' | 'cleaning' | 'maintenance' | 'utilities' | 'other';
+/** synagogues/{id}/expenses: money already spent. */
+export interface Expense {
+  id: string;
+  category: ExpenseCategory;
+  payee: string;         // the provider's name, kept, or what was bought and where
+  providerId: string;    // '' unless paid to a listed provider
+  amountAgorot: number;
+  date: string;          // "YYYY-MM-DD"
+  method: PaidMethod;
+  note: string;
+  paidBy: string;        // who paid out of their own pocket; '' = the shul
+  reimbursed: boolean;   // meaningful only with paidBy
+}
+export const EXPENSE_CATEGORIES: Record<ExpenseCategory, string> = {
+  provider: 'נותני שירות', kiddush: 'כיבוד וקידוש', shopping: 'קניות', cleaning: 'ניקיון וציוד',
+  maintenance: 'תחזוקה ותיקונים', utilities: 'חשמל ומים', other: 'אחר',
+};
+export const PROVIDER_ROLES: Record<ProviderRole, string> = {
+  rav: 'רב', chazan: 'חזן / בעל קורא', teacher: 'מוסר שיעור', cleaner: 'ניקיון', other: 'אחר',
+};
+
+const providers = (synId: string) => collection(db, 'synagogues', synId, 'providers');
+
+export const watchProviders = (synId: string, cb: (list: Provider[]) => void, onError: () => void) =>
+  onSnapshot(providers(synId), (s) => cb(
+    s.docs.map((d) => ({ id: d.id, ...d.data() } as Provider))
+      .sort((a, b) => a.name.localeCompare(b.name, 'he')),
+  ), onError);
+
+/** `id` null adds a new one. */
+export function saveProvider(synId: string, id: string | null, data: Omit<Provider, 'id'>) {
+  const record = { ...data, updatedAt: serverTimestamp() };
+  return id ? updateDoc(doc(providers(synId), id), record) : addDoc(providers(synId), record);
+}
+export const deleteProvider = (synId: string, id: string) => deleteDoc(doc(providers(synId), id));
+
+const expenses = (synId: string) => collection(db, 'synagogues', synId, 'expenses');
+
+/** Newest first. */
+export const watchExpenses = (synId: string, cb: (list: Expense[]) => void, onError: () => void) =>
+  onSnapshot(expenses(synId), (s) => cb(
+    s.docs.map((d) => ({ id: d.id, ...d.data() } as Expense))
+      .sort((a, b) => b.date.localeCompare(a.date)),
+  ), onError);
+
+export const addExpense = (synId: string, createdBy: string, data: Omit<Expense, 'id'>) =>
+  addDoc(expenses(synId), { ...data, createdBy, createdAt: serverTimestamp() });
+export const setExpenseReimbursed = (synId: string, id: string, reimbursed: boolean) =>
+  updateDoc(doc(expenses(synId), id), { reimbursed });
+export const deleteExpense = (synId: string, id: string) => deleteDoc(doc(expenses(synId), id));

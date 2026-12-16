@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import Modal from './Modal';
+import MemorialsCard from './MemorialsCard';
+import ExpensesSection from './ExpensesSection';
 import { inp, lbl } from './formStyles';
 import { appConfirm, appAlert, appError } from '../utils/dialogs';
 import {
@@ -11,9 +13,11 @@ import {
   toAgorot, toDateKey, updateMember, watchCharges, watchMembers, watchMessages,
 } from '../utils/community';
 
-type Section = 'members' | 'messages' | 'charges';
+type Section = 'members' | 'messages' | 'charges' | 'memorials' | 'expenses';
 const SECTIONS: { key: Section; label: string }[] = [
   { key: 'members', label: 'מתפללים' }, { key: 'messages', label: 'הודעות' }, { key: 'charges', label: 'עליות, נדרים ותשלומים' },
+  { key: 'memorials', label: 'אזכרות' },
+  { key: 'expenses', label: 'הוצאות' },
 ];
 
 const btn = 'px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-40';
@@ -75,6 +79,8 @@ export default function CommunityManager({ synagogueId }: { synagogueId: string 
           </button>
         ))}
       </div>
+      {section === 'expenses' && <ExpensesSection synId={synagogueId} uid={firebaseUser!.uid} />}
+      {section === 'memorials' && <MemorialsCard synagogueId={synagogueId} />}
       {section === 'members' && <MembersSection synId={synagogueId} members={members} />}
       {section === 'messages' && <MessagesSection synId={synagogueId} members={members} messages={messages} />}
       {section === 'charges' && <ChargesSection synId={synagogueId} members={members} charges={charges} uid={firebaseUser!.uid} />}
