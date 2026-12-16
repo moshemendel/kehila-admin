@@ -29,6 +29,8 @@ const toIso = (d: Date) =>
 function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [h = '', m = ''] = value ? value.split(':') : [];
   const minutes = useRef<HTMLInputElement>(null);
+  const hours = useRef<HTMLInputElement>(null);
+  const moving = useRef(false);
   const cls = 'w-16 border border-slate-200 rounded-xl px-2 py-2 text-sm text-center bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30 disabled:opacity-40';
   const digits = (v: string, max: number) => {
     const d = v.replace(/\D/g, '').slice(0, 2);
@@ -41,13 +43,26 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
     // after the render, so leaving the hours box tidies the new value, not the old one
     if (d.length === 2) setTimeout(() => minutes.current?.focus(), 0);
   };
-  const tidy = () => { if (h) onChange(`${pad(h)}:${pad(m) || '00'}`); };
+  // Backspace in empty minutes carries on into the hours.
+  const backIntoHours = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Backspace' || m !== '') return;
+    e.preventDefault();
+    moving.current = true;
+    onChange(h.length > 1 ? `${h.slice(0, -1)}:` : '');
+    setTimeout(() => {
+      const el = hours.current;
+      el?.focus();
+      el?.setSelectionRange(el.value.length, el.value.length);
+      moving.current = false;
+    }, 0);
+  };
+  const tidy = () => { if (h && !moving.current) onChange(`${pad(h)}:${pad(m) || '00'}`); };
   return (
     <div className="flex items-center gap-2" dir="ltr">
-      <input aria-label="שעה" inputMode="numeric" autoComplete="off" placeholder="שעה" className={cls} value={h}
+      <input ref={hours} aria-label="שעה" inputMode="numeric" autoComplete="off" placeholder="שעה" className={cls} value={h}
         onChange={(e) => setHours(e.target.value)} onBlur={tidy} onFocus={(e) => e.target.select()} />
       <span className="text-slate-400">:</span>
-      <input ref={minutes} aria-label="דקות" inputMode="numeric" autoComplete="off" placeholder="דק׳" className={cls} value={m} disabled={!h}
+      <input ref={minutes} aria-label="דקות" inputMode="numeric" autoComplete="off" placeholder="דק׳" className={cls} value={m} disabled={!h} onKeyDown={backIntoHours}
         onChange={(e) => onChange(`${h}:${digits(e.target.value, 59)}`)} onBlur={tidy} onFocus={(e) => e.target.select()} />
       {value && <button type="button" className="text-xs text-slate-400 hover:text-slate-600" onClick={() => onChange('')}>נקה</button>}
     </div>
