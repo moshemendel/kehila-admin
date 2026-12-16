@@ -74,8 +74,9 @@
 .nt-closing { font-size: calc(var(--s) * 7 * var(--k, 1)); margin-top: calc(var(--s) * 2); }
 .nt-sign { position: absolute; bottom: 0; inset-inline-end: 0; max-width: 42%; width: max-content; display: flex; align-items: center; justify-content: center; font-size: calc(var(--s) * 8 * var(--k, 1)); font-weight: 700; }
 /* The emblem is out of the flow: its size never moves the text. */
-.nt-sign img { width: auto; object-fit: contain; position: absolute; top: 50%; transform: translateY(-50%); inset-inline-start: calc(100% + var(--s) * 4); }
-.nt-bottom-l .nt-sign img { inset-inline-start: auto; inset-inline-end: calc(100% + var(--s) * 4); }
+.nt-sign img { width: auto; object-fit: contain; position: absolute; top: 50%; transform: translateY(-50%); }
+.nt-sign img.nt-emb-right { left: calc(100% + var(--s) * 4); }
+.nt-sign img.nt-emb-left { right: calc(100% + var(--s) * 4); }
 .nt-col, .nt-foot { position: relative; }
 .nt-emb-drag { cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none; }
 .nt-emb-drag:active { cursor: grabbing; }

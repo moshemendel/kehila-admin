@@ -98,12 +98,12 @@ function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false, sk, k = 1
 
 /** The council's emblem. A picture that cannot be loaded takes no room, and only
  *  the copy that becomes an image asks for the cross-origin permission it needs. */
-function Emblem({ src, anon, k, shift, drag }: { src: string; anon: boolean; k: number; shift?: { x: number; y: number }; drag?: object }) {
+function Emblem({ src, anon, k, shift, drag, side }: { src: string; anon: boolean; k: number; shift?: { x: number; y: number }; drag?: object; side: 'right' | 'left' }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return (
     <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)}
-      className={drag ? 'nt-emb-drag' : undefined} title={drag ? 'סמל המועצה · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
+      className={`nt-emb-${side}${drag ? ' nt-emb-drag' : ''}`} title={drag ? 'סמל המועצה · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
       style={{ height: `calc(var(--s) * 16 * ${k})`, maxWidth: `calc(var(--s) * 30 * ${k})`,
         transform: shift ? `translateY(-50%) translate(calc(var(--u) * ${shift.x}), calc(var(--u) * ${shift.y}))` : undefined }} />
   );
@@ -275,7 +275,7 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
             <div className="nt-sign" style={{ ...kv('sign'), ...moved('sign') }}>
               {grip('sign', 'החתימה')}
-              {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
+              {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} side={n.emblemSide === 'auto' || !n.emblemSide ? (n.mournersSide === 'left' ? 'left' : 'right') : n.emblemSide} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
               <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
             </div>
           )}

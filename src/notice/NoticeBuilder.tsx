@@ -462,12 +462,23 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
                 </div>
                 {logoUrl
                   ? (
+                    <>
                     <div className="flex items-center justify-between gap-2">
                       <label className="flex items-center gap-2 text-sm text-slate-600">
                         <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />סמל המועצה ליד החתימה
                       </label>
                       {n.emblem && <Stepper {...sz('emblem')} />}
                     </div>
+                    {n.emblem && (
+                      <div>
+                        <span className={label}>הסמל ביחס לחתימה</span>
+                        <div className="flex gap-1.5">
+                          {([['auto', 'לפי הפינה'], ['right', 'מימין'], ['left', 'משמאל']] as const).map(([k, t]) =>
+                            <button key={k} type="button" className={chip((n.emblemSide ?? 'auto') === k)} onClick={() => set({ emblemSide: k })}>{t}</button>)}
+                        </div>
+                      </div>
+                    )}
+                    </>
                   )
                   : <p className="text-xs text-slate-400">לא הועלה סמל למועצה.</p>}
               </div>
