@@ -9,6 +9,9 @@
 .nt-a3 { --u: 1.41421mm; }
 
 /* Two real typefaces, each with a true heavy weight. */
+.nt-rubik { font-family: 'Rubik', Arial, sans-serif; }
+.nt-rubik .nt-top, .nt-rubik .nt-name { font-weight: 900; }
+.nt-fp { font-size: calc(1em * var(--k, 1)); }
 .nt-serif { font-family: 'Frank Ruhl Libre', 'BookletFrank', serif; }
 .nt-sans { font-family: 'Noto Sans Hebrew', Arial, sans-serif; }
 .nt-serif .nt-top, .nt-serif .nt-name { font-weight: 900; }

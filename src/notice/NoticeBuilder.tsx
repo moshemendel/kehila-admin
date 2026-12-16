@@ -41,10 +41,25 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
-function Field({ title, value, onChange, rows, ph }: { title: string; value: string; onChange: (v: string) => void; rows?: number; ph?: string }) {
+interface Sz { size?: number; onSize?: (v: number) => void }
+
+/** Text size for one line: a step down, the percentage, a step up. */
+function Stepper({ size = 1, onSize }: Sz) {
+  if (!onSize) return null;
+  const btn = 'w-6 h-6 rounded-lg border border-slate-200 text-xs text-slate-600 hover:border-slate-300';
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-slate-500" title="גודל כתב">
+      <button type="button" className={btn} onClick={() => onSize(size - 0.1)}>A−</button>
+      <span className="w-9 text-center tabular-nums">{Math.round(size * 100)}%</span>
+      <button type="button" className={btn} onClick={() => onSize(size + 0.1)}>A+</button>
+    </span>
+  );
+}
+
+function Field({ title, value, onChange, rows, ph, size, onSize }: { title: string; value: string; onChange: (v: string) => void; rows?: number; ph?: string } & Sz) {
   return (
     <label className="block">
-      <span className={label}>{title}</span>
+      <span className={`${label} flex items-center justify-between`}><span>{title}</span><Stepper size={size} onSize={onSize} /></span>
       {rows
         ? <textarea className={input} rows={rows} value={value} placeholder={ph} onChange={(e) => onChange(e.target.value)} />
         : <input className={input} value={value} placeholder={ph} onChange={(e) => onChange(e.target.value)} />}
@@ -117,16 +132,20 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
   };
   const LINE_NAMES: Record<string, string> = {
     top: 'כותרת עליונה', lead: 'שורת הפתיחה', extra: 'שורה מעל השם', name: 'השם', parent: 'שם האב',
-    funeral: 'שורת ההלוויה', mourners: 'האבלים', closing: 'שורת הסיום', sign: 'החתימה',
+    funeral: 'שורת ההלוויה', fplace: 'מקום ההלוויה', mourners: 'האבלים', closing: 'שורת הסיום', sign: 'החתימה',
   };
   const lineName = LINE_NAMES[line] ?? (line.endsWith('.a') ? 'כתובת בית האבלים' : line.endsWith('.h') ? 'שעות הניחום' : line.endsWith('.p') ? 'זמני התפילה' : '');
   const lineSize = n.sizes?.[line] ?? 1;
-  const resize = (to: number) => {
+  const setLineSize = (key: string, to: number) => {
     const v = Math.round(Math.min(2.5, Math.max(0.4, to)) * 100) / 100;
-    const sizes = { ...(n.sizes ?? {}) };
-    if (v === 1) delete sizes[line]; else sizes[line] = v;
-    set({ sizes });
+    setN((x) => {
+      const sizes = { ...(x.sizes ?? {}) };
+      if (v === 1) delete sizes[key]; else sizes[key] = v;
+      return { ...x, sizes };
+    });
   };
+  const resize = (to: number) => setLineSize(line, to);
+  const sz = (key: string): Sz => ({ size: n.sizes?.[key] ?? 1, onSize: (v) => setLineSize(key, v) });
   const order = blockOrder(n);
   const move = (id: string, by: number) => {
     const i = order.indexOf(id), j = i + by;
@@ -208,7 +227,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
               <button type="button" className={chip(!memorial)} onClick={() => setKind('death')}>מודעת אבל</button>
               <button type="button" className={chip(memorial)} onClick={() => setKind('memorial')}>מודעת אזכרה</button>
             </div>
-            <span className={label}>שורת פתיחה</span>
+            <span className={`${label} flex items-center justify-between`}><span>שורת פתיחה</span><Stepper {...sz('lead')} /></span>
             {memorial ? (
               <div className="flex flex-wrap gap-1.5">
                 {MEMORIAL_OCCASIONS.map((t, i) => <button key={t} type="button" className={chip(n.leadIdx === i)} onClick={() => set({ leadIdx: i })}>{t}</button>)}
@@ -219,7 +238,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                 {leadOptions.map((t, i) => <option key={t} value={i}>{fill(t, n.gender).replace(/ של$/, '')}</option>)}
               </select>
             )}
-            <span className={`${label} mt-3`}>שורת סיום</span>
+            <span className={`${label} mt-3 flex items-center justify-between`}><span>שורת סיום</span><Stepper {...sz('closing')} /></span>
             <select className={select} value={n.closingIdx} onChange={(e) => set({ closingIdx: Number(e.target.value) })}>
               {n.closingIdx < 0 && <option value={-1}>טקסט שנערך במודעה</option>}
               {CLOSINGS[n.kind].map((_, i) => <option key={i} value={i}>{closingLabels[i]}</option>)}
@@ -245,9 +264,9 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                   {SUFFIXES[n.gender].map((x) => <button key={x} type="button" className={chip(n.suffix === x)} onClick={() => set({ suffix: n.suffix === x ? '' : x })}>{x}</button>)}
                 </div>
               </div>
-              <Field title="שורה מעל השם" value={n.extra} ph="אשתנו, אמנו, סבתנו" onChange={(extra) => set({ extra })} />
-              <Field title="שם הנפטר/ת" value={n.name} onChange={(name) => set({ name })} />
-              <Field title="שם האב" value={n.parent} onChange={(parent) => set({ parent })} />
+              <Field {...sz('extra')} title="שורה מעל השם" value={n.extra} ph="אשתנו, אמנו, סבתנו" onChange={(extra) => set({ extra })} />
+              <Field {...sz('name')} title="שם הנפטר/ת" value={n.name} onChange={(name) => set({ name })} />
+              <Field {...sz('parent')} title="שם האב" value={n.parent} onChange={(parent) => set({ parent })} />
               {memorial && <DeathDatePicker key={`d${pickerKey}`} value={n.death} onChange={(death) => set({ death })} />}
             </div>
           </div>
@@ -264,7 +283,11 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                 </div>
               )}
               <div><span className={label}>שעה</span><TimeSelect value={n.funeralTime} onChange={(funeralTime) => set({ funeralTime })} /></div>
-              <Field title="מקום" value={n.funeralPlace} ph="בית העלמין… · יציאה מ…" rows={2} onChange={(funeralPlace) => set({ funeralPlace })} />
+              <Field {...sz('fplace')} title="מקום" value={n.funeralPlace} ph="בית העלמין… · יציאה מ…" rows={2} onChange={(funeralPlace) => set({ funeralPlace })} />
+              <label className="flex items-center gap-2 text-sm text-slate-600">
+                <input type="checkbox" className="accent-[#1B3A6B]" checked={n.placeOwnLine} onChange={(e) => set({ placeOwnLine: e.target.checked })} />המקום בשורה חדשה
+              </label>
+              <div className="flex items-center justify-between"><span className={label}>גודל שורת ההלוויה</span><Stepper {...sz('funeral')} /></div>
               {memorial && <Field title="טלפון" value={n.phone} onChange={(phone) => set({ phone })} />}
             </div>
           </div>
@@ -291,9 +314,9 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
               {n.places.map((p, i) => (
                 <div key={p.id} className="border border-slate-200 rounded-xl p-3 mb-3 space-y-2">
                   <div className="text-xs font-bold text-slate-600">מקום ישיבה {i + 1}</div>
-                  <Field title="כתובת" value={p.address} onChange={(address) => setPlace(p.id, { address })} />
-                  <Field title="שעות ניחום" value={p.hours} rows={2} onChange={(hours) => setPlace(p.id, { hours })} />
-                  <Field title="זמני תפילה (שורה לכל תפילה)" value={p.prayers} rows={3} onChange={(prayers) => setPlace(p.id, { prayers })} />
+                  <Field {...sz(`${p.id}.a`)} title="כתובת" value={p.address} onChange={(address) => setPlace(p.id, { address })} />
+                  <Field {...sz(`${p.id}.h`)} title="שעות ניחום" value={p.hours} rows={2} onChange={(hours) => setPlace(p.id, { hours })} />
+                  <Field {...sz(`${p.id}.p`)} title="זמני תפילה (שורה לכל תפילה)" value={p.prayers} rows={3} onChange={(prayers) => setPlace(p.id, { prayers })} />
                   <Field title="טלפון" value={p.phone} onChange={(phone) => setPlace(p.id, { phone })} />
                 </div>
               ))}
@@ -304,8 +327,8 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
           <div className={card}>
             <div className="font-bold text-slate-700 mb-3">האבלים והחתימה</div>
             <div className="space-y-2">
-              <Field title="האבלים" value={n.mourners} rows={3} ph="בניו: דוד, יעקב · בנותיו: שרה, לאה" onChange={(mourners) => set({ mourners })} />
-              <Field title="חתימה" value={n.signature} onChange={(signature) => set({ signature })} />
+              <Field {...sz('mourners')} title="האבלים" value={n.mourners} rows={3} ph="בניו: דוד, יעקב · בנותיו: שרה, לאה" onChange={(mourners) => set({ mourners })} />
+              <Field {...sz('sign')} title="חתימה" value={n.signature} onChange={(signature) => set({ signature })} />
             </div>
           </div>
 
@@ -313,7 +336,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
             <div className="font-bold text-slate-700 mb-3">עיצוב</div>
             <span className={label}>גופן</span>
             <div className="flex gap-2 mb-3">
-              {([['serif', 'סריף (כמו בדפוס)'], ['sans', 'ללא סריף']] as [FontKey, string][]).map(([k, t]) =>
+              {([['rubik', 'Rubik'], ['serif', 'סריף (כמו בדפוס)'], ['sans', 'ללא סריף']] as [FontKey, string][]).map(([k, t]) =>
                 <button key={k} type="button" className={chip(n.font === k)} onClick={() => set({ font: k })}>{t}</button>)}
             </div>
             <span className={label}>מסגרת</span>

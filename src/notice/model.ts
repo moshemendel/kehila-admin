@@ -2,7 +2,7 @@ import type { DeathDate } from '../booklet/DeathDatePicker';
 
 export type Kind = 'death' | 'memorial';
 export type Gender = 'm' | 'f';
-export type FontKey = 'serif' | 'sans';
+export type FontKey = 'rubik' | 'serif' | 'sans';
 export type FrameKey = 'bold' | 'double' | 'thin';
 
 export interface Place {
@@ -40,6 +40,8 @@ export interface Notice {
   funeral: DeathDate;
   funeralTime: string;
   funeralPlace: string;
+  /** The funeral place on its own line instead of after the time. */
+  placeOwnLine: boolean;
   /** Places where the mourners sit, each its own block beside the funeral. */
   places: Place[];
   /** Place ids from the right edge to the left. */
@@ -116,9 +118,9 @@ export const EMPTY_DATE: DeathDate = { date: '', afterSunset: false };
 
 export const newNotice = (cityName: string, logoUrl: string | null): Notice => ({
   kind: 'death', bsd: true, gender: 'm', title: '', name: '', suffix: 'ז״ל', parent: '', extra: '',
-  death: EMPTY_DATE, funeral: EMPTY_DATE, funeralTime: '', funeralPlace: '',
+  death: EMPTY_DATE, funeral: EMPTY_DATE, funeralTime: '', funeralPlace: '', placeOwnLine: false,
   places: [newPlace('p1')], order: ['p1'], phone: '', mourners: '',
   signature: cityName ? `המועצה הדתית ${cityName}` : '',
   top: TOP.death, leadIdx: 0, lead: '', closingIdx: 0, closing: '', heads: {},
-  sizes: {}, font: 'serif', frame: 'bold', emblem: !!logoUrl, credit: true,
+  sizes: {}, font: 'rubik', frame: 'bold', emblem: !!logoUrl, credit: true,
 });

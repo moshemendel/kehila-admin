@@ -3,6 +3,9 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { JewishDate, HebrewDateFormatter } from 'kosher-zmanim';
 import type { DeathDate } from '../booklet/DeathDatePicker';
 import { blockOrder, closingOf, leadOf, type Notice, type Place } from './model';
+import '@fontsource/rubik/400.css';
+import '@fontsource/rubik/700.css';
+import '@fontsource/rubik/900.css';
 import '@fontsource/frank-ruhl-libre/400.css';
 import '@fontsource/frank-ruhl-libre/700.css';
 import '@fontsource/frank-ruhl-libre/900.css';
@@ -103,22 +106,27 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
   const kv = (key: string) => (kk(key) === 1 ? undefined : ({ ['--k' as string]: kk(key) } as React.CSSProperties));
   const setPlace = (id: string, patch: Partial<Place>) =>
     set({ places: n.places.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
+  const placeEd = (own: boolean) => (n.funeralPlace.trim() || edit) && (
+    <Ed tag="span" cls="nt-fp" k={kk('fplace')} value={n.funeralPlace} ph="מקום: בית העלמין… · יציאה מ…" ctx={ctx} one={!own} sk="fplace" onChange={(funeralPlace) => set({ funeralPlace })} />
+  );
   const funeralBlock = hasFuneral && (
-    <div className="nt-funeral nt-line" style={kv('funeral')}>
-      <Ed tag="span" cls="nt-head-i" value={heads.funeral} ph="כותרת" ctx={ctx} one sk="funeral" onChange={(v) => set({ heads: { ...n.heads, funeral: v } })} />
-      {(funeral || n.funeralTime || edit) && <span> </span>}
-      <span {...pick('funeral')}>
-        {funeral ? `ב${hebrewLine(n.funeral, false)} · ${civilShort(funeral)}` : edit && !n.funeralTime ? <span className="nt-hint">תאריך</span> : ''}
-        {n.funeralTime && `${funeral ? ' · ' : ''}בשעה ${n.funeralTime}`}
-      </span>
-      {(n.funeralPlace.trim() || edit) && <span> · </span>}
-      {(n.funeralPlace.trim() || edit) && <Ed tag="span" value={n.funeralPlace} ph="מקום: בית העלמין… · יציאה מ…" ctx={ctx} one sk="funeral" onChange={(funeralPlace) => set({ funeralPlace })} />}
-      {memorial && (n.phone.trim() || edit) && (
-        <>
-          <span> · טלפון: </span>
-          <Ed tag="span" value={n.phone} ph="טלפון" ctx={ctx} one sk="funeral" onChange={(phone) => set({ phone })} />
-        </>
-      )}
+    <div className="nt-funeral">
+      <div className="nt-line" style={kv('funeral')}>
+        <Ed tag="span" cls="nt-head-i" value={heads.funeral} ph="כותרת" ctx={ctx} one sk="funeral" onChange={(v) => set({ heads: { ...n.heads, funeral: v } })} />
+        {(funeral || n.funeralTime || edit) && <span> </span>}
+        <span {...pick('funeral')}>
+          {funeral ? `ב${hebrewLine(n.funeral, true)} · ${civilShort(funeral)}` : edit && !n.funeralTime ? <span className="nt-hint">תאריך</span> : ''}
+          {n.funeralTime && `${funeral ? ' · ' : ''}בשעה ${n.funeralTime}`}
+        </span>
+        {!n.placeOwnLine && (n.funeralPlace.trim() || edit) && <><span> · </span>{placeEd(false)}</>}
+        {memorial && (n.phone.trim() || edit) && (
+          <>
+            <span> · טלפון: </span>
+            <Ed tag="span" value={n.phone} ph="טלפון" ctx={ctx} one sk="funeral" onChange={(phone) => set({ phone })} />
+          </>
+        )}
+      </div>
+      {n.placeOwnLine && (n.funeralPlace.trim() || edit) && <div className="nt-line nt-gap">{placeEd(true)}</div>}
     </div>
   );
   const placeBlock = (id: string) => {
@@ -204,7 +212,7 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
 }
 
 const FONTS = [
-  '400 20px "Frank Ruhl Libre"', '700 20px "Frank Ruhl Libre"', '900 20px "Frank Ruhl Libre"',
+  '400 20px "Rubik"', '700 20px "Rubik"', '900 20px "Rubik"', '400 20px "Frank Ruhl Libre"', '700 20px "Frank Ruhl Libre"', '900 20px "Frank Ruhl Libre"',
   '400 20px "Noto Sans Hebrew"', '700 20px "Noto Sans Hebrew"', '900 20px "Noto Sans Hebrew"',
 ];
 
