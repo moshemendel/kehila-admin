@@ -371,7 +371,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
 
           {!memorial && (
             <div ref={cardRef('places')} className={`${card}${ring('places')}`}>
-              <div className="font-bold text-slate-700 mb-1">מקומות ישיבה</div>
+              <div className="font-bold text-slate-700 mb-1">מיקום השבעה</div>
               <p className="text-xs text-slate-500 mb-3">מועד ההלוויה מופיע במרכז, מתחת לשם. לכל מקום בוחרים אם יופיע מימין, באמצע או משמאל. אפשר למלא כאן או להקליד ישירות על המודעה.</p>
               {n.places.map((p, i) => (
                 <div key={p.id} className="border border-slate-200 rounded-xl p-3 mb-3 space-y-2">

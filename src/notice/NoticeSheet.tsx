@@ -189,7 +189,7 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
     return (
       <div className="nt-col" key={id} style={{ gridColumn: columns.get(id), ...moved(`p:${id}`) }}>
         {grip(`p:${id}`)}
-        <Ed cls="nt-head" value={p.head ?? 'האבלים יושבים שבעה'} ph="כותרת" ctx={ctx} one onChange={(head) => setPlace(id, { head })} />
+        <Ed cls="nt-head" sk={`${id}.head`} value={p.head ?? 'האבלים יושבים שבעה'} ph="כותרת" ctx={ctx} one onChange={(head) => setPlace(id, { head })} />
         {(p.address.trim() || edit) && <Ed cls="nt-big" sk={`${id}.a`} k={kk(`${id}.a`)} value={p.address} ph="כתובת בית האבלים" ctx={ctx} one onChange={(address) => setPlace(id, { address })} />}
         {(p.hours.trim() || edit) && (
           <div className="nt-hours nt-gap">
