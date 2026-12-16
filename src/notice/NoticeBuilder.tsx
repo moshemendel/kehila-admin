@@ -112,8 +112,32 @@ export interface NoticeBuilderProps {
   council?: boolean;
 }
 
+const LOGO_KEY = 'kehila-notice-logo';
+
 export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, council = true }: NoticeBuilderProps) {
-  const logoUrl = council ? councilLogo : null;
+  // The council's editor uses the council's logo; anyone else can upload their own, kept in this browser.
+  const [ownLogo, setOwnLogo] = useState<string | null>(() => { try { return localStorage.getItem(LOGO_KEY); } catch { return null; } });
+  const logoUrl = council ? councilLogo : ownLogo;
+  const uploadLogo = (file: File | undefined) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+        const url = c.toDataURL('image/png');
+        try { localStorage.setItem(LOGO_KEY, url); } catch { /* too large to keep: it still works until the page closes */ }
+        setOwnLogo(url);
+        setN((x) => ({ ...x, emblem: true }));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+  const removeLogo = () => { try { localStorage.removeItem(LOGO_KEY); } catch { /* nothing kept */ } setOwnLogo(null); };
   const councilSign = `המועצה הדתית ${cityName}`;
   const [n, setN] = useState<Notice>(() => {
     const fresh = newNotice(logoUrl);
@@ -461,23 +485,32 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
             </div>
           </div>
 
-          {council && (
+          {(
             <div ref={cardRef('council')} data-sec="council" className={`${card}${ring('council')}`}>
-              <div className="font-bold text-slate-700 mb-3">המועצה הדתית</div>
+              <div className="font-bold text-slate-700 mb-3">{council ? 'המועצה הדתית' : 'לוגו המוסד'}</div>
               <div className="space-y-1.5">
-                <div data-hot="sign" className="flex items-center justify-between gap-2">
+                {!council && (
+                  <div className="flex items-center gap-2">
+                    <label className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
+                      {ownLogo ? 'החלפת לוגו' : 'העלאת לוגו'}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => { uploadLogo(e.target.files?.[0]); e.target.value = ''; }} />
+                    </label>
+                    {ownLogo && <button type="button" className="text-xs text-slate-500 underline" onClick={removeLogo}>הסרה</button>}
+                  </div>
+                )}
+                {council && <div data-hot="sign" className="flex items-center justify-between gap-2">
                   <label className="flex items-center gap-2 text-sm text-slate-600">
                     <input type="checkbox" className="accent-[#1B3A6B]" checked={n.signature === councilSign}
                       onChange={(e) => set({ signature: e.target.checked ? councilSign : '' })} />חתימת {councilSign}
                   </label>
                   {n.signature === councilSign && <Stepper {...sz('sign')} />}
-                </div>
+                </div>}
                 {logoUrl
                   ? (
                     <>
                     <div data-hot="emblem" className="flex items-center justify-between gap-2">
                       <label className="flex items-center gap-2 text-sm text-slate-600">
-                        <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />סמל המועצה
+                        <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />{council ? 'סמל המועצה' : 'הלוגו במודעה'}
                       </label>
                       {n.emblem && <Stepper {...sz('emblem')} />}
                     </div>
@@ -499,7 +532,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
                     )}
                     </>
                   )
-                  : <p className="text-xs text-slate-400">לא הועלה סמל למועצה.</p>}
+                  : council && <p className="text-xs text-slate-400">לא הועלה סמל למועצה.</p>}
               </div>
             </div>
           )}
