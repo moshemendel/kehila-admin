@@ -267,9 +267,9 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
         {n.extraOn && (n.extra.trim() || edit) && <Ed cls={`nt-extra${lit('extra')}`} sk="extra" k={kk('extra')} value={n.extra} ph={extraHint(n.gender)} ctx={ctx} one onChange={(extra) => set({ extra })} />}
 
         <div className={`nt-name${lit('name')}`} style={{ fontSize: `calc(var(--s) * ${nameSize(nameLen)} * ${kk('name')})` }}>
-          {n.title.trim() && <span>{n.title.trim()} </span>}
+          {n.title.trim() && <span className="nt-affix">{n.title.trim()} </span>}
           <Ed tag="span" sk="name" value={n.name} ph="שם הנפטר/ת" ctx={ctx} one onChange={(name) => set({ name })} />
-          {n.suffix.trim() && <span> {n.suffix.trim()}</span>}
+          {n.suffix.trim() && <span className="nt-affix"> {n.suffix.trim()}</span>}
         </div>
 
         {(n.parent.trim() || edit) && (
