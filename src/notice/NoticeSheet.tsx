@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { JewishDate, HebrewDateFormatter } from 'kosher-zmanim';
 import type { DeathDate } from '../booklet/DeathDatePicker';
-import { closingOf, leadOf, type Notice } from './model';
+import { blockOrder, closingOf, leadOf, type Notice, type Place } from './model';
 import '@fontsource/frank-ruhl-libre/400.css';
 import '@fontsource/frank-ruhl-libre/700.css';
 import '@fontsource/frank-ruhl-libre/900.css';
@@ -83,19 +83,61 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
   const memorial = n.kind === 'memorial';
   const she = n.gender === 'f';
   const funeral = n.funeral.date;
-  const hasFuneral = edit || !!(funeral || n.funeralTime || n.funeralPlace.trim());
-  const hasShiva = !memorial && (edit || !!(n.shivaAddress.trim() || n.shivaHours.trim() || n.shivaPrayers.trim() || n.phone.trim()));
-  const died = n.death.date ? `${she ? 'נפטרה' : 'נפטר'} ביום ${hebrewLine(n.death, true, true)}` : '';
-  const ageLine = n.age.trim() ? `${she ? 'בת' : 'בן'} ${n.age.trim()} שנים` : '';
+  const hasFuneral = edit || !!(funeral || n.funeralTime || n.funeralPlace.trim() || (memorial && n.phone.trim()));
+  const filled = (p: Place) => !!(p.address.trim() || p.hours.trim() || p.prayers.trim() || p.phone.trim());
+  const places = memorial ? [] : n.places.filter((p) => edit || filled(p));
+  const died = memorial && n.death.date ? `${she ? 'נפטרה' : 'נפטר'} ביום ${hebrewLine(n.death, true, true)}` : '';
   const lead = leadOf(n);
   const closing = closingOf(n);
   const heads = {
     funeral: n.heads.funeral ?? (memorial ? 'מועד האזכרה' : funeral ? 'מועד ההלוויה' : 'ההלוויה'),
-    shiva: n.heads.shiva ?? 'האבלים יושבים שבעה',
     mourners: n.heads.mourners ?? (memorial ? 'המשפחה' : 'המשפחה האבלה'),
   };
   const nameLen = [n.title, n.name || 'שם הנפטר', n.suffix].join(' ').length;
   const pick = (w: 'death' | 'funeral') => (edit ? { onClick: () => ctx!.pick(w), className: 'nt-pick' } : {});
+
+  const setPlace = (id: string, patch: Partial<Place>) =>
+    set({ places: n.places.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
+  const funeralBlock = hasFuneral && (
+    <div className="nt-funeral">
+      <Ed cls="nt-head" value={heads.funeral} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, funeral: v } })} />
+      <div {...pick('funeral')}>
+        {funeral
+          ? <>
+              <div className="nt-big">{hebrewLine(n.funeral, false)}</div>
+              <div className="nt-line">{civilShort(funeral)}{n.funeralTime && ` · בשעה ${n.funeralTime}`}</div>
+            </>
+          : n.funeralTime ? <div className="nt-line">בשעה {n.funeralTime}</div>
+          : edit ? <div className="nt-line nt-hint">תאריך ושעה</div> : null}
+      </div>
+      {(n.funeralPlace.trim() || edit) && (
+        <Ed cls="nt-line nt-gap" value={n.funeralPlace} ph="מקום: בית העלמין… · יציאה מ…" ctx={ctx} onChange={(funeralPlace) => set({ funeralPlace })} />
+      )}
+      {memorial && (n.phone.trim() || edit) && (
+        <div className="nt-line nt-gap">
+          טלפון: <Ed tag="span" value={n.phone} ph="טלפון" ctx={ctx} one onChange={(phone) => set({ phone })} />
+        </div>
+      )}
+    </div>
+  );
+  const placeBlock = (id: string) => {
+    const p = places.find((x) => x.id === id);
+    if (!p) return null;
+    return (
+      <div className="nt-col" key={id}>
+        <Ed cls="nt-head" value={p.head ?? 'האבלים יושבים שבעה'} ph="כותרת" ctx={ctx} one onChange={(head) => setPlace(id, { head })} />
+        {(p.address.trim() || edit) && <Ed cls="nt-big" value={p.address} ph="כתובת בית האבלים" ctx={ctx} one onChange={(address) => setPlace(id, { address })} />}
+        {(p.hours.trim() || edit) && <Ed cls="nt-line nt-gap" value={p.hours} ph="שעות ניחום" ctx={ctx} onChange={(hours) => setPlace(id, { hours })} />}
+        {(p.prayers.trim() || edit) && <Ed cls="nt-small nt-gap" value={p.prayers} ph="זמני תפילה, שורה לכל תפילה" ctx={ctx} onChange={(prayers) => setPlace(id, { prayers })} />}
+        {(p.phone.trim() || edit) && (
+          <div className="nt-line nt-gap">
+            טלפון: <Ed tag="span" value={p.phone} ph="טלפון" ctx={ctx} one onChange={(phone) => setPlace(id, { phone })} />
+          </div>
+        )}
+      </div>
+    );
+  };
+  const order = blockOrder(n).filter((id) => places.some((p) => p.id === id));
 
   return (
     <div className={`nt-sheet nt-${n.font} nt-f-${n.frame}${a3 ? ' nt-a3' : ''}${edit ? ' nt-edit' : ''}`} style={{ ['--fit' as string]: fit }}>
@@ -104,6 +146,8 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
       <div className="nt-body">
         <Ed cls="nt-top" value={n.top} ph="כותרת" ctx={ctx} one onChange={(top) => set({ top })} />
         {(lead || edit) && <Ed cls="nt-lead" value={lead} ph="שורת פתיחה" ctx={ctx} one onChange={(v) => set({ leadIdx: -1, lead: v })} />}
+
+        {(n.extra.trim() || edit) && <Ed cls="nt-extra" value={n.extra} ph="אשתנו, אמנו, סבתנו" ctx={ctx} one onChange={(extra) => set({ extra })} />}
 
         <div className="nt-name" style={{ fontSize: `calc(var(--s) * ${nameSize(nameLen)})` }}>
           {n.title.trim() && <span>{n.title.trim()} </span>}
@@ -117,59 +161,18 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
             <Ed tag="span" value={n.parent} ph="שם האב" ctx={ctx} one onChange={(parent) => set({ parent })} />
           </div>
         )}
-        {(n.extra.trim() || edit) && <Ed cls="nt-extra" value={n.extra} ph="שורה נוספת: בעלה של… ואביהם של…" ctx={ctx} one onChange={(extra) => set({ extra })} />}
 
-        {(died || ageLine || edit) && (
+        {memorial && (died || edit) && (
           <div className="nt-when">
-            <span {...pick('death')}>{died || (edit ? 'תאריך הפטירה' : '')}</span>
-            {edit
-              ? <>
-                  <span> · {n.age && (she ? 'בת ' : 'בן ')}</span>
-                  <Ed tag="span" value={n.age} ph="גיל" ctx={ctx} one onChange={(v) => set({ age: v.replace(/\D/g, '').slice(0, 3) })} />
-                  {n.age && <span> שנים</span>}
-                </>
-              : died && ageLine ? ` · ${ageLine}` : ageLine}
+            <span {...pick('death')}>{died || 'תאריך הפטירה'}</span>
           </div>
         )}
 
-        {(hasFuneral || hasShiva) && (
-          <div className={`nt-cols${hasFuneral && hasShiva ? ' nt-two' : ''}`}>
-            {hasFuneral && (
-              <div className="nt-col">
-                <Ed cls="nt-head" value={heads.funeral} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, funeral: v } })} />
-                <div {...pick('funeral')}>
-                  {funeral
-                    ? <>
-                        <div className="nt-big">{hebrewLine(n.funeral, false)}</div>
-                        <div className="nt-line">{civilShort(funeral)}{n.funeralTime && ` · בשעה ${n.funeralTime}`}</div>
-                      </>
-                    : n.funeralTime ? <div className="nt-line">בשעה {n.funeralTime}</div>
-                    : edit ? <div className="nt-line nt-hint">תאריך ושעה</div> : null}
-                </div>
-                {(n.funeralPlace.trim() || edit) && (
-                  <Ed cls="nt-line nt-gap" value={n.funeralPlace} ph="מקום: בית העלמין… · יציאה מ…" ctx={ctx} onChange={(funeralPlace) => set({ funeralPlace })} />
-                )}
-                {memorial && (n.phone.trim() || edit) && (
-                  <div className="nt-line nt-gap">
-                    טלפון: <Ed tag="span" value={n.phone} ph="טלפון" ctx={ctx} one onChange={(phone) => set({ phone })} />
-                  </div>
-                )}
-              </div>
-            )}
-            {hasFuneral && hasShiva && <div className="nt-vr" />}
-            {hasShiva && (
-              <div className="nt-col">
-                <Ed cls="nt-head" value={heads.shiva} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, shiva: v } })} />
-                {(n.shivaAddress.trim() || edit) && <Ed cls="nt-big" value={n.shivaAddress} ph="כתובת בית האבלים" ctx={ctx} one onChange={(shivaAddress) => set({ shivaAddress })} />}
-                {(n.shivaHours.trim() || edit) && <Ed cls="nt-line nt-gap" value={n.shivaHours} ph="שעות ניחום" ctx={ctx} onChange={(shivaHours) => set({ shivaHours })} />}
-                {(n.shivaPrayers.trim() || edit) && <Ed cls="nt-small nt-gap" value={n.shivaPrayers} ph="זמני תפילה, שורה לכל תפילה" ctx={ctx} onChange={(shivaPrayers) => set({ shivaPrayers })} />}
-                {(n.phone.trim() || edit) && (
-                  <div className="nt-line nt-gap">
-                    טלפון: <Ed tag="span" value={n.phone} ph="טלפון" ctx={ctx} one onChange={(phone) => set({ phone })} />
-                  </div>
-                )}
-              </div>
-            )}
+        {funeralBlock}
+
+        {places.length > 0 && (
+          <div className="nt-cols" style={{ ['--cols' as string]: order.length }}>
+            {order.map(placeBlock)}
           </div>
         )}
 

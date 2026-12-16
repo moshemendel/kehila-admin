@@ -5,6 +5,24 @@ export type Gender = 'm' | 'f';
 export type FontKey = 'serif' | 'sans';
 export type FrameKey = 'bold' | 'double' | 'thin';
 
+export interface Place {
+  id: string;
+  head?: string;
+  address: string;
+  hours: string;
+  prayers: string;
+  phone: string;
+}
+
+export const newPlace = (id: string): Place => ({ id, address: '', hours: '', prayers: '', phone: '' });
+
+/** The block ids in the order they are laid out, tolerant of a stale draft. */
+export const blockOrder = (n: Notice): string[] => {
+  const ids = n.places.map((p) => p.id);
+  const known = (n.order ?? []).filter((id) => ids.includes(id));
+  return [...known, ...ids.filter((id) => !known.includes(id))];
+};
+
 export interface Notice {
   kind: Kind;
   bsd: boolean;
@@ -14,17 +32,19 @@ export interface Notice {
   /** "ז״ל", "ע״ה"… written after the name. */
   suffix: string;
   parent: string;
+  /** A line above the name: "אשתנו, אמנו, סבתנו". */
   extra: string;
-  age: string;
-  /** The day of death. */
+  /** The day of death; shown on memorial notices only. */
   death: DeathDate;
   /** The funeral, or the memorial gathering. */
   funeral: DeathDate;
   funeralTime: string;
   funeralPlace: string;
-  shivaAddress: string;
-  shivaHours: string;
-  shivaPrayers: string;
+  /** Places where the mourners sit, each its own block beside the funeral. */
+  places: Place[];
+  /** Place ids from the right edge to the left. */
+  order: string[];
+  /** The phone on a memorial notice. */
   phone: string;
   mourners: string;
   signature: string;
@@ -36,7 +56,7 @@ export interface Notice {
   closingIdx: number;
   closing: string;
   /** Headings the user has retyped on the sheet. */
-  heads: { funeral?: string; shiva?: string; mourners?: string };
+  heads: { funeral?: string; mourners?: string };
   font: FontKey;
   frame: FrameKey;
   emblem: boolean;
@@ -93,9 +113,9 @@ export const closingOf = (n: Notice) =>
 export const EMPTY_DATE: DeathDate = { date: '', afterSunset: false };
 
 export const newNotice = (cityName: string, logoUrl: string | null): Notice => ({
-  kind: 'death', bsd: true, gender: 'm', title: '', name: '', suffix: 'ז״ל', parent: '', extra: '', age: '',
+  kind: 'death', bsd: true, gender: 'm', title: '', name: '', suffix: 'ז״ל', parent: '', extra: '',
   death: EMPTY_DATE, funeral: EMPTY_DATE, funeralTime: '', funeralPlace: '',
-  shivaAddress: '', shivaHours: '', shivaPrayers: '', phone: '', mourners: '',
+  places: [newPlace('p1')], order: ['p1'], phone: '', mourners: '',
   signature: cityName ? `המועצה הדתית ${cityName}` : '',
   top: TOP.death, leadIdx: 0, lead: '', closingIdx: 0, closing: '', heads: {},
   font: 'serif', frame: 'bold', emblem: !!logoUrl, credit: true,

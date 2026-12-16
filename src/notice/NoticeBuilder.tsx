@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, Download, Printer, RotateCcw, Share2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, Download, Plus, Printer, RotateCcw, Share2, Trash2 } from 'lucide-react';
 import { toBlob } from 'html-to-image';
 import DeathDatePicker from '../booklet/DeathDatePicker';
 import Sheet, { useFit, type EditCtx, type Notice } from './NoticeSheet';
 import {
   CLOSINGS, CLOSING_LABELS, EMPTY_DATE, LEADS, MEMORIAL_CLOSING_LABELS, MEMORIAL_OCCASIONS,
-  SUFFIXES, TITLES, TOP, fill, newNotice, type FontKey, type FrameKey, type Kind,
+  SUFFIXES, TITLES, TOP, blockOrder, fill, newNotice, newPlace, type Place, type FontKey, type FrameKey, type Kind,
 } from './model';
 
 const card = 'border border-slate-200 rounded-2xl p-4 bg-white transition-shadow';
@@ -14,6 +14,7 @@ const chip = (on: boolean) =>
   `px-3 py-1.5 rounded-xl text-sm border ${on ? 'bg-[#1B3A6B] text-white border-[#1B3A6B]' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`;
 const label = 'block text-xs text-slate-500 mb-1';
 const select = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white cursor-pointer hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30';
+const input = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30';
 const DRAFT = 'kehila-notice-draft';
 const SHEET_PX = (297 / 25.4) * 96;
 
@@ -37,6 +38,17 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
       </select>
       {value && <button type="button" className="text-xs text-slate-400 hover:text-slate-600" onClick={() => onChange('')}>נקה</button>}
     </div>
+  );
+}
+
+function Field({ title, value, onChange, rows, ph }: { title: string; value: string; onChange: (v: string) => void; rows?: number; ph?: string }) {
+  return (
+    <label className="block">
+      <span className={label}>{title}</span>
+      {rows
+        ? <textarea className={input} rows={rows} value={value} placeholder={ph} onChange={(e) => onChange(e.target.value)} />
+        : <input className={input} value={value} placeholder={ph} onChange={(e) => onChange(e.target.value)} />}
+    </label>
   );
 }
 
@@ -101,6 +113,22 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
     set({ funeral: { date: toIso(d), afterSunset: false } });
     setPickerKey((k) => k + 1);
   };
+  const order = blockOrder(n);
+  const move = (id: string, by: number) => {
+    const i = order.indexOf(id), j = i + by;
+    if (j < 0 || j >= order.length) return;
+    const next = [...order];
+    [next[i], next[j]] = [next[j], next[i]];
+    set({ order: next });
+  };
+  const addPlace = () => {
+    const id = `p${crypto.randomUUID().slice(0, 8)}`;
+    // The new place goes second from the right, so the first stays at the left edge.
+    set({ places: [...n.places, newPlace(id)], order: order.length ? [order[0], id, ...order.slice(1)] : [id] });
+  };
+  const setPlace = (id: string, patch: Partial<Place>) =>
+    set({ places: n.places.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
+  const removePlace = (id: string) => set({ places: n.places.filter((p) => p.id !== id), order: order.filter((x) => x !== id) });
   const reset = () => {
     if (!window.confirm('להתחיל מודעה חדשה? הפרטים הנוכחיים יימחקו.')) return;
     setN(newNotice(cityName, logoUrl));
@@ -203,7 +231,10 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                   {SUFFIXES[n.gender].map((x) => <button key={x} type="button" className={chip(n.suffix === x)} onClick={() => set({ suffix: n.suffix === x ? '' : x })}>{x}</button>)}
                 </div>
               </div>
-              <DeathDatePicker key={`d${pickerKey}`} value={n.death} onChange={(death) => set({ death })} />
+              <Field title="שם הנפטר/ת" value={n.name} onChange={(name) => set({ name })} />
+              <Field title="שם האב" value={n.parent} onChange={(parent) => set({ parent })} />
+              <Field title="שורה מעל השם" value={n.extra} ph="אשתנו, אמנו, סבתנו" onChange={(extra) => set({ extra })} />
+              {memorial && <DeathDatePicker key={`d${pickerKey}`} value={n.death} onChange={(death) => set({ death })} />}
             </div>
           </div>
 
@@ -219,6 +250,48 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
                 </div>
               )}
               <div><span className={label}>שעה</span><TimeSelect value={n.funeralTime} onChange={(funeralTime) => set({ funeralTime })} /></div>
+              <Field title="מקום" value={n.funeralPlace} ph="בית העלמין… · יציאה מ…" rows={2} onChange={(funeralPlace) => set({ funeralPlace })} />
+              {memorial && <Field title="טלפון" value={n.phone} onChange={(phone) => set({ phone })} />}
+            </div>
+          </div>
+
+          {!memorial && (
+            <div className={card}>
+              <div className="font-bold text-slate-700 mb-1">סידור מקומות הישיבה</div>
+              <p className="text-xs text-slate-500 mb-3">מועד ההלוויה מופיע במרכז, מתחת לשם. מקומות הישיבה מימין לשמאל. אפשר למלא כאן או להקליד ישירות על המודעה, והשניים מתעדכנים יחד.</p>
+              <div className="space-y-1.5 mb-3">
+                {order.map((id, i) => {
+                  const idx = n.places.findIndex((p) => p.id === id);
+                  return (
+                    <div key={id} className="flex items-center gap-2 border border-slate-200 rounded-xl px-3 py-1.5 text-sm text-slate-700">
+                      <span className="flex-1">{`מקום ישיבה ${idx + 1}`}</span>
+                      <button type="button" aria-label="הזזה ימינה" disabled={i === 0} className="p-1 text-slate-500 disabled:opacity-25" onClick={() => move(id, -1)}><ArrowRight size={15} /></button>
+                      <button type="button" aria-label="הזזה שמאלה" disabled={i === order.length - 1} className="p-1 text-slate-500 disabled:opacity-25" onClick={() => move(id, 1)}><ArrowLeft size={15} /></button>
+                      {n.places.length > 1 && (
+                        <button type="button" aria-label="מחיקה" className="p-1 text-slate-400 hover:text-red-600" onClick={() => removePlace(id)}><Trash2 size={15} /></button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {n.places.map((p, i) => (
+                <div key={p.id} className="border border-slate-200 rounded-xl p-3 mb-3 space-y-2">
+                  <div className="text-xs font-bold text-slate-600">מקום ישיבה {i + 1}</div>
+                  <Field title="כתובת" value={p.address} onChange={(address) => setPlace(p.id, { address })} />
+                  <Field title="שעות ניחום" value={p.hours} rows={2} onChange={(hours) => setPlace(p.id, { hours })} />
+                  <Field title="זמני תפילה (שורה לכל תפילה)" value={p.prayers} rows={3} onChange={(prayers) => setPlace(p.id, { prayers })} />
+                  <Field title="טלפון" value={p.phone} onChange={(phone) => setPlace(p.id, { phone })} />
+                </div>
+              ))}
+              <button type="button" onClick={addPlace} className="flex items-center gap-1.5 text-sm text-[#1B3A6B] font-bold"><Plus size={15} />הוספת מקום ישיבה</button>
+            </div>
+          )}
+
+          <div className={card}>
+            <div className="font-bold text-slate-700 mb-3">האבלים והחתימה</div>
+            <div className="space-y-2">
+              <Field title="האבלים" value={n.mourners} rows={3} ph="בניו: דוד, יעקב · בנותיו: שרה, לאה" onChange={(mourners) => set({ mourners })} />
+              <Field title="חתימה" value={n.signature} onChange={(signature) => set({ signature })} />
             </div>
           </div>
 
