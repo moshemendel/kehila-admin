@@ -103,7 +103,7 @@ function Emblem({ src, anon, k, shift, drag }: { src: string; anon: boolean; k: 
   if (failed) return null;
   return (
     <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)}
-      className={drag ? 'nt-emb-drag' : undefined} title={drag ? 'גרירה להזזה, לחיצה כפולה לאיפוס' : undefined} {...drag}
+      className={drag ? 'nt-emb-drag' : undefined} title={drag ? 'סמל המועצה · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
       style={{ height: `calc(var(--s) * 16 * ${k})`, maxWidth: `calc(var(--s) * 30 * ${k})`,
         transform: shift ? `translateY(-50%) translate(calc(var(--u) * ${shift.x}), calc(var(--u) * ${shift.y}))` : undefined }} />
   );
@@ -154,8 +154,8 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
     onDoubleClick: () => set({ offsets: Object.fromEntries(Object.entries(n.offsets ?? {}).filter(([k]) => k !== key)) }),
   });
   /** The grip that moves a block of the lower part. */
-  const grip = (key: string) => !edit ? null : (
-    <span className="nt-drag" title="גרירה להזזה, לחיצה כפולה לאיפוס" aria-hidden {...dragProps(key)}>✥</span>
+  const grip = (key: string, name: string) => !edit ? null : (
+    <span className="nt-drag" data-label={`${name} · גרירה, לחיצה כפולה לאיפוס`} aria-hidden {...dragProps(key)}>✥</span>
   );
   const kv = (key: string) => (kk(key) === 1 ? undefined : ({ ['--k' as string]: kk(key) } as React.CSSProperties));
   const setPlace = (id: string, patch: Partial<Place>) =>
@@ -188,7 +188,7 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
     const id = p.id;
     return (
       <div className="nt-col" key={id} style={{ gridColumn: columns.get(id), ...moved(`p:${id}`) }}>
-        {grip(`p:${id}`)}
+        {grip(`p:${id}`, 'מיקום השבעה')}
         <Ed cls="nt-head" sk={`${id}.head`} value={p.head ?? 'האבלים יושבים שבעה'} ph="כותרת" ctx={ctx} one onChange={(head) => setPlace(id, { head })} />
         {(p.address.trim() || edit) && <Ed cls="nt-big" sk={`${id}.a`} k={kk(`${id}.a`)} value={p.address} ph="כתובת בית האבלים" ctx={ctx} one onChange={(address) => setPlace(id, { address })} />}
         {(p.hours.trim() || edit) && (
@@ -259,14 +259,14 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
         )}
 
         <div className="nt-foot" style={moved('closing')}>
-          {n.closingOn !== false && (closing || edit) && grip('closing')}
+          {n.closingOn !== false && (closing || edit) && grip('closing', 'שורת הסיום')}
           {n.closingOn !== false && (closing || edit) && <Ed cls="nt-closing" sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
         </div>
 
         <div className={`nt-bottom${n.mournersSide === 'left' ? ' nt-bottom-l' : ''}`}>
           {(
           <div className="nt-mourners" style={moved('mourners')}>
-            {grip('mourners')}
+            {grip('mourners', 'המשפחה האבלה')}
             <Ed cls="nt-head" sk="mourners.h" k={kk('mourners.h')} value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
             {n.mournersOn !== false && (n.mourners.trim() || edit) && <Ed cls="nt-small" sk="mourners.t" k={kk('mourners.t')} value={n.mourners} ph="שמות האבלים" ctx={ctx} onChange={(mourners) => set({ mourners })} />}
           </div>
@@ -274,7 +274,7 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
 
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
             <div className="nt-sign" style={{ ...kv('sign'), ...moved('sign') }}>
-              {grip('sign')}
+              {grip('sign', 'החתימה')}
               {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
               <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
             </div>
