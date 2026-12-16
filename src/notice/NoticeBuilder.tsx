@@ -43,6 +43,11 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
   );
 }
 
+/** The time of day, the same control wherever a time is asked for. */
+function TimeField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return <div><span className={label}>שעה</span><TimeSelect value={value} onChange={onChange} /></div>;
+}
+
 interface Sz { size?: number; onSize?: (v: number) => void }
 
 /** Text size for one line: a step down, the percentage, a step up. */
@@ -306,7 +311,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuild
               {(memorial || dayMode === 'other') && (
                 <DeathDatePicker key={`f${pickerKey}`} label="תאריך" sunset={false} ahead={1} value={n.funeral} onChange={(funeral) => set({ funeral })} />
               )}
-              <div><span className={label}>שעה</span><TimeSelect value={n.funeralTime} onChange={(funeralTime) => set({ funeralTime })} /></div>
+              <TimeField value={n.funeralTime} onChange={(funeralTime) => set({ funeralTime })} />
               <Field {...sz('fplace')} title="מקום" value={n.funeralPlace} ph="בית העלמין… · יציאה מ…" rows={2} onChange={(funeralPlace) => set({ funeralPlace })} />
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input type="checkbox" className="accent-[#1B3A6B]" checked={n.placeOwnLine} onChange={(e) => set({ placeOwnLine: e.target.checked })} />המקום בשורה חדשה
@@ -344,13 +349,15 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl }: NoticeBuild
                     {p.prayersOn !== false && (
                       <>
                         {(p.rows ?? []).map((r, ri) => (
-                          <div key={ri} className="flex items-center gap-2">
-                            <select aria-label="תפילה" className={`${select} !w-auto`} value={r.kind}
-                              onChange={(e) => setRows(p.id, p.rows.map((x, xi) => (xi === ri ? { ...x, kind: e.target.value as PrayerChoice } : x)))}>
-                              {(Object.keys(PRAYER_NAMES) as PrayerChoice[]).map((k) => <option key={k} value={k}>{PRAYER_NAMES[k]}</option>)}
-                            </select>
-                            <TimeSelect value={r.time} onChange={(time) => setRows(p.id, p.rows.map((x, xi) => (xi === ri ? { ...x, time } : x)))} />
-                            <button type="button" aria-label="הסרה" className="p-1 text-slate-400 hover:text-red-600" onClick={() => setRows(p.id, p.rows.filter((_, xi) => xi !== ri))}><Trash2 size={14} /></button>
+                          <div key={ri} className="border border-slate-200 rounded-xl p-2.5 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <select aria-label="תפילה" className={select} value={r.kind}
+                                onChange={(e) => setRows(p.id, p.rows.map((x, xi) => (xi === ri ? { ...x, kind: e.target.value as PrayerChoice } : x)))}>
+                                {(Object.keys(PRAYER_NAMES) as PrayerChoice[]).map((k) => <option key={k} value={k}>{PRAYER_NAMES[k]}</option>)}
+                              </select>
+                              <button type="button" aria-label="הסרה" className="p-1 text-slate-400 hover:text-red-600" onClick={() => setRows(p.id, p.rows.filter((_, xi) => xi !== ri))}><Trash2 size={15} /></button>
+                            </div>
+                            <TimeField value={r.time} onChange={(time) => setRows(p.id, p.rows.map((x, xi) => (xi === ri ? { ...x, time } : x)))} />
                           </div>
                         ))}
                         <button type="button" className="flex items-center gap-1 text-xs text-[#1B3A6B] font-bold"
