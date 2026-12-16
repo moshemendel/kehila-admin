@@ -190,6 +190,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
   const [published, setPublished] = useState(0);
   const capture = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
   // The side cards by section, filled as they mount; only read from click handlers.
   const [cards] = useState<Record<string, HTMLDivElement | null>>(() => ({}));
   const cardRef = (k: string) => (el: HTMLDivElement | null) => { cards[k] = el; };
@@ -225,13 +226,24 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
     : key.startsWith('mourners') ? 'mourners'
     : key === 'sign' || key === 'emblem' || key.startsWith('logo:') ? 'council'
     : 'places';
-  const show = (section: string) => {
+  const show = (section: string, key?: string) => {
     setActive(section);
-    cards[section]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const card = cards[section];
+    if (!card) return;
+    // On a narrow screen the notice stays at the top and would cover whatever is centred,
+    // so bring the field itself to just below it.
+    const over = preview.current;
+    if (over && window.matchMedia('(max-width: 1279px)').matches) {
+      const target = (key && card.querySelector<HTMLElement>(`[data-hot="${key}"]`)) || card;
+      target.style.setProperty('scroll-margin-top', `${over.offsetHeight + 12}px`);
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   };
   const ctx: EditCtx = {
     set: (p) => setN((x) => ({ ...x, ...p })),
-    focus: (key) => { setLine(key); show(sectionOf(key)); },
+    focus: (key) => { setLine(key); show(sectionOf(key), key); },
     unit: zoom * (96 / 25.4),
     pick: show,
   };
@@ -688,7 +700,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           </div>
         </div>
 
-        <div className="flex-1 min-w-0 w-full sticky top-0 z-20 bg-slate-50 py-1 xl:top-4 xl:py-0 xl:bg-transparent">
+        <div ref={preview} className="flex-1 min-w-0 w-full sticky top-0 z-20 bg-slate-50 py-1 xl:top-4 xl:py-0 xl:bg-transparent">
           <div className="flex flex-wrap items-center gap-3 mb-2">
             <div className="hidden sm:block font-bold text-slate-700">המודעה: לחצו על טקסט לעריכה, וגררו את ✥ להזזת בלוק בחלק התחתון</div>
             <div className="flex items-center gap-1.5 text-sm text-slate-600 mr-auto">

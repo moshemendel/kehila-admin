@@ -3,7 +3,7 @@
    would not fit. Landscape, as notices are posted. */
 .nt-sheet {
   --u: 1mm; --fit: 1; --s: calc(var(--u) * var(--fit));
-  width: calc(var(--u) * 297); height: calc(var(--u) * 209.6); position: relative; overflow: hidden; flex: none;
+  width: calc(var(--u) * 297); height: calc(var(--u) * 209.6); position: relative; overflow: hidden; overflow: clip; flex: none;
   background: #fff; color: #000; direction: rtl; text-align: center; line-height: 1.35;
 }
 .nt-a3 { --u: 1.41421mm; }
