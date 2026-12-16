@@ -234,7 +234,10 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
     // so bring the field itself to just below it.
     const over = preview.current;
     if (over && window.matchMedia('(max-width: 1279px)').matches) {
-      const target = (key && card.querySelector<HTMLElement>(`[data-hot="${key}"]`)) || card;
+      // The card from its title, unless that would push the field itself off the screen.
+      const field = key ? card.querySelector<HTMLElement>(`[data-hot="${key}"]`) : null;
+      const fits = !field || field.getBoundingClientRect().bottom - card.getBoundingClientRect().top <= window.innerHeight - over.offsetHeight - 12;
+      const target = fits ? card : field;
       target.style.setProperty('scroll-margin-top', `${over.offsetHeight + 12}px`);
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else {
