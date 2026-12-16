@@ -35,8 +35,11 @@ export const freeSlot = (taken: Slot[]): Slot => ([0, 2, 1] as Slot[]).find((s) 
 export const newPlace = (id: string, slot: Slot = 0): Place =>
   ({ id, address: '', hours: '', prayers: '', rows: [], prayersOn: true, phone: '', phoneOn: false, slot });
 
+const minutesOf = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + (m || 0); };
+
+/** Prayers are printed in the order of the day, whatever order they were added in. */
 export const prayerText = (rows: PrayerRow[]) =>
-  rows.filter((r) => r.time).map((r) => `${PRAYER_NAMES[r.kind]}: ${r.time}`).join('\n');
+  [...rows].filter((r) => r.time).sort((a, b) => minutesOf(a.time) - minutesOf(b.time)).map((r) => `${PRAYER_NAMES[r.kind]}: ${r.time}`).join('\n');
 
 /** Each place's column in the three-column row, a clash moved to the next free one. */
 export const placeColumns = (places: Place[]): Map<string, number> => {

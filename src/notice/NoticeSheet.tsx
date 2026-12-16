@@ -59,25 +59,30 @@ const rangesRead = (text: string) =>
 
 /** A piece of text. Plain on paper; on screen it is typed into directly. Its
  *  text is written to the page only when it differs, so the caret stays put. */
-function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false, sk, k = 1 }: {
-  value: string; ph: string; cls?: string; sk?: string; k?: number; ctx?: EditCtx; onChange: (v: string) => void;
+/** Each time range on a line of its own, however the ranges were separated. */
+const RANGE = '\\d{1,2}:\\d{2}\\s*[-–]\\s*\\d{1,2}:\\d{2}';
+const rangesApart = (text: string) =>
+  text.replace(new RegExp(`(${RANGE})[\\s,·|ו]+(?=${RANGE})`, 'g'), '$1\n');
+
+function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false, sk, k = 1, fmt }: {
+  value: string; ph: string; cls?: string; sk?: string; k?: number; fmt?: (v: string) => string; ctx?: EditCtx; onChange: (v: string) => void;
   tag?: 'div' | 'span'; one?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    const shown = rangesRead(value);
+    const shown = rangesRead(fmt ? fmt(value) : value);
     if (el && document.activeElement !== el && el.textContent !== shown) el.textContent = shown;
-  }, [value]);
+  }, [value, fmt]);
   const Tag = tag;
   const style = k === 1 ? undefined : ({ ['--k' as string]: k } as React.CSSProperties);
-  if (!ctx) return <Tag className={cls} style={style}>{rangesRead(value)}</Tag>;
+  if (!ctx) return <Tag className={cls} style={style}>{rangesRead(fmt ? fmt(value) : value)}</Tag>;
   return (
     <Tag
       ref={ref as React.RefObject<HTMLDivElement>} className={`${cls ?? ''} nt-ed`} style={style} onFocus={() => sk && ctx.focus(sk)} data-ph={ph} spellCheck={false}
       contentEditable={'plaintext-only' as unknown as boolean} suppressContentEditableWarning
       onInput={(e) => onChange((e.currentTarget.innerText ?? '').replace(ISOLATES, '').split(String.fromCharCode(160)).join(' ').replace(/\n+$/, ''))}
-      onBlur={(e) => { e.currentTarget.textContent = rangesRead(value); }}
+      onBlur={(e) => { e.currentTarget.textContent = rangesRead(fmt ? fmt(value) : value); }}
       onKeyDown={(e) => { if (one && e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
     />
   );
@@ -139,7 +144,7 @@ function Sheet({ n, a3, fit, logo, ctx }: { n: Notice; a3: boolean; fit: number;
         {(p.hours.trim() || edit) && (
           <div className="nt-hours nt-gap">
             {p.hours.trim() && <div className="nt-hours-l" style={kv(`${id}.h`)}>שעות ניחום:</div>}
-            <Ed cls="nt-hours-v" sk={`${id}.h`} k={kk(`${id}.h`)} value={p.hours} ph="שעות ניחום" ctx={ctx} onChange={(hours) => setPlace(id, { hours })} />
+            <Ed cls="nt-hours-v" fmt={rangesApart} sk={`${id}.h`} k={kk(`${id}.h`)} value={p.hours} ph="שעות ניחום" ctx={ctx} onChange={(hours) => setPlace(id, { hours })} />
           </div>
         )}
         {p.prayersOn !== false && (p.prayers.trim() || edit) && <Ed cls="nt-small nt-gap" sk={`${id}.p`} k={kk(`${id}.p`)} value={p.prayers} ph="זמני תפילה, שורה לכל תפילה" ctx={ctx} onChange={(prayers) => setPlace(id, { prayers })} />}
