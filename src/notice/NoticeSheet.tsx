@@ -96,10 +96,13 @@ function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false, sk, k = 1
 
 /** The council's emblem. A picture that cannot be loaded takes no room, and only
  *  the copy that becomes an image asks for the cross-origin permission it needs. */
-function Emblem({ src, anon }: { src: string; anon: boolean }) {
+function Emblem({ src, anon, k }: { src: string; anon: boolean; k: number }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
-  return <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)} />;
+  return (
+    <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)}
+      style={{ height: `calc(var(--s) * 16 * ${k})`, maxWidth: `calc(var(--s) * 30 * ${k})` }} />
+  );
 }
 
 function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean; fit: number; logo: string | null; ctx?: EditCtx; anon?: boolean }) {
@@ -236,7 +239,7 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
 
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
             <div className="nt-sign" style={kv('sign')}>
-              {n.emblem && logo && <Emblem src={logo} anon={anon} />}
+              {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} />}
               <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
             </div>
           )}

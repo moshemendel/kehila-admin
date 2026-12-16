@@ -443,15 +443,21 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
             <div className={card}>
               <div className="font-bold text-slate-700 mb-3">המועצה הדתית</div>
               <div className="space-y-1.5">
-                <label className="flex items-center gap-2 text-sm text-slate-600">
-                  <input type="checkbox" className="accent-[#1B3A6B]" checked={n.signature === councilSign}
-                    onChange={(e) => set({ signature: e.target.checked ? councilSign : '' })} />חתימת {councilSign}
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-sm text-slate-600">
+                    <input type="checkbox" className="accent-[#1B3A6B]" checked={n.signature === councilSign}
+                      onChange={(e) => set({ signature: e.target.checked ? councilSign : '' })} />חתימת {councilSign}
+                  </label>
+                  {n.signature === councilSign && <Stepper {...sz('sign')} />}
+                </div>
                 {logoUrl
                   ? (
-                    <label className="flex items-center gap-2 text-sm text-slate-600">
-                      <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />סמל המועצה ליד החתימה
-                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 text-sm text-slate-600">
+                        <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />סמל המועצה ליד החתימה
+                      </label>
+                      {n.emblem && <Stepper {...sz('emblem')} />}
+                    </div>
                   )
                   : <p className="text-xs text-slate-400">לא הועלה סמל למועצה.</p>}
               </div>
