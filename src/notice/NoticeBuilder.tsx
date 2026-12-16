@@ -419,7 +419,8 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           <div className={card}>
             <div className="font-bold text-slate-700 mb-3">האבלים והחתימה</div>
             <div className="space-y-2">
-              <Field {...sz('mourners')} title="האבלים (מתחת ל״המשפחה האבלה״)" value={n.mourners} rows={3} ph="בניו: דוד, יעקב · בנותיו: שרה, לאה" onChange={(mourners) => set({ mourners })} />
+              <Field title="כותרת" value={n.heads.mourners ?? (memorial ? 'המשפחה' : 'המשפחה האבלה')} onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
+              <Field {...sz('mourners')} title="האבלים" value={n.mourners} rows={3} ph="בניו: דוד, יעקב · בנותיו: שרה, לאה" onChange={(mourners) => set({ mourners })} />
               <p className="text-xs text-slate-400 -mt-1">אפשר להוסיף טקסט חופשי, כגון: בניו: דוד, יעקב · בנותיו: שרה, לאה</p>
               <Field {...sz('sign')} title="חתימה (לא חובה)" value={n.signature} onChange={(signature) => set({ signature })} />
             </div>
