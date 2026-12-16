@@ -162,6 +162,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
   const ctx: EditCtx = {
     set: (p) => setN((x) => ({ ...x, ...p })),
     focus: setLine,
+    unit: zoom * (96 / 25.4),
     pick: (which) => {
       setActive(which === 'places' ? null : which);
       (which === 'death' ? deathCard : which === 'places' ? placesCard : funeralCard).current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -182,7 +183,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
   const dayMode = otherDay ? 'other' : n.funeral.date === dayIso(0) ? 'today' : n.funeral.date === dayIso(1) ? 'tomorrow' : n.funeral.date ? 'other' : '';
   const LINE_NAMES: Record<string, string> = {
     top: 'כותרת עליונה', lead: 'שורת הפתיחה', extra: 'שורה מעל השם', name: 'השם', parent: 'שם האב',
-    funeral: 'שורת ההלוויה', fplace: 'מקום ההלוויה', mourners: 'האבלים', closing: 'שורת הסיום', sign: 'החתימה',
+    funeral: 'שורת ההלוויה', fplace: 'מקום ההלוויה', 'mourners.h': 'כותרת האבלים', 'mourners.t': 'שמות האבלים', closing: 'שורת הסיום', sign: 'החתימה',
   };
   const lineName = LINE_NAMES[line] ?? (line.endsWith('.a') ? 'כתובת בית האבלים' : line.endsWith('.h') ? 'שעות הניחום' : line.endsWith('.p') ? 'זמני התפילה' : '');
   const lineSize = n.sizes?.[line] ?? 1;
@@ -419,13 +420,13 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           <div className={card}>
             <div className="font-bold text-slate-700 mb-3">האבלים</div>
             <div className="space-y-2">
-              <Field title="כותרת" value={n.heads.mourners ?? (memorial ? 'המשפחה' : 'המשפחה האבלה')} onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
+              <Field {...sz('mourners.h')} title="כותרת" value={n.heads.mourners ?? (memorial ? 'המשפחה' : 'המשפחה האבלה')} onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input type="checkbox" className="accent-[#1B3A6B]" checked={n.mournersOn !== false} onChange={(e) => set({ mournersOn: e.target.checked })} />להוסיף תיבת טקסט מתחת לכותרת
               </label>
               {n.mournersOn !== false && (
                 <>
-                  <Field {...sz('mourners')} title="הטקסט" value={n.mourners} rows={3} ph="בניו: דוד, יעקב · בנותיו: שרה, לאה" onChange={(mourners) => set({ mourners })} />
+                  <Field {...sz('mourners.t')} title="הטקסט" value={n.mourners} rows={3} ph="בניו: דוד, יעקב · בנותיו: שרה, לאה" onChange={(mourners) => set({ mourners })} />
                   <p className="text-xs text-slate-400 -mt-1">אפשר להוסיף טקסט חופשי, כגון: בניו: דוד, יעקב · בנותיו: שרה, לאה</p>
                 </>
               )}
@@ -536,8 +537,9 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
 
         <div className="flex-1 min-w-0 w-full xl:sticky xl:top-4">
           <div className="flex flex-wrap items-center gap-3 mb-2">
-            <div className="font-bold text-slate-700">המודעה — לחצו על טקסט כדי לערוך</div>
+            <div className="font-bold text-slate-700">המודעה: לחצו על טקסט לעריכה, וגררו את ✥ להזזת בלוק בחלק התחתון</div>
             <div className="flex items-center gap-1.5 text-sm text-slate-600 mr-auto">
+              {Object.keys(n.offsets ?? {}).length > 0 && <button type="button" className="text-xs text-slate-400 hover:text-slate-600" onClick={() => set({ offsets: {} })}>איפוס מיקומים</button>}
               <span>גודל כתב{lineName ? `: ${lineName}` : ''}</span>
               {/* mouse down is stopped so the line being edited keeps its caret */}
               <button type="button" disabled={!lineName} className={`${chip(false)} px-2.5 disabled:opacity-40`} onMouseDown={(e) => e.preventDefault()} onClick={() => resize(lineSize - 0.1)}>A−</button>

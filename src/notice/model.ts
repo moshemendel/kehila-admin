@@ -97,6 +97,8 @@ export interface Notice {
   closing: string;
   /** Headings the user has retyped on the sheet. */
   heads: { funeral?: string; mourners?: string };
+  /** How far a block of the lower part was dragged from its place, in millimetres (A4). */
+  offsets: Record<string, { x: number; y: number }>;
   /** Per-line text size, as a multiple of the default; keyed by line. */
   sizes: Record<string, number>;
   font: FontKey;
@@ -158,5 +160,5 @@ export const newNotice = (logoUrl: string | null): Notice => ({
   places: [newPlace('p1', 0)], phone: '', mourners: '', mournersOn: true, mournersSide: 'right',
   signature: '',
   top: TOP.death, leadIdx: 0, lead: '', closingOn: true, closingIdx: 0, closing: '', heads: {},
-  sizes: {}, font: 'rubik', frame: 'bold', emblem: !!logoUrl, credit: true,
+  offsets: {}, sizes: {}, font: 'rubik', frame: 'bold', emblem: !!logoUrl, credit: true,
 });

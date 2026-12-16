@@ -22,6 +22,8 @@ export interface EditCtx {
   pick: (which: 'death' | 'funeral' | 'places') => void;
   /** The line that has the caret, so its size can be changed. */
   focus: (key: string) => void;
+  /** Screen pixels in one millimetre of the sheet, for dragging. */
+  unit: number;
 }
 
 const formatter = new HebrewDateFormatter();
@@ -96,12 +98,14 @@ function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false, sk, k = 1
 
 /** The council's emblem. A picture that cannot be loaded takes no room, and only
  *  the copy that becomes an image asks for the cross-origin permission it needs. */
-function Emblem({ src, anon, k }: { src: string; anon: boolean; k: number }) {
+function Emblem({ src, anon, k, shift, drag }: { src: string; anon: boolean; k: number; shift?: { x: number; y: number }; drag?: object }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return (
     <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)}
-      style={{ height: `calc(var(--s) * 16 * ${k})`, maxWidth: `calc(var(--s) * 30 * ${k})` }} />
+      className={drag ? 'nt-emb-drag' : undefined} title={drag ? 'גרירה להזזה, לחיצה כפולה לאיפוס' : undefined} {...drag}
+      style={{ height: `calc(var(--s) * 16 * ${k})`, maxWidth: `calc(var(--s) * 30 * ${k})`,
+        transform: shift ? `translateY(-50%) translate(calc(var(--u) * ${shift.x}), calc(var(--u) * ${shift.y}))` : undefined }} />
   );
 }
 
@@ -125,6 +129,34 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
   const pick = (w: 'death' | 'funeral') => (edit ? { onClick: () => ctx!.pick(w), className: 'nt-pick' } : {});
 
   const kk = (key: string) => n.sizes?.[key] ?? 1;
+  // A drag in progress; a plain holder, since it is only read from pointer events.
+  const [drag] = useState<{ cur: { key: string; sx: number; sy: number; bx: number; by: number } | null }>(() => ({ cur: null }));
+  const moved = (key: string): React.CSSProperties | undefined => {
+    const o = n.offsets?.[key];
+    return o && (o.x || o.y) ? { transform: `translate(calc(var(--u) * ${o.x}), calc(var(--u) * ${o.y}))` } : undefined;
+  };
+  /** What makes an element draggable; a double click puts it back where it was. */
+  const dragProps = (key: string) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const b = n.offsets?.[key] ?? { x: 0, y: 0 };
+      drag.cur = { key, sx: e.clientX, sy: e.clientY, bx: b.x, by: b.y };
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      const d = drag.cur;
+      if (!d || d.key !== key) return;
+      const u = ctx!.unit || 1;
+      const r = (v: number) => Math.round(v * 2) / 2;
+      set({ offsets: { ...n.offsets, [key]: { x: r(d.bx + (e.clientX - d.sx) / u), y: r(d.by + (e.clientY - d.sy) / u) } } });
+    },
+    onPointerUp: () => { drag.cur = null; },
+    onDoubleClick: () => set({ offsets: Object.fromEntries(Object.entries(n.offsets ?? {}).filter(([k]) => k !== key)) }),
+  });
+  /** The grip that moves a block of the lower part. */
+  const grip = (key: string) => !edit ? null : (
+    <span className="nt-drag" title="גרירה להזזה, לחיצה כפולה לאיפוס" aria-hidden {...dragProps(key)}>✥</span>
+  );
   const kv = (key: string) => (kk(key) === 1 ? undefined : ({ ['--k' as string]: kk(key) } as React.CSSProperties));
   const setPlace = (id: string, patch: Partial<Place>) =>
     set({ places: n.places.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
@@ -155,7 +187,8 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
   const placeBlock = (p: Place) => {
     const id = p.id;
     return (
-      <div className="nt-col" key={id} style={{ gridColumn: columns.get(id) }}>
+      <div className="nt-col" key={id} style={{ gridColumn: columns.get(id), ...moved(`p:${id}`) }}>
+        {grip(`p:${id}`)}
         <Ed cls="nt-head" value={p.head ?? 'האבלים יושבים שבעה'} ph="כותרת" ctx={ctx} one onChange={(head) => setPlace(id, { head })} />
         {(p.address.trim() || edit) && <Ed cls="nt-big" sk={`${id}.a`} k={kk(`${id}.a`)} value={p.address} ph="כתובת בית האבלים" ctx={ctx} one onChange={(address) => setPlace(id, { address })} />}
         {(p.hours.trim() || edit) && (
@@ -225,21 +258,24 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false }: { n: Notice; a3: boolean
           </div>
         )}
 
-        <div className="nt-foot">
+        <div className="nt-foot" style={moved('closing')}>
+          {n.closingOn !== false && (closing || edit) && grip('closing')}
           {n.closingOn !== false && (closing || edit) && <Ed cls="nt-closing" sk="closing" k={kk('closing')} value={closing} ph="שורת סיום" ctx={ctx} one onChange={(v) => set({ closingIdx: -1, closing: v })} />}
         </div>
 
         <div className={`nt-bottom${n.mournersSide === 'left' ? ' nt-bottom-l' : ''}`}>
           {(
-          <div className="nt-mourners" style={kv('mourners')}>
-            <Ed cls="nt-head" sk="mourners" value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
-            {n.mournersOn !== false && (n.mourners.trim() || edit) && <Ed cls="nt-small" sk="mourners" value={n.mourners} ph="שמות האבלים" ctx={ctx} onChange={(mourners) => set({ mourners })} />}
+          <div className="nt-mourners" style={moved('mourners')}>
+            {grip('mourners')}
+            <Ed cls="nt-head" sk="mourners.h" k={kk('mourners.h')} value={heads.mourners} ph="כותרת" ctx={ctx} one onChange={(v) => set({ heads: { ...n.heads, mourners: v } })} />
+            {n.mournersOn !== false && (n.mourners.trim() || edit) && <Ed cls="nt-small" sk="mourners.t" k={kk('mourners.t')} value={n.mourners} ph="שמות האבלים" ctx={ctx} onChange={(mourners) => set({ mourners })} />}
           </div>
         )}
 
           {(n.signature.trim() || (n.emblem && logo) || edit) && (
-            <div className="nt-sign" style={kv('sign')}>
-              {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} />}
+            <div className="nt-sign" style={{ ...kv('sign'), ...moved('sign') }}>
+              {grip('sign')}
+              {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
               <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
             </div>
           )}
@@ -261,7 +297,9 @@ const FONTS = [
 export function useFit(n: Notice): { fit: number; measurer: React.ReactNode } {
   const box = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(1);
-  const key = JSON.stringify(n);
+  // Dragging moves blocks without moving the others, so it is left out of the measuring.
+  const flat = { ...n, offsets: {} };
+  const key = JSON.stringify(flat);
 
   useLayoutEffect(() => {
     let stale = false;
@@ -283,7 +321,7 @@ export function useFit(n: Notice): { fit: number; measurer: React.ReactNode } {
     fit,
     measurer: (
       <div ref={box} className="nt-measure" aria-hidden>
-        <Sheet n={n} a3={false} fit={1} logo={null} ctx={{ set: () => {}, pick: () => {}, focus: () => {} }} />
+        <Sheet n={flat} a3={false} fit={1} logo={null} ctx={{ set: () => {}, pick: () => {}, focus: () => {}, unit: 1 }} />
       </div>
     ),
   };
