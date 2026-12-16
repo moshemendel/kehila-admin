@@ -27,14 +27,14 @@ function TimeSelect({ value, onChange }: { value: string; onChange: (v: string) 
   const set = (hh: string, mm: string) => onChange(hh ? `${hh}:${mm || '00'}` : '');
   return (
     <div className="flex items-center gap-2" dir="ltr">
-      <select aria-label="דקות" className={cls} value={m ?? ''} onChange={(e) => set(h, e.target.value)}>
-        {!m && <option value="" disabled>דק׳</option>}
-        {Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0')).map((x) => <option key={x}>{x}</option>)}
-      </select>
-      <span className="text-slate-400">:</span>
       <select aria-label="שעה" className={cls} value={h ?? ''} onChange={(e) => set(e.target.value, m)}>
         {!h && <option value="" disabled>שעה</option>}
         {Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((x) => <option key={x}>{x}</option>)}
+      </select>
+      <span className="text-slate-400">:</span>
+      <select aria-label="דקות" className={cls} value={m ?? ''} onChange={(e) => set(h, e.target.value)}>
+        {!m && <option value="" disabled>דק׳</option>}
+        {Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0')).map((x) => <option key={x}>{x}</option>)}
       </select>
       {value && <button type="button" className="text-xs text-slate-400 hover:text-slate-600" onClick={() => onChange('')}>נקה</button>}
     </div>
@@ -85,6 +85,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
   const [active, setActive] = useState<'death' | 'funeral' | null>(null);
   const [zoom, setZoom] = useState(0.6);
   const [line, setLine] = useState('');
+  const [otherDay, setOtherDay] = useState(false);
   const capture = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const deathCard = useRef<HTMLDivElement>(null);
@@ -125,11 +126,13 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
     set({ gender, suffix: SUFFIXES[gender][0], title: TITLES[gender].includes(n.title) ? '' : n.title });
   const setKind = (kind: Kind) =>
     setN((x) => ({ ...x, kind, top: TOP[kind], leadIdx: 0, lead: '', closingIdx: 0, closing: '', heads: {} }));
+  const dayIso = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return toIso(d); };
   const funeralOn = (days: number) => {
-    const d = new Date(); d.setDate(d.getDate() + days);
-    set({ funeral: { date: toIso(d), afterSunset: false } });
+    setOtherDay(false);
+    set({ funeral: { date: dayIso(days), afterSunset: false } });
     setPickerKey((k) => k + 1);
   };
+  const dayMode = otherDay ? 'other' : n.funeral.date === dayIso(0) ? 'today' : n.funeral.date === dayIso(1) ? 'tomorrow' : n.funeral.date ? 'other' : '';
   const LINE_NAMES: Record<string, string> = {
     top: 'כותרת עליונה', lead: 'שורת הפתיחה', extra: 'שורה מעל השם', name: 'השם', parent: 'שם האב',
     funeral: 'שורת ההלוויה', fplace: 'מקום ההלוויה', mourners: 'האבלים', closing: 'שורת הסיום', sign: 'החתימה',
@@ -165,6 +168,7 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
   const reset = () => {
     if (!window.confirm('להתחיל מודעה חדשה? הפרטים הנוכחיים יימחקו.')) return;
     setN(newNotice(cityName, logoUrl));
+    setOtherDay(false);
     setPickerKey((k) => k + 1);
   };
 
@@ -274,20 +278,23 @@ export default function NoticeBuilder({ cityName, logoUrl }: NoticeBuilderProps)
           <div ref={funeralCard} className={`${card}${ring('funeral')}`}>
             <div className="font-bold text-slate-700 mb-3">{memorial ? 'מועד האזכרה' : 'ההלוויה'}</div>
             <div className="space-y-2">
-              <DeathDatePicker key={`f${pickerKey}`} label="תאריך" sunset={false} ahead={1} value={n.funeral} onChange={(funeral) => set({ funeral })} />
+                <div className="flex items-center justify-between"><span className={label}>גודל שורת ההלוויה</span><Stepper {...sz('funeral')} /></div>
               {!memorial && (
-                <div className="flex gap-2">
-                  <button type="button" className={chip(false)} onClick={() => funeralOn(0)}>היום</button>
-                  <button type="button" className={chip(false)} onClick={() => funeralOn(1)}>מחר</button>
-                  {n.funeral.date && <button type="button" className="text-xs text-slate-400 hover:text-slate-600 mr-auto" onClick={() => { set({ funeral: EMPTY_DATE }); setPickerKey((k) => k + 1); }}>נקה</button>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" className={chip(dayMode === 'today')} onClick={() => funeralOn(0)}>היום</button>
+                  <button type="button" className={chip(dayMode === 'tomorrow')} onClick={() => funeralOn(1)}>מחר</button>
+                  <button type="button" className={chip(dayMode === 'other')} onClick={() => setOtherDay(true)}>תאריך אחר</button>
+                  {n.funeral.date && <button type="button" className="text-xs text-slate-400 hover:text-slate-600 mr-auto" onClick={() => { setOtherDay(false); set({ funeral: EMPTY_DATE }); setPickerKey((k) => k + 1); }}>נקה</button>}
                 </div>
+              )}
+              {(memorial || dayMode === 'other') && (
+                <DeathDatePicker key={`f${pickerKey}`} label="תאריך" sunset={false} ahead={1} value={n.funeral} onChange={(funeral) => set({ funeral })} />
               )}
               <div><span className={label}>שעה</span><TimeSelect value={n.funeralTime} onChange={(funeralTime) => set({ funeralTime })} /></div>
               <Field {...sz('fplace')} title="מקום" value={n.funeralPlace} ph="בית העלמין… · יציאה מ…" rows={2} onChange={(funeralPlace) => set({ funeralPlace })} />
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 <input type="checkbox" className="accent-[#1B3A6B]" checked={n.placeOwnLine} onChange={(e) => set({ placeOwnLine: e.target.checked })} />המקום בשורה חדשה
               </label>
-              <div className="flex items-center justify-between"><span className={label}>גודל שורת ההלוויה</span><Stepper {...sz('funeral')} /></div>
               {memorial && <Field title="טלפון" value={n.phone} onChange={(phone) => set({ phone })} />}
             </div>
           </div>
