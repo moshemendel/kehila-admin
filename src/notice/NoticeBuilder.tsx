@@ -141,12 +141,17 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
     reader.readAsDataURL(file);
   };
   const removeLogo = () => { try { localStorage.removeItem(LOGO_KEY); } catch { /* nothing kept */ } setOwnLogo(null); };
-  const councilSign = `המועצה הדתית ${cityName}`;
+  const defaultSign = council ? `המועצה הדתית ${cityName}` : '';
   const [n, setN] = useState<Notice>(() => {
     const fresh = newNotice(logoUrl);
     try {
       const saved = localStorage.getItem(DRAFT);
-      if (saved) return { ...fresh, ...JSON.parse(saved) };
+      if (saved) {
+        const d = JSON.parse(saved);
+        // Drafts from before the signature could be edited kept '' for "none chosen".
+        if (d.signOn === undefined && !d.signature) delete d.signature;
+        return { ...fresh, ...d };
+      }
     } catch { /* a draft that cannot be read is simply not used */ }
     return fresh;
   });
@@ -175,7 +180,9 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
   const [cards] = useState<Record<string, HTMLDivElement | null>>(() => ({}));
   const cardRef = (k: string) => (el: HTMLDivElement | null) => { cards[k] = el; };
   const set = (p: Partial<Notice>) => setN((x) => ({ ...x, ...p }));
-  const { fit, measurer } = useFit(n);
+  // What the sheet shows: an untouched signature reads as the council's name.
+  const view: Notice = { ...n, signature: n.signature ?? defaultSign };
+  const { fit, measurer } = useFit(view);
   const ready = n.name.trim() !== '';
   const memorial = n.kind === 'memorial';
 
@@ -507,7 +514,7 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
 
           {(
             <div ref={cardRef('council')} data-sec="council" className={`${card}${ring('council')}`}>
-              <div className="font-bold text-slate-700 mb-3">{council ? 'המועצה הדתית' : 'לוגו המוסד'}</div>
+              <div className="font-bold text-slate-700 mb-3">{council ? 'המועצה הדתית' : 'חתימה ולוגו'}</div>
               <div className="space-y-1.5">
                 {!council && (
                   <div className="flex items-center gap-2">
@@ -518,13 +525,19 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
                     {ownLogo && <button type="button" className="text-xs text-slate-500 underline" onClick={removeLogo}>הסרה</button>}
                   </div>
                 )}
-                {council && <div data-hot="sign" className="flex items-center justify-between gap-2">
-                  <label className="flex items-center gap-2 text-sm text-slate-600">
-                    <input type="checkbox" className="accent-[#1B3A6B]" checked={n.signature === councilSign}
-                      onChange={(e) => set({ signature: e.target.checked ? councilSign : '' })} />חתימת {councilSign}
-                  </label>
-                  {n.signature === councilSign && <Stepper {...sz('sign')} />}
-                </div>}
+                <div data-hot="sign" className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="flex items-center gap-2 text-sm text-slate-600">
+                      <input type="checkbox" className="accent-[#1B3A6B]" checked={n.signOn !== false}
+                        onChange={(e) => set({ signOn: e.target.checked })} />חתימה
+                    </label>
+                    {n.signOn !== false && <Stepper {...sz('sign')} />}
+                  </div>
+                  {n.signOn !== false && (
+                    <input className={input} value={n.signature ?? defaultSign} placeholder={council ? defaultSign : 'שם המוסד או החותמים'}
+                      aria-label="טקסט החתימה" onChange={(e) => set({ signature: e.target.value })} />
+                  )}
+                </div>
                 {logoUrl
                   ? (
                     <>
@@ -657,18 +670,18 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
           <div ref={wrap} className="w-full">
             {/* zoom shrinks the real sheet, so the preview cannot differ from the print */}
             <div className="inline-block shadow-md border border-slate-200" style={{ zoom }}>
-              <Sheet n={n} a3={false} fit={fit} logo={logoUrl} ctx={ctx} hot={hot} />
+              <Sheet n={view} a3={false} fit={fit} logo={logoUrl} ctx={ctx} hot={hot} />
             </div>
           </div>
         </div>
       </div>
 
       {measurer}
-      <div ref={capture} className="nt-capture"><Sheet n={n} a3={false} fit={fit} logo={logoUrl} anon /></div>
+      <div ref={capture} className="nt-capture"><Sheet n={view} a3={false} fit={fit} logo={logoUrl} anon /></div>
       {createPortal(
         <div className="nt-print">
           <style>{`@page { size: ${size === 'a3' ? 'A3' : 'A4'} landscape; margin: 0; }`}</style>
-          <Sheet n={n} a3={size === 'a3'} fit={fit} logo={logoUrl} />
+          <Sheet n={view} a3={size === 'a3'} fit={fit} logo={logoUrl} />
         </div>,
         document.body,
       )}

@@ -85,7 +85,9 @@ export interface Notice {
   mournersOn: boolean;
   /** Which bottom corner the mourners take; the council's signature takes the other. */
   mournersSide: 'right' | 'left';
-  signature: string;
+  /** null = not edited: the council's editor then writes the council's name. */
+  signature: string | null;
+  signOn: boolean;
   /** The line above everything: "ברוך דיין האמת". */
   top: string;
   /** Index into LEADS[kind], or -1 for the text in `lead`. */
@@ -163,7 +165,7 @@ export const newNotice = (logoUrl: string | null): Notice => ({
   kind: 'death', bsd: true, gender: 'm', title: '', name: '', suffix: 'ז״ל', parent: '', extra: '', extraOn: false,
   death: EMPTY_DATE, funeral: EMPTY_DATE, funeralTime: '', funeralPlace: '', placeOwnLine: false,
   places: [newPlace('p1', 0)], phone: '', mourners: '', mournersOn: true, mournersSide: 'right',
-  signature: '',
+  signature: null, signOn: true,
   top: TOP.death, leadIdx: 0, lead: '', closingOn: true, closingIdx: 0, closing: '', heads: {},
   offsets: {}, sizes: {}, font: 'rubik', frame: 'bold', emblem: !!logoUrl, emblemPos: 'tl', credit: true,
 });

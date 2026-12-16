@@ -308,12 +308,12 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
           </div>
         )}
 
-          {(n.signature.trim() || (n.emblem && logo) || edit) && (
+          {n.signOn !== false && (n.signature?.trim() || edit) && (
             <div className={`nt-sg${lit('sign', 'council')}`} style={moved('sign')} onMouseEnter={edit ? measureSg : undefined} onPointerMove={edit ? measureSg : undefined}>
               {edit && sgBox && <span className="nt-ov" style={{ left: `calc(var(--u) * ${sgBox.l})`, top: `calc(var(--u) * ${sgBox.t})`, width: `calc(var(--u) * ${sgBox.w})`, height: `calc(var(--u) * ${sgBox.h})` }} />}
-              {grip('sign', 'החתימה והסמל')}
+              {grip('sign', 'החתימה')}
                             <div className="nt-sign" style={kv('sign')}>
-                <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
+                <Ed tag="span" sk="sign" value={n.signature ?? ''} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
               </div>
             </div>
           )}
