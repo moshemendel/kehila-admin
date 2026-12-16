@@ -98,12 +98,12 @@ function Ed({ value, ph, cls, ctx, onChange, tag = 'div', one = false, sk, k = 1
 
 /** The council's emblem. A picture that cannot be loaded takes no room, and only
  *  the copy that becomes an image asks for the cross-origin permission it needs. */
-function Emblem({ src, anon, k, shift, drag, side, lit }: { src: string; anon: boolean; k: number; shift?: { x: number; y: number }; drag?: object; side: 'right' | 'left'; lit?: boolean }) {
+function Emblem({ src, anon, k, shift, drag, pos, lit }: { src: string; anon: boolean; k: number; shift?: { x: number; y: number }; drag?: object; pos: 'tl' | 'tr' | 'bl' | 'br'; lit?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return (
     <img src={src} alt="" crossOrigin={anon ? 'anonymous' : undefined} onError={() => setFailed(true)}
-      className={`nt-emb-${side}${drag ? ' nt-emb-drag' : ''}${lit ? ' nt-lit' : ''}`} title={drag ? 'סמל המועצה · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
+      className={`nt-emb nt-emb-${pos}${drag ? ' nt-emb-drag' : ''}${lit ? ' nt-lit' : ''}`} title={drag ? 'סמל המועצה · גרירה, לחיצה כפולה לאיפוס' : undefined} {...drag}
       style={{ height: `calc(var(--s) * 16 * ${k})`, maxWidth: `calc(var(--s) * 30 * ${k})`,
         transform: shift ? `translate(calc(var(--u) * ${shift.x}), calc(var(--u) * ${shift.y}))` : undefined }} />
   );
@@ -258,6 +258,7 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
     <div className={`nt-sheet nt-${n.font} nt-f-${n.frame}${a3 ? ' nt-a3' : ''}${edit ? ' nt-edit' : ''}`} style={{ ['--fit' as string]: fit }}>
       <div className="nt-frame" />
       {n.bsd && <div className="nt-bsd">בס״ד</div>}
+      {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} lit={hot === 'emblem'} pos={n.emblemPos ?? 'tl'} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
       <div className="nt-body">
         <Ed cls={`nt-top${lit('top', 'open')}`} sk="top" k={kk('top')} value={n.top} ph="כותרת" ctx={ctx} one onChange={(top) => set({ top })} />
         {(lead || edit) && <Ed cls={`nt-lead${lit('lead', 'open')}`} sk="lead" k={kk('lead')} value={lead} ph="שורת פתיחה" ctx={ctx} one onChange={(v) => set({ leadIdx: -1, lead: v })} />}
@@ -311,8 +312,7 @@ function Sheet({ n, a3, fit, logo, ctx, anon = false, hot }: { n: Notice; a3: bo
             <div className={`nt-sg${lit('sign', 'council')}`} style={moved('sign')} onMouseEnter={edit ? measureSg : undefined} onPointerMove={edit ? measureSg : undefined}>
               {edit && sgBox && <span className="nt-ov" style={{ left: `calc(var(--u) * ${sgBox.l})`, top: `calc(var(--u) * ${sgBox.t})`, width: `calc(var(--u) * ${sgBox.w})`, height: `calc(var(--u) * ${sgBox.h})` }} />}
               {grip('sign', 'החתימה והסמל')}
-              {n.emblem && logo && <Emblem src={logo} anon={anon} k={kk('emblem')} lit={hot === 'emblem'} side={n.emblemSide === 'auto' || !n.emblemSide ? (n.mournersSide === 'left' ? 'left' : 'right') : n.emblemSide} shift={n.offsets?.emblem} drag={edit ? dragProps('emblem') : undefined} />}
-              <div className="nt-sign" style={kv('sign')}>
+                            <div className="nt-sign" style={kv('sign')}>
                 <Ed tag="span" sk="sign" value={n.signature} ph="חתימה" ctx={ctx} one onChange={(signature) => set({ signature })} />
               </div>
             </div>

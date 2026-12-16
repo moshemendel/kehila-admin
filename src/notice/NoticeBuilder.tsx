@@ -477,22 +477,23 @@ export default function NoticeBuilder({ cityId, cityName, logoUrl: councilLogo, 
                     <>
                     <div data-hot="emblem" className="flex items-center justify-between gap-2">
                       <label className="flex items-center gap-2 text-sm text-slate-600">
-                        <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />סמל המועצה ליד החתימה
+                        <input type="checkbox" className="accent-[#1B3A6B]" checked={n.emblem} onChange={(e) => set({ emblem: e.target.checked })} />סמל המועצה
                       </label>
                       {n.emblem && <Stepper {...sz('emblem')} />}
                     </div>
                     {n.emblem && n.offsets?.emblem && (
                       <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                        <span>הסמל הוזז ידנית על המודעה</span>
+                        <span>הסמל הוזז ידנית (אפשר גם לגרור אותו)</span>
                         <button type="button" className="text-[#1B3A6B] underline" onClick={() => set({ offsets: Object.fromEntries(Object.entries(n.offsets ?? {}).filter(([k]) => k !== 'emblem')) })}>החזר למקום</button>
                       </div>
                     )}
-                    {n.emblem && !n.offsets?.emblem && (
+                    {n.emblem && (
                       <div>
-                        <span className={label}>הסמל ביחס לחתימה</span>
-                        <div className="flex gap-1.5">
-                          {([['auto', 'לפי הפינה'], ['right', 'מימין'], ['left', 'משמאל']] as const).map(([k, t]) =>
-                            <button key={k} type="button" className={chip((n.emblemSide ?? 'auto') === k)} onClick={() => set({ emblemSide: k })}>{t}</button>)}
+                        <span className={label}>פינת הסמל</span>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {([['tr', 'למעלה מימין'], ['tl', 'למעלה משמאל'], ['br', 'למטה מימין'], ['bl', 'למטה משמאל']] as const).map(([k, t]) =>
+                            <button key={k} type="button" className={chip((n.emblemPos ?? 'tl') === k)}
+                              onClick={() => set({ emblemPos: k, offsets: Object.fromEntries(Object.entries(n.offsets ?? {}).filter(([o]) => o !== 'emblem')) })}>{t}</button>)}
                         </div>
                       </div>
                     )}

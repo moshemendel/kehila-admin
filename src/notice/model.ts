@@ -104,8 +104,8 @@ export interface Notice {
   font: FontKey;
   frame: FrameKey;
   emblem: boolean;
-  /** Which side of the signature the emblem sits: toward the middle of the notice by default. */
-  emblemSide: 'auto' | 'right' | 'left';
+  /** The corner of the notice the emblem sits in (it is its own block, apart from the signature). */
+  emblemPos: 'tl' | 'tr' | 'bl' | 'br';
   credit: boolean;
 }
 
@@ -162,5 +162,5 @@ export const newNotice = (logoUrl: string | null): Notice => ({
   places: [newPlace('p1', 0)], phone: '', mourners: '', mournersOn: true, mournersSide: 'right',
   signature: '',
   top: TOP.death, leadIdx: 0, lead: '', closingOn: true, closingIdx: 0, closing: '', heads: {},
-  offsets: {}, sizes: {}, font: 'rubik', frame: 'bold', emblem: !!logoUrl, emblemSide: 'auto', credit: true,
+  offsets: {}, sizes: {}, font: 'rubik', frame: 'bold', emblem: !!logoUrl, emblemPos: 'tl', credit: true,
 });
