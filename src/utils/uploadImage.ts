@@ -20,9 +20,9 @@ export function validateImageFile(file: File): string | null {
  * Resizes to MAX_EDGE and re-encodes. PNG stays PNG so transparency survives; photos
  * (JPEG/WebP) go out as JPEG, which is far smaller.
  */
-async function reencode(file: Blob, keepPng: boolean): Promise<{ blob: Blob; ext: 'png' | 'jpg' }> {
+async function reencode(file: Blob, keepPng: boolean, maxEdge = MAX_EDGE): Promise<{ blob: Blob; ext: 'png' | 'jpg' }> {
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
+  const scale = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
   const w = Math.max(1, Math.round(bmp.width * scale));
   const h = Math.max(1, Math.round(bmp.height * scale));
   const canvas = document.createElement('canvas');
@@ -45,11 +45,11 @@ async function reencode(file: Blob, keepPng: boolean): Promise<{ blob: Blob; ext
  * is already a resized JPEG and is sent as is; a raw file ("upload without cropping") is
  * resized first.
  */
-export async function uploadImage(dir: string, input: File | Blob, opts: { cropped?: boolean } = {}): Promise<string> {
+export async function uploadImage(dir: string, input: File | Blob, opts: { cropped?: boolean; maxEdge?: number } = {}): Promise<string> {
   let blob: Blob = input;
   let ext = 'jpg';
   if (!opts.cropped) {
-    const r = await reencode(input, input.type === 'image/png');
+    const r = await reencode(input, input.type === 'image/png', opts.maxEdge);
     blob = r.blob; ext = r.ext;
   }
   // Unique name per upload: a replaced picture gets a new URL, so no cache keeps showing the old one.

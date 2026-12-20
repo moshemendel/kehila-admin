@@ -8,6 +8,7 @@
     "ignore": ["**/.*"],
     "appAssociation": "NONE",
     "redirects": [
+      { "source": "/screen", "destination": "https://kehila-screen-386ab.web.app/", "type": 302 },
       {
         "regex": "^/app-admin/?(?P<rest>.*)$",
         "destination": "https://kehila-app.com/console/:rest",

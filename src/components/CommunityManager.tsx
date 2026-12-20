@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import Modal from './Modal';
 import MemorialsCard from './MemorialsCard';
+import BoardItemsCard from './BoardItemsCard';
 import ExpensesSection from './ExpensesSection';
+import ScreensSection from './ScreensSection';
+import WeeklyTasks from './WeeklyTasks';
 import { inp, lbl } from './formStyles';
 import { appConfirm, appAlert, appError } from '../utils/dialogs';
 import {
@@ -13,11 +16,14 @@ import {
   toAgorot, toDateKey, updateMember, watchCharges, watchMembers, watchMessages,
 } from '../utils/community';
 
-type Section = 'members' | 'messages' | 'charges' | 'memorials' | 'expenses';
+type Section = 'tasks' | 'members' | 'messages' | 'charges' | 'memorials' | 'expenses' | 'board' | 'screens';
 const SECTIONS: { key: Section; label: string }[] = [
+  { key: 'tasks', label: 'לשבת' },
   { key: 'members', label: 'מתפללים' }, { key: 'messages', label: 'הודעות' }, { key: 'charges', label: 'עליות, נדרים ותשלומים' },
   { key: 'memorials', label: 'אזכרות' },
+  { key: 'board', label: 'שמחות והקדשות' },
   { key: 'expenses', label: 'הוצאות' },
+  { key: 'screens', label: 'מסכים' },
 ];
 
 const btn = 'px-3 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-40';
@@ -37,7 +43,7 @@ const chipCls = (on: boolean) =>
 export default function CommunityManager({ synagogueId }: { synagogueId: string }) {
   const { firebaseUser } = useAuth();
   const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [section, setSection] = useState<Section>('members');
+  const [section, setSection] = useState<Section>('tasks');
   const [members, setMembers] = useState<CommunityMember[] | null>(null);
   const [messages, setMessages] = useState<CommunityMessage[]>([]);
   const [charges, setCharges] = useState<Charge[]>([]);
@@ -79,7 +85,10 @@ export default function CommunityManager({ synagogueId }: { synagogueId: string 
           </button>
         ))}
       </div>
+      {section === 'tasks' && <WeeklyTasks synId={synagogueId} pendingJoin={pendingJoin} reported={pendingReports} open={charges.filter((c) => c.status === 'open').length} onGo={setSection} />}
       {section === 'expenses' && <ExpensesSection synId={synagogueId} uid={firebaseUser!.uid} />}
+      {section === 'board' && <BoardItemsCard synagogueId={synagogueId} />}
+      {section === 'screens' && <ScreensSection synId={synagogueId} />}
       {section === 'memorials' && <MemorialsCard synagogueId={synagogueId} />}
       {section === 'members' && <MembersSection synId={synagogueId} members={members} />}
       {section === 'messages' && <MessagesSection synId={synagogueId} members={members} messages={messages} />}
@@ -92,15 +101,17 @@ export default function CommunityManager({ synagogueId }: { synagogueId: string 
 
 type Editing = { id: string | null; name: string; phone: string; groups: string };
 
-function MembersSection({ synId, members }: { synId: string; members: CommunityMember[] }) {
+export function MembersSection({ synId, members }: { synId: string; members: CommunityMember[] }) {
   const pending = members.filter((m) => m.status === 'pending');
   const active = members.filter((m) => m.status === 'active');
   const manual = active.filter((m) => m.source === 'manual');
   const [search, setSearch] = useState('');
+  const [group, setGroup] = useState('');
+  const groupNames = useMemo(() => [...new Set(active.flatMap((m) => m.groups))].sort((a, b) => a.localeCompare(b, 'he')), [active]);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [merging, setMerging] = useState<CommunityMember | null>(null);
   const q = search.trim();
-  const shown = active.filter((m) => `${m.displayName} ${m.phone}`.includes(q));
+  const shown = active.filter((m) => `${m.displayName} ${m.phone}`.includes(q) && (!group || m.groups.includes(group)));
   const fail = (e: unknown) => appError(e, 'הפעולה נכשלה');
 
   async function save() {
@@ -151,6 +162,16 @@ function MembersSection({ synId, members }: { synId: string; members: CommunityM
           className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm w-56" />
         <button className={`${primary} mr-auto`} onClick={() => setEditing({ id: null, name: '', phone: '', groups: '' })}>+ הוספה ידנית</button>
       </div>
+      {groupNames.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="סינון לפי קבוצה">
+          <button type="button" aria-pressed={!group} className={chipCls(!group)} onClick={() => setGroup('')}>הכל ({active.length})</button>
+          {groupNames.map((g) => (
+            <button key={g} type="button" aria-pressed={group === g} className={chipCls(group === g)} onClick={() => setGroup(group === g ? '' : g)}>
+              {g} ({active.filter((m) => m.groups.includes(g)).length})
+            </button>
+          ))}
+        </div>
+      )}
       <div className="space-y-2">
         {shown.map((m) => (
           <button key={m.id} type="button" onClick={() => setEditing({ id: m.id, name: m.displayName, phone: m.phone, groups: m.groups.join(', ') })}
@@ -161,7 +182,8 @@ function MembersSection({ synId, members }: { synId: string; members: CommunityM
             </span>
           </button>
         ))}
-        {active.length === 0 && <p className="text-sm text-slate-400">עדיין אין מתפללים. שתפו את ברקוד בית הכנסת או הוסיפו ידנית.</p>}
+        {active.length === 0 && <p className="text-sm text-slate-500">עדיין אין מתפללים. שתפו את ברקוד בית הכנסת או הוסיפו ידנית.</p>}
+        {active.length > 0 && shown.length === 0 && <p className="text-sm text-slate-500">אין מתפללים שמתאימים לחיפוש.</p>}
       </div>
 
       <Modal open={!!editing} onClose={() => setEditing(null)} size="md" title={editing?.id ? 'פרטי מתפלל' : 'הוספת מתפלל'}>
@@ -223,6 +245,8 @@ function MessagesSection({ synId, members, messages }: { synId: string; members:
   async function send() {
     if (!title.trim() || !body.trim() || busy) return;
     if (mode === 'chosen' && !ids.length) { appAlert('בחרו לפחות מתפלל אחד.'); return; }
+    // A message cannot be taken back, so the gabbai sees who it reaches before it goes.
+    if (!(await appConfirm({ title: 'שליחת הודעה', message: `לשלוח את "${title.trim()}" ל-${reach} מתפללים עם האפליקציה?`, confirmLabel: 'שליחה', cancelLabel: 'חזרה' }))) return;
     setBusy(true);
     try {
       const res = await sendCommunityMessage(synId, title.trim(), body.trim(), targetIds);
@@ -288,11 +312,12 @@ const SORTS: [Sort, string][] = [['sum', 'לפי סכום'], ['name', 'לפי ש
 /** From Shabbat to Tuesday what is being written down is usually from Shabbat. */
 const shabbatByDefault = () => [6, 0, 1, 2].includes(new Date().getDay());
 
-function ChargesSection({ synId, members, charges, uid }: { synId: string; members: CommunityMember[]; charges: Charge[]; uid: string }) {
+export function ChargesSection({ synId, members, charges, uid }: { synId: string; members: CommunityMember[]; charges: Charge[]; uid: string }) {
   const active = useMemo(() => members.filter((m) => m.status === 'active'), [members]);
   const [showPaid, setShowPaid] = useState(false);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [advanced, setAdvanced] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [paying, setPaying] = useState<Charge | null>(null);
@@ -360,6 +385,7 @@ function ChargesSection({ synId, members, charges, uid }: { synId: string; membe
         <div>
           <div className="text-xs text-slate-500">{narrowed ? 'סה״כ בסינון' : showPaid ? 'סה״כ שולם' : 'סה״כ פתוח'}</div>
           <div className="text-xl font-bold text-slate-800">{shekels(chargesTotal(shown))}</div>
+          <div className="text-xs text-slate-500">{rows.length} מתפללים · {shown.length} חיובים</div>
         </div>
         <button className={`${primary} mr-auto`} onClick={() => setAdding(true)}>+ רישום עליה או נדר</button>
       </div>
@@ -373,8 +399,13 @@ function ChargesSection({ synId, members, charges, uid }: { synId: string; membe
       </div>
 
       <div className={`${card} space-y-3`}>
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="חיפוש לפי שם, הערה או אסמכתא" className={inp} />
-        <div className="flex flex-wrap gap-x-6 gap-y-2 items-center">
+        <div className="flex gap-2 items-center">
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="חיפוש לפי שם, הערה או אסמכתא" aria-label="חיפוש חיובים" className={inp} />
+          <button type="button" aria-expanded={advanced} className={`${outline} whitespace-nowrap`} onClick={() => setAdvanced((v) => !v)}>
+            סינון מתקדם{narrowed && !search.trim() ? ' •' : ''}
+          </button>
+        </div>
+        {advanced && <div className="flex flex-wrap gap-x-6 gap-y-2 items-center">
           <label className="text-xs text-slate-600">פרשה{' '}
             <select className={sel} value={filters.parasha} onChange={(e) => setFilters({ ...filters, parasha: e.target.value })}>
               <option value="">הכל</option>
@@ -397,7 +428,7 @@ function ChargesSection({ synId, members, charges, uid }: { synId: string; membe
           </span>
           <span className="flex gap-1 items-center">{SORTS.map(([k, label]) => chip(label, filters.sort === k, () => setFilters({ ...filters, sort: k })))}</span>
           {narrowed && linkBtn('ניקוי', () => { setSearch(''); setFilters({ ...NO_FILTERS, sort: filters.sort }); })}
-        </div>
+        </div>}
       </div>
 
       <div className="space-y-2">
@@ -406,7 +437,10 @@ function ChargesSection({ synId, members, charges, uid }: { synId: string; membe
           return (
             <div key={r.id} className={card}>
               <button type="button" className="w-full flex items-center gap-3 text-start" onClick={() => setOpen(open === r.id ? null : r.id)}>
-                <span className="flex-1 text-sm font-semibold text-slate-800">{r.name}</span>
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold text-slate-800">{r.name}</span>
+                  <span className="block text-xs text-slate-500">{r.list.length === 1 ? 'חיוב אחד' : `${r.list.length} חיובים`} · {[...new Set(r.list.map((c) => CHARGE_KINDS[c.kind]))].join(', ')}</span>
+                </span>
                 {hasReport && <span className="text-[11px] bg-amber-100 text-amber-800 rounded-full px-2 py-0.5">דיווח ששילם</span>}
                 <span className="text-sm font-bold text-slate-700">{shekels(r.total)}</span>
               </button>
@@ -443,7 +477,7 @@ function ChargesSection({ synId, members, charges, uid }: { synId: string; membe
           );
         })}
         {rows.length === 0 && (
-          <p className="text-sm text-slate-400">{narrowed ? 'אין חיובים שמתאימים לסינון.' : showPaid ? 'עדיין לא סומן תשלום.' : 'אין חיובים פתוחים.'}</p>
+          <p className="text-sm text-slate-400">{narrowed ? 'אין חיובים שמתאימים לסינון.' : showPaid ? 'עדיין לא סומן תשלום.' : 'אין חיובים פתוחים. כשתרשמו עליה או נדר, הוא יופיע כאן עד שיסומן כשולם.'}</p>
         )}
       </div>
 

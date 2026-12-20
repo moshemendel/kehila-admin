@@ -50,12 +50,13 @@ function Select({ label, value, onChange, options }: {
 }) {
   return (
     <div className="relative">
+      <span className="block text-xs font-semibold text-slate-600 mb-1.5" aria-hidden="true">{label}</span>
       <select aria-label={label} value={value || ''} onChange={(e) => onChange(Number(e.target.value))}
-        className={`w-full appearance-none border border-slate-200 rounded-xl pr-3 pl-7 py-2 text-sm bg-white cursor-pointer hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30 ${value ? 'text-slate-800' : 'text-slate-400'}`}>
-        <option value="" disabled>{label}</option>
+        className={`w-full appearance-none border border-slate-200 rounded-xl pr-3 pl-7 py-2.5 text-sm bg-white cursor-pointer hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]/30 ${value ? 'text-slate-800' : 'text-slate-400'}`}>
+        <option value="" disabled>בחירה</option>
         {options.map(([v, text]) => <option key={v} value={v} className="text-slate-800">{text}</option>)}
       </select>
-      <ChevronDown size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+      <ChevronDown size={14} className="absolute left-2 bottom-3 text-slate-400 pointer-events-none" />
     </div>
   );
 }
@@ -86,7 +87,7 @@ export default function DeathDatePicker({ value, onChange, label = 'תאריך �
     if (calendar === 'hebrew' && p.m === 13 && p.y && !isLeap(p.y)) p.m = 12;
     if (p.d) p.d = Math.min(p.d, lengthOf(p, calendar));
     setParts(p);
-    emit(p, calendar, value.afterSunset);
+    emit(p, calendar, calendar === 'hebrew' ? false : value.afterSunset);
   };
 
   const switchTo = (next: Calendar) => {
@@ -117,11 +118,11 @@ export default function DeathDatePicker({ value, onChange, label = 'תאריך �
   return (
     <div className="pt-1">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium text-slate-700">{label}</span>
-        <div className="flex bg-slate-100 rounded-xl p-0.5">
+        <span className="text-sm font-semibold text-slate-800">{label}</span>
+        <div className="flex bg-slate-100 rounded-xl p-1">
           {([['hebrew', 'עברי'], ['civil', 'לועזי']] as const).map(([key, text]) => (
             <button key={key} type="button" aria-pressed={calendar === key} onClick={() => switchTo(key)}
-              className={`px-3 py-1 rounded-[10px] text-xs font-bold ${calendar === key ? 'bg-white text-[#1B3A6B] shadow-sm' : 'text-slate-500'}`}>
+              className={`px-4 min-h-8 rounded-lg text-xs font-bold ${calendar === key ? 'bg-white text-[#1B3A6B] shadow-sm' : 'text-slate-500'}`}>
               {text}
             </button>
           ))}
@@ -133,7 +134,8 @@ export default function DeathDatePicker({ value, onChange, label = 'תאריך �
         <Select label="שנה" value={parts.y} onChange={(y) => pick({ y })} options={years} />
       </div>
       {other && <p className="text-xs text-slate-500 mt-1.5">{calendar === 'hebrew' ? 'בלוח הלועזי' : 'בלוח העברי'}: {other}</p>}
-      {sunset && (
+      {/* A Hebrew date typed in is the Hebrew day itself: sunset only matters for a civil one. */}
+      {sunset && calendar === 'civil' && (
         <label className="flex items-center gap-2 text-sm text-slate-600 mt-2">
           <input type="checkbox" className="accent-[#1B3A6B]" checked={value.afterSunset} onChange={(e) => toggleSunset(e.target.checked)} />
           הפטירה אחרי השקיעה
