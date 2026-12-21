@@ -87,6 +87,7 @@ function AppRoutes() {
         <Route path="businesses"    element={<BusinessesPage />} />
         <Route path="mikvaot/:id"   element={<MikvehDetailPage />} />
         <Route path="mikvaot/rabbis" element={<TaharaRabbisPage />} />
+        <Route path="rabbis"        element={<TaharaRabbisPage list="halacha" />} />
         <Route path="kosher/:id"    element={<KosherRedirect />} />
         <Route path="businesses/:id" element={<BusinessDetailPage />} />
         <Route path="events"        element={<EventsPage />} />

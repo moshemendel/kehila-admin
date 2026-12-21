@@ -100,6 +100,8 @@ export interface TaharaRabbi {
   name: string;
   phone?: string;
   role?: string;
+  /** When the rabbi takes questions (the halacha list). */
+  hours?: string;
   synagogue?: string;
   address?: string;
   neighborhood?: string;
@@ -145,6 +147,8 @@ export interface City {
   marriageServices?: MourningService[];
   /** Shown behind a button at the top of the app's mikveh tab. */
   taharaRabbis?: TaharaRabbi[];
+  /** Rabbis who answer questions of halacha: the app's "ask a rabbi" button. */
+  halachaRabbis?: TaharaRabbi[];
   /** Religious council emblem (https image) — the app's home screen and the
    *  headers of its section lists. */
   religiousCouncilLogoUrl?: string;
