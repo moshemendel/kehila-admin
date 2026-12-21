@@ -43,6 +43,7 @@ const ROLE_LABELS: Record<string, string> = {
   user: 'משתמש', gabbai: 'גבאי', business_manager: 'מנהל עסק',
   kosher_manager: 'מנהל כשרות', event_manager: 'מנהל אירועים',
   eruv_manager: 'מנהל עירוב', city_admin: 'מנהל עיר', dev: 'פיתוח', super_admin: 'מנהל על',
+  rabbis_manager: 'ממונה על רשימת הרבנים',
 };
 
 const ROLE_COLORS  = ['#1B3A6B','#3B82F6','#10B981','#F59E0B','#8B5CF6','#EF4444','#06B6D4','#64748B','#F97316'];

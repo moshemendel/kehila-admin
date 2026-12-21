@@ -49,7 +49,7 @@ const TABS = [
   { sub: 'gemach',     label: 'גמ"ח',       icon: Gift,            access: 'content' },
   { sub: 'halls',      label: 'אולמות',     icon: PartyPopper,     access: 'content' },
   { sub: 'cemeteries', label: 'בתי עלמין',  icon: Flower2,         access: 'content' },
-  { sub: 'rabbis',     label: 'רבנים לשאלות', icon: MessagesSquare, access: 'content' },
+  { sub: 'rabbis',     label: 'רבנים לשאלות', icon: MessagesSquare, access: 'content', specialist: ['rabbis_manager'] },
   { sub: 'mourning',   label: 'שירותי אבלות', icon: HeartHandshake, access: 'authority' },
   { sub: 'marriage',   label: 'שירותי נישואין', icon: Heart,      access: 'authority' },
   { sub: 'reports',    label: 'דיווחים',    icon: Flag,            access: 'content',

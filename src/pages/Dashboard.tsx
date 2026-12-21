@@ -9,6 +9,7 @@ const ROLE_LANDING: Record<string, string> = {
   event_manager:    'events',
   gabbai:           'synagogues',
   eruv_manager:     'eruv',
+  rabbis_manager:   'rabbis',
 };
 
 export default function Dashboard() {

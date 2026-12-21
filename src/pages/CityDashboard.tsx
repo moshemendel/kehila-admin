@@ -22,6 +22,7 @@ interface Stats {
 const ROLE_LABELS: Record<string, string> = {
   gabbai: 'גבאי', business_manager: 'מנהל עסק', kosher_manager: 'מנהל כשרות',
   event_manager: 'מנהל אירועים', eruv_manager: 'מנהל עירוב', city_admin: 'מנהל עיר',
+  rabbis_manager: 'ממונה על רשימת הרבנים',
 };
 
 const safe = (p: Promise<any>) =>
