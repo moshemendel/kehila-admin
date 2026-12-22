@@ -11,13 +11,15 @@ import { appAlert, appError } from '../utils/dialogs';
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-const FIELDS: { key: 'name' | 'phone' | 'role' | 'synagogue' | 'neighborhood'; label: string; placeholder?: string }[] = [
+const FIELDS: { key: 'name' | 'phone' | 'role' | 'synagogue' | 'neighborhood' | 'hours'; label: string; placeholder?: string }[] = [
   { key: 'name',         label: 'שם *', placeholder: 'הרב ...' },
   { key: 'phone',        label: 'טלפון' },
   { key: 'role',         label: 'תפקיד', placeholder: 'רב העיר, רב קהילה...' },
   { key: 'neighborhood', label: 'שכונה' },
   { key: 'synagogue',    label: 'בית כנסת' },
 ];
+/** The halacha list also says when each rabbi takes questions. */
+const HALACHA_FIELDS: typeof FIELDS = [...FIELDS, { key: 'hours', label: 'זמינות', placeholder: 'למשל: א׳–ה׳ 20:00–21:00' }];
 
 /** Empty values are not stored. */
 const clean = (r: TaharaRabbi) => Object.fromEntries(
@@ -26,8 +28,13 @@ const clean = (r: TaharaRabbi) => Object.fromEntries(
     .filter(([, v]) => v !== undefined && v !== null && v !== ''),
 );
 
-/** The city's list of rabbis who check stains (City.taharaRabbis). */
-export default function TaharaRabbisPage() {
+/** The city's list of rabbis who check stains (City.taharaRabbis), or with
+ *  list="halacha" those who answer questions of halacha (City.halachaRabbis),
+ *  which the app links to wherever it says to ask a rabbi. */
+export default function TaharaRabbisPage({ list }: { list?: 'halacha' }) {
+  const halacha = list === 'halacha';
+  const field = halacha ? 'halachaRabbis' : 'taharaRabbis';
+  const fields = halacha ? HALACHA_FIELDS : FIELDS;
   const { cityId = '' } = useParams<{ cityId: string }>();
   const navigate = useNavigate();
   const places = useCityPlaces(cityId);
@@ -40,13 +47,13 @@ export default function TaharaRabbisPage() {
     if (!cityId) return;
     setItems(null);
     getDoc(doc(db, 'cities', cityId))
-      .then(snap => setItems(snap.data()?.taharaRabbis ?? []))
+      .then(snap => setItems(snap.data()?.[field] ?? []))
       .catch(e => appError(e, 'שגיאה בטעינה'));
     getDocs(query(collection(db, 'synagogues'), where('cityId', '==', cityId))).then(snap => {
       setSynagogues(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Synagogue)
         .sort((a, b) => a.name.localeCompare(b.name, 'he')));
     });
-  }, [cityId]);
+  }, [cityId, field]);
 
   const patch = (id: string, p: Partial<TaharaRabbi>) =>
     setItems(list => list!.map(r => (r.id === id ? { ...r, ...p } : r)));
@@ -75,7 +82,7 @@ export default function TaharaRabbisPage() {
     setSaving(true);
     try {
       await updateDoc(doc(db, 'cities', cityId), {
-        taharaRabbis: items.length ? items.map(clean) : deleteField(),
+        [field]: items.length ? items.map(clean) : deleteField(),
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
@@ -90,15 +97,27 @@ export default function TaharaRabbisPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-3xl" dir="rtl">
-      <button onClick={() => navigate(`/cities/${cityId}/mikvaot`)}
-        className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 mb-3">
-        <ArrowRight size={15} /> חזרה למקואות
-      </button>
-      <h1 className="text-2xl font-bold text-slate-800 mb-1">מורי הוראה לבדיקת מראות</h1>
-      <p className="text-slate-500 text-sm mb-6 leading-relaxed">
-        הרשימה מוצגת באפליקציה מאחורי כפתור בראש המקוואות, עם חיוג, ניווט ומפה. רב בלי מיקום יופיע ברשימה בלבד.
-        כשהרשימה ריקה הכפתור לא מוצג.
-      </p>
+      {halacha ? (
+        <>
+          <h1 className="text-2xl font-bold text-slate-800 mb-1">רבנים לשאלות בהלכה</h1>
+          <p className="text-slate-500 text-sm mb-6 leading-relaxed">
+            רב העיר ומורי ההוראה הזמינים לשאלות. באפליקציה, בכל מקום שכתוב בו להתייעץ עם רב (מעגל החיים, אבלות, גוי של שבת ועוד)
+            מופיע כפתור "שאלה לרב" שמוביל לרשימה, עם חיוג, ניווט ומפה. כשהרשימה ריקה הכפתור לא מוצג לתושבים.
+          </p>
+        </>
+      ) : (
+        <>
+          <button onClick={() => navigate(`/cities/${cityId}/mikvaot`)}
+            className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 mb-3">
+            <ArrowRight size={15} /> חזרה למקואות
+          </button>
+          <h1 className="text-2xl font-bold text-slate-800 mb-1">מורי הוראה לבדיקת מראות</h1>
+          <p className="text-slate-500 text-sm mb-6 leading-relaxed">
+            הרשימה מוצגת באפליקציה מאחורי כפתור בראש המקוואות, עם חיוג, ניווט ומפה. רב בלי מיקום יופיע ברשימה בלבד.
+            כשהרשימה ריקה הכפתור לא מוצג.
+          </p>
+        </>
+      )}
 
       <div className="space-y-4">
         {items.map((r, i) => (
@@ -123,7 +142,7 @@ export default function TaharaRabbisPage() {
                   </select>
                 </Field>
               )}
-              {FIELDS.map(f => (
+              {fields.map(f => (
                 <Field key={f.key} label={f.label}>
                   <input value={r[f.key] ?? ''} placeholder={f.placeholder} className={inp}
                     onChange={e => patch(r.id, { [f.key]: e.target.value })} />

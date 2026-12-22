@@ -34,7 +34,7 @@ const ROLE_LABELS: Record<string, string> = {
   city_admin: 'מנהל עיר', content_admin: 'מנהל תוכן', synagogue_manager: 'מנהל בתי כנסת',
   event_manager: 'מנהל אירועים', kosher_manager: 'מנהל כשרות', mikveh_manager: 'מנהל מקוואות',
   eruv_manager: 'מנהל עירוב', mashgiach: 'משגיח', business_manager: 'בעל עסק',
-  mikveh_attendant: 'בלנית', gabbai: 'גבאי',
+  mikveh_attendant: 'בלנית', gabbai: 'גבאי', rabbis_manager: 'ממונה על רשימת הרבנים',
 };
 
 const DEAD: Record<string, string> = {
