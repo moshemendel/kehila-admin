@@ -12,12 +12,20 @@ import { appConfirm } from '../utils/dialogs';
  * update screen, below latestBuild it offers the update once. appInstalls holds
  * one record per installation, written by builds that include the reporting.
  *
- * Testing groups mirror the Play testing tracks. An account whose
- * users/{uid}.releaseGroup names a group is offered that group's build
- * (androidGroups.<group>.latestBuild) when it is newer than production's, and
- * a tester is also in the beta. Putting someone in a group here only decides
- * what the app offers them: the store shows a testing build only to Google
- * accounts on that track's tester list in the Play Console.
+ * The page is laid out as the release pipeline every build goes through, the
+ * Play tracks in order (kehila-app docs/release-protocol.md):
+ *   internal → closed (Alpha) → open (Beta) → production.
+ * A stage may lag behind the one before it but never run ahead of it, so a
+ * build cannot reach testers or the public without passing the earlier
+ * stages; "promote" copies the previous stage's build, as Play's own Promote
+ * release does.
+ *
+ * An account whose users/{uid}.releaseGroup names a testing stage is offered
+ * that stage's build (androidGroups.<group>.latestBuild) when it is newer than
+ * production's, and an earlier stage's members also get the later stages'.
+ * Putting someone in a group here only decides what the app offers them: the
+ * store shows a testing build only to Google accounts on that track's tester
+ * list in the Play Console.
  */
 
 const ACTIVE_DAYS = 30;
@@ -25,11 +33,13 @@ const ACTIVE_DAYS = 30;
 interface Saved { minBuild: number; latestBuild: number; message: string; updatedAt?: Date; updatedBy?: string }
 interface BuildRow { build: number; devices: number }
 
-type Group = 'test' | 'beta';
-const GROUPS: { key: Group; label: string; track: string; note: string }[] = [
-  { key: 'test', label: 'בדיקה', track: 'Internal testing', note: 'מקבלים גם את גרסת הבטא.' },
-  { key: 'beta', label: 'בטא',   track: 'Closed testing',   note: '' },
+type Group = 'internal' | 'closed' | 'open';
+const GROUPS: { key: Group; label: string; track: string; members: string }[] = [
+  { key: 'internal', label: 'בדיקה פנימית',  track: 'Internal testing',        members: 'הצוות. ללא סקירה של גוגל, זמינה תוך דקות.' },
+  { key: 'closed',   label: 'קבוצות סגורות', track: 'Closed testing · Alpha',  members: 'רשימת מיילים סגורה (גבאים, מתנדבים). עוברת סקירה.' },
+  { key: 'open',     label: 'בטא פתוחה',     track: 'Open testing · Beta',     members: 'כל מי שמצטרף מדף האפליקציה בחנות. עוברת סקירה.' },
 ];
+const emptyGroups = <T,>(v: () => T) => Object.fromEntries(GROUPS.map(g => [g.key, v()])) as Record<Group, T>;
 interface GroupSaved { latestBuild: number; message: string }
 interface Member { uid: string; name: string; email: string; group: Group }
 
@@ -54,10 +64,9 @@ export default function VersionsPage() {
   const [saving, setSaving]     = useState(false);
   const [result, setResult]     = useState<{ ok: boolean; msg: string } | null>(null);
   const [savedGroups, setSavedGroups] = useState<Partial<Record<Group, GroupSaved>>>({});
-  const [groupForm, setGroupForm] = useState<Record<Group, { latest: string; message: string }>>(
-    { test: { latest: '', message: '' }, beta: { latest: '', message: '' } });
+  const [groupForm, setGroupForm] = useState(() => emptyGroups(() => ({ latest: '', message: '' })));
   const [members, setMembers]   = useState<Member[] | null>(null);
-  const [addEmail, setAddEmail] = useState<Record<Group, string>>({ test: '', beta: '' });
+  const [addEmail, setAddEmail] = useState(() => emptyGroups(() => ''));
   const [memberMsg, setMemberMsg] = useState<{ ok: boolean; msg: string } | null>(null);
   const [memberBusy, setMemberBusy] = useState(false);
 
@@ -99,10 +108,10 @@ export default function VersionsPage() {
         if (build) nextGroups[key] = { latestBuild: build, message: typeof g[key]?.message === 'string' ? g[key].message : '' };
       }
       setSavedGroups(nextGroups);
-      setGroupForm({
-        test: { latest: nextGroups.test ? String(nextGroups.test.latestBuild) : '', message: nextGroups.test?.message ?? '' },
-        beta: { latest: nextGroups.beta ? String(nextGroups.beta.latestBuild) : '', message: nextGroups.beta?.message ?? '' },
-      });
+      setGroupForm(Object.fromEntries(GROUPS.map(({ key }) => [key, {
+        latest: nextGroups[key] ? String(nextGroups[key].latestBuild) : '',
+        message: nextGroups[key]?.message ?? '',
+      }])) as Record<Group, { latest: string; message: string }>);
       loadMembers();
       setEditor('');
       if (next?.updatedBy) {
@@ -144,7 +153,23 @@ export default function VersionsPage() {
   // A group's field may be left empty: its members then get production's offer.
   const groupBuild = (k: Group) => groupForm[k].latest ? toBuild(groupForm[k].latest) : 0;
   const groupError = GROUPS.some(g => groupBuild(g.key) === null) ? 'גרסת קבוצה חייבת להיות מספר שלם וחיובי, או ריקה.' : '';
-  const valid = minN !== null && latestN !== null && !error && !groupError;
+  // The pipeline: no stage ahead of the nearest earlier stage in use.
+  const stages: { label: string; build: number | null }[] = [
+    ...GROUPS.map(g => ({ label: g.label, build: groupBuild(g.key) || null })),
+    { label: 'ייצור', build: latestN },
+  ];
+  let pipelineError = '';
+  for (let i = 1, prev: { label: string; build: number | null } | null = stages[0].build ? stages[0] : null; i < stages.length; i++) {
+    const st = stages[i];
+    if (!st.build) continue;
+    if (prev?.build && st.build > prev.build && !pipelineError) {
+      pipelineError = `${st.label}: גרסה ${st.build} עוד לא עברה ב${prev.label} (שם ${prev.build}). כל גרסה עוברת קודם בשלבים שלפניה.`;
+    }
+    prev = st;
+  }
+  const valid = minN !== null && latestN !== null && !error && !groupError && !pipelineError;
+  /** The build to promote into stage i: the nearest earlier stage in use. */
+  const promoteFrom = (i: number) => stages.slice(0, i).reverse().find(x => x.build)?.build ?? null;
   const groupsChanged = GROUPS.some(({ key }) =>
     (groupBuild(key) || 0) !== (savedGroups[key]?.latestBuild ?? 0)
     || (groupBuild(key) ? groupForm[key].message.trim() !== (savedGroups[key]?.message ?? '') : false));
@@ -204,7 +229,7 @@ export default function VersionsPage() {
       } else {
         await Promise.all(snap.docs.map(d => updateDoc(d.ref, { releaseGroup: group })));
         setAddEmail(a => ({ ...a, [group]: '' }));
-        setMemberMsg({ ok: true, msg: `${email} נוסף לקבוצת ה${GROUPS.find(g => g.key === group)!.label}. ודא שהמייל הזה גם ברשימת הבודקים ב-Play Console.` });
+        setMemberMsg({ ok: true, msg: `${email} נוסף לקבוצה "${GROUPS.find(g => g.key === group)!.label}". ודא שהמייל הזה גם ברשימת הבודקים ב-Play Console.` });
         await loadMembers();
       }
     } catch (e) {
@@ -255,47 +280,61 @@ export default function VersionsPage() {
       {loadError && <div className="mb-4 rounded-xl bg-red-50 text-red-700 text-sm px-4 py-3">הטעינה נכשלה: {loadError}</div>}
 
       <div className={`${card} mb-6 space-y-4`}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block">
-            <span className="text-sm font-semibold text-slate-700 mb-2 block">גרסת מינימום</span>
-            <input type="number" min={1} value={min} onChange={e => setMin(e.target.value)} className={field} />
-            <span className="text-xs text-slate-400 mt-1 block">מתחתיה האפליקציה חסומה עד לעדכון.</span>
-          </label>
-          <label className="block">
-            <span className="text-sm font-semibold text-slate-700 mb-2 block">גרסה אחרונה בחנות</span>
-            <input type="number" min={1} value={latest} onChange={e => setLatest(e.target.value)} className={field} />
-            <span className="text-xs text-slate-400 mt-1 block">מתחתיה מוצע עדכון פעם אחת.</span>
-          </label>
+        <div>
+          <h2 className="text-sm font-semibold text-slate-700 mb-1">מסלול השחרור</h2>
+          <p className="text-xs text-slate-400">
+            כל גרסה עוברת לפי הסדר, כמו ב-Play Console: פנימית ← סגורה ← פתוחה ← ייצור. מעדכנים מספר כאן רק אחרי שהגרסה זמינה במסלול ב-Play,
+            אחרת האפליקציה תשלח אנשים לחנות שאין בה עדכון. שלב בדיקה ריק = חבריו מקבלים את מה שמקבלים כולם.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          {GROUPS.map((g, i) => {
+            const from = promoteFrom(i);
+            return (
+              <div key={g.key} className="rounded-xl border border-slate-100 bg-slate-50/50 p-3 space-y-2">
+                <div>
+                  <div className="text-sm font-semibold text-slate-700">{i + 1}. {g.label}</div>
+                  <div className="text-[11px] text-slate-400" dir="ltr">{g.track}</div>
+                </div>
+                <input type="number" min={1} value={groupForm[g.key].latest} placeholder="—"
+                  onChange={e => setGroupForm(f => ({ ...f, [g.key]: { ...f[g.key], latest: e.target.value } }))} className={field} />
+                <input value={groupForm[g.key].message} placeholder="הודעה (לא חובה)"
+                  onChange={e => setGroupForm(f => ({ ...f, [g.key]: { ...f[g.key], message: e.target.value } }))} className={field} />
+                {from !== null && String(from) !== groupForm[g.key].latest && (
+                  <button type="button" onClick={() => setGroupForm(f => ({ ...f, [g.key]: { ...f[g.key], latest: String(from) } }))}
+                    className="text-xs font-semibold text-[#1B3A6B] hover:underline">קידום {from} לכאן ←</button>
+                )}
+                <div className="text-[11px] text-slate-400">{g.members}</div>
+              </div>
+            );
+          })}
+          <div className="rounded-xl border border-[#1B3A6B]/20 bg-[#1B3A6B]/5 p-3 space-y-2">
+            <div>
+              <div className="text-sm font-semibold text-slate-700">{GROUPS.length + 1}. ייצור</div>
+              <div className="text-[11px] text-slate-400" dir="ltr">Production</div>
+            </div>
+            <label className="block">
+              <span className="text-xs text-slate-500 block mb-1">גרסה אחרונה בחנות</span>
+              <input type="number" min={1} value={latest} onChange={e => setLatest(e.target.value)} className={field} />
+            </label>
+            {promoteFrom(GROUPS.length) !== null && String(promoteFrom(GROUPS.length)) !== latest && (
+              <button type="button" onClick={() => setLatest(String(promoteFrom(GROUPS.length)))}
+                className="text-xs font-semibold text-[#1B3A6B] hover:underline">קידום {promoteFrom(GROUPS.length)} לכאן ←</button>
+            )}
+            <label className="block">
+              <span className="text-xs text-slate-500 block mb-1">גרסת מינימום (חסימה)</span>
+              <input type="number" min={1} value={min} onChange={e => setMin(e.target.value)} className={field} />
+            </label>
+            <div className="text-[11px] text-slate-400">כולם. מתחת לגרסה האחרונה מוצע עדכון פעם אחת, מתחת למינימום האפליקציה חסומה.</div>
+          </div>
         </div>
         <label className="block">
-          <span className="text-sm font-semibold text-slate-700 mb-2 block">הודעה למשתמש (לא חובה)</span>
+          <span className="text-sm font-semibold text-slate-700 mb-2 block">הודעה לכולם (ייצור, לא חובה)</span>
           <textarea rows={2} value={message} onChange={e => setMessage(e.target.value)} className={field}
             placeholder="ריק = נוסח ברירת המחדל של האפליקציה" />
         </label>
-
-        <div className="border-t border-slate-100 pt-4">
-          <h2 className="text-sm font-semibold text-slate-700 mb-1">קבוצות בדיקה</h2>
-          <p className="text-xs text-slate-400 mb-3">
-            גרסה שהועלתה למסלול בדיקה ב-Play Console. חברי הקבוצה יקבלו הצעה לעדכן אליה, עם הסבר שהעדכון יופיע בחנות רק בחשבון שנרשם לבדיקה. ריק = כמו כולם.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {GROUPS.map(g => (
-              <div key={g.key} className="space-y-2">
-                <label className="block">
-                  <span className="text-sm font-semibold text-slate-700 mb-2 block">
-                    {g.label} <span className="font-normal text-slate-400">({g.track})</span>
-                  </span>
-                  <input type="number" min={1} value={groupForm[g.key].latest} placeholder={latest || ''}
-                    onChange={e => setGroupForm(f => ({ ...f, [g.key]: { ...f[g.key], latest: e.target.value } }))} className={field} />
-                </label>
-                <input value={groupForm[g.key].message} placeholder="הודעה (לא חובה)"
-                  onChange={e => setGroupForm(f => ({ ...f, [g.key]: { ...f[g.key], message: e.target.value } }))} className={field} />
-                {g.note && <span className="text-xs text-slate-400 block">{g.note}</span>}
-              </div>
-            ))}
-          </div>
-          {groupError && <div className="text-sm text-red-600 mt-2">{groupError}</div>}
-        </div>
+        {groupError && <div className="text-sm text-red-600">{groupError}</div>}
+        {pipelineError && <div className="text-sm text-red-600">{pipelineError}</div>}
 
         {error && <div className="text-sm text-red-600">{error}</div>}
         {unseenLatest && <div className="text-sm text-amber-700">אף מכשיר עדיין לא דיווח על גרסה {latestN}. ודא שהיא זמינה בחנות.</div>}
@@ -318,10 +357,11 @@ export default function VersionsPage() {
       <div className={`${card} mb-6`}>
         <h2 className="text-sm font-semibold text-slate-700 mb-1">חברי הקבוצות</h2>
         <p className="text-xs text-slate-400 mb-4">
-          לפי המייל שאיתו המשתמש מחובר לאפליקציה. כדי שהעדכון באמת יופיע לו בחנות, אותו מייל צריך להיות גם ברשימת הבודקים של המסלול ב-Play Console, והוא צריך לאשר את קישור ההצטרפות.
+          לפי המייל שאיתו המשתמש מחובר לאפליקציה. כל אדם בקבוצה אחת: המוקדמת ביותר שהוא רשום אליה ב-Play, כי שם הוא מקבל את הגרסה.
+          כדי שהעדכון באמת יופיע לו בחנות, אותו מייל צריך להיות ברשימת הבודקים של המסלול ב-Play Console ולאשר את קישור ההצטרפות (בבטא הפתוחה: להצטרף מדף האפליקציה בחנות).
         </p>
         {memberMsg && <div className={`text-sm mb-3 ${memberMsg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{memberMsg.msg}</div>}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {GROUPS.map(g => {
             const list = members?.filter(m => m.group === g.key) ?? [];
             return (
