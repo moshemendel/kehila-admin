@@ -38,6 +38,8 @@ import NoticePage from './pages/NoticePage';
 import PublicNoticePage from './pages/PublicNoticePage';
 import BookletPage from './pages/BookletPage';
 import MarriageServicesPage from './pages/MarriageServicesPage';
+import ShutInboxPage from './pages/ShutInboxPage';
+import ShutQuestionPage from './pages/ShutQuestionPage';
 
 function KosherRedirect() {
   const { id } = useParams<{ id: string }>();
@@ -76,6 +78,9 @@ function AppRoutes() {
       <Route path="/versions"       element={<ProtectedLayout><VersionsPage /></ProtectedLayout>} />
       <Route path="/invites"        element={<ProtectedLayout><InvitesPage /></ProtectedLayout>} />
       <Route path="/nusach"         element={<ProtectedLayout><NusachPage /></ProtectedLayout>} />
+      {/* שו"ת: a rabbi's desks may be a city's and קהילה's, so it is not city-scoped */}
+      <Route path="/shut"           element={<ProtectedLayout><ShutInboxPage /></ProtectedLayout>} />
+      <Route path="/shut/:id"       element={<ProtectedLayout><ShutQuestionPage /></ProtectedLayout>} />
 
       {/* City-scoped routes (split map+content layout) */}
       <Route path="/cities/:cityId" element={<ProtectedCityLayout />}>

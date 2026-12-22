@@ -8,8 +8,9 @@ import type { UserRole } from '../types';
  * role may actually do once inside is decided by firestore.rules on every read
  * and write; this is only the "is this an ordinary member" door.
  */
-export function mayOpenConsole(roles: UserRole[]): boolean {
-  return roles.some((r) => r && r !== 'user');
+export function mayOpenConsole(roles: UserRole[], kehilaRabbiId?: string): boolean {
+  // A rabbi on קהילה's שו"ת team answers from here too, whatever their role.
+  return roles.some((r) => r && r !== 'user') || !!kehilaRabbiId;
 }
 
 /** Roles of a users/{uid} document, falling back to the singular pre-roles[] field. */

@@ -73,6 +73,10 @@ export interface AppUser {
   managedRestaurantIds?: string[];  // business_manager
   managedMikvehIds?: string[];      // mikveh_attendant
   supervisedBusinessIds?: string[]; // mashgiach
+  // שו"ת: the rabbi on the city's list this account answers as (halacha_rabbi),
+  // and on קהילה's national team (any role; set only by a super admin).
+  halachaRabbiIds?: string[];
+  kehilaRabbiId?: string;
 }
 
 export interface NusachOption {

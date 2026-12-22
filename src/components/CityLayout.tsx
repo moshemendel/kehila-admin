@@ -6,6 +6,7 @@ import { auth, db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useCityContext } from '../contexts/CityContext';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
+import { isShutStaff } from '../utils/shut';
 import { MapSyncProvider } from '../contexts/MapSyncContext';
 import type { City, UserRole } from '../types';
 import GuidesLink from './GuidesLink';
@@ -183,6 +184,15 @@ export default function CityLayout() {
                 {tab.label}
               </NavLink>
             ))}
+
+            {/* שו"ת: the inbox is global (a city's desk and קהילה's), so it leaves the city shell */}
+            {isShutStaff(appUser) && (
+              <NavLink to="/shut"
+                className="flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors text-blue-200 hover:bg-white/8 hover:text-white">
+                <MessagesSquare size={17} />
+                תיבת השאלות (שו"ת)
+              </NavLink>
+            )}
 
             {/* Insights — stay inside the city shell, never navigate away from it */}
             {showInsights && (
