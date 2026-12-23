@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // a signed-in account without a staff role is treated as signed out, so
         // no route can render for it however the session was established.
         const data = snap.exists() ? ({ uid: u.uid, ...snap.data() } as AppUser) : null;
-        setAppUser(data && mayOpenConsole(rolesOf(data)) ? data : null);
+        setAppUser(data && mayOpenConsole(rolesOf(data), data.kehilaRabbiId) ? data : null);
       } else {
         setAppUser(null);
       }

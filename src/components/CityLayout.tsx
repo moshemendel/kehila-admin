@@ -6,13 +6,15 @@ import { auth, db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useCityContext } from '../contexts/CityContext';
 import { useRoleCatalogue } from '../utils/roleCatalogue';
+import { isShutStaff } from '../utils/shut';
 import { MapSyncProvider } from '../contexts/MapSyncContext';
 import type { City, UserRole } from '../types';
 import GuidesLink from './GuidesLink';
 import ResponsiveShell from './ResponsiveShell';
+import CitySwitcher from './CitySwitcher';
 import {
   Building2, Droplets, UtensilsCrossed, CalendarDays,
-  Users, LayoutDashboard, Map, LogOut, Shield, Gift, PartyPopper,
+  Users, LayoutDashboard, LogOut, Shield, Gift, PartyPopper,
   BarChart2, Activity, Bell, History, Settings, Flag, Flower2, Clock, HeartHandshake, Heart, Link2, MessagesSquare,
 } from 'lucide-react';
 
@@ -96,13 +98,15 @@ export default function CityLayout() {
 
   useEffect(() => {
     if (!cityId) return;
+    let current = true; // a slow answer for the city just left must not rename this one
     getDoc(doc(db, 'cities', cityId)).then(snap => {
-      if (snap.exists()) {
+      if (current && snap.exists()) {
         const c = { id: snap.id, ...snap.data() } as City;
         setCity(c);
         setSelectedCity(c.id, c.name);
       }
     });
+    return () => { current = false; };
   }, [cityId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Managers (city_admin and every other scoped role) are permanently anchored to
@@ -127,6 +131,14 @@ export default function CityLayout() {
     ((t as { delegators?: boolean }).delegators === true && cat.isDelegator(roles)));
   const visibleTabs = matchedTabs.length > 0 ? matchedTabs : [TABS[0]];
 
+  // The same section in the other city. Only the section: what follows it is a
+  // record of the city being left. The settings tab is not, so it is kept.
+  const switchCity = (next: City) => {
+    const section = location.pathname.split('/')[3] ?? '';
+    setSelectedCity(next.id, next.name);
+    navigate(`/cities/${next.id}${section ? `/${section}` : ''}${section === 'settings' ? location.search : ''}`);
+  };
+
   const handleLogout = async () => {
     clearSelectedCity();
     await signOut(auth);
@@ -134,7 +146,9 @@ export default function CityLayout() {
   };
 
   return (
-    <MapSyncProvider>
+    // Keyed by city: every page starts afresh on a switch, so a form filled from
+    // one city can never be saved onto the next.
+    <MapSyncProvider key={cityId}>
       <ResponsiveShell sidebar={<>
 
           {/* Logo */}
@@ -148,19 +162,16 @@ export default function CityLayout() {
             </div>
           </div>
 
-          {/* City name + back to map */}
+          {/* City name; a list of the others for whoever works on several */}
           <div className="px-4 py-3 border-b border-white/10 bg-white/5">
-            <div className="text-white text-sm font-bold truncate mb-1">{cityName}</div>
             {canPickCity ? (
-              <button
-                onClick={() => { clearSelectedCity(); navigate('/cities'); }}
-                className="flex items-center gap-1 text-blue-300 hover:text-white text-[11px] transition-colors"
-              >
-                <Map size={11} />
-                מפת ערים
-              </button>
+              <CitySwitcher cityId={cityId} cityName={cityName} onPick={switchCity}
+                onMap={() => { clearSelectedCity(); navigate('/cities'); }} />
             ) : (
-              <div className="text-blue-400 text-[11px]">לוח ניהול</div>
+              <>
+                <div className="text-white text-sm font-bold truncate mb-1">{cityName}</div>
+                <div className="text-blue-400 text-[11px]">לוח ניהול</div>
+              </>
             )}
           </div>
 
@@ -183,6 +194,15 @@ export default function CityLayout() {
                 {tab.label}
               </NavLink>
             ))}
+
+            {/* שו"ת: the inbox is global (a city's desk and קהילה's), so it leaves the city shell */}
+            {isShutStaff(appUser) && (
+              <NavLink to="/shut"
+                className="flex items-center gap-3 px-5 py-3 text-sm font-medium transition-colors text-blue-200 hover:bg-white/8 hover:text-white">
+                <MessagesSquare size={17} />
+                תיבת השאלות (שו"ת)
+              </NavLink>
+            )}
 
             {/* Insights — stay inside the city shell, never navigate away from it */}
             {showInsights && (

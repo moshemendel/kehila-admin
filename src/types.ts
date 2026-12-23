@@ -73,6 +73,10 @@ export interface AppUser {
   managedRestaurantIds?: string[];  // business_manager
   managedMikvehIds?: string[];      // mikveh_attendant
   supervisedBusinessIds?: string[]; // mashgiach
+  // שו"ת: the rabbi on the city's list this account answers as (halacha_rabbi),
+  // and on קהילה's national team (any role; set only by a super admin).
+  halachaRabbiIds?: string[];
+  kehilaRabbiId?: string;
 }
 
 export interface NusachOption {
@@ -138,6 +142,9 @@ export interface City {
   /** Council services for the bereaved, shown in the app's mourning tab.
    *  Mirrors City.mourningServices in the app. */
   mourningServices?: MourningService[];
+  /** The app's daily 08:00 notification: false = off, absent = on. Mirrors
+   *  City.dailyReminder in the app. */
+  dailyReminder?: boolean;
   /** The council's cover for the memorial booklet (src/booklet). */
   bookletCoverUrl?: string;
   /** Council-approved prayer texts by part and nusach; mirrors the app's. */

@@ -130,7 +130,8 @@ export const PRESET_CHAZON_SHAMAYIM: ZmanimSettings = {
   tzetMethod:    'degrees',
   presetKey:     'chazon_shamayim',
   misheyakir:    { method: 'degrees', value: 11.5 },
-  minchaGedola:  { method: 'fixed', value: 30 },
+  // Half an hour after chatzot, zmaniyot in summer when that is longer (sky-view.co.il/Methods.aspx).
+  minchaGedola:  { method: 'longer', value: 30 },
   mgaDay:        { alot: { method: 'degrees', value: 19.75 }, tzet: { method: 'degrees', value: 19.75 } },
   candleLightingMin: 30,
   shabbatExit:   { method: 'degrees', value: 8.5 },
@@ -207,7 +208,7 @@ export const ZMANIM_PRESETS: ZmanimPreset[] = [
     key:         'chazon_shamayim',
     label:       'חזון שמים',
     posek:       'לוח חזון שמים (הרב איתן צקוני)',
-    description: 'עלות 16.013° | צאת 4.9° | מוצ"ש 8.5° | מנחה גדולה 30 ד׳ קבועות',
+    description: 'עלות 16.013° | צאת 4.9° | מוצ"ש 8.5° | מנחה גדולה 30 ד׳ (זמניות בקיץ)',
     settings:    PRESET_CHAZON_SHAMAYIM,
   },
   {
@@ -229,9 +230,14 @@ export const ZMANIM_PRESETS: ZmanimPreset[] = [
 /**
  * Settings saved before a preset gained a definition lack it, and would keep the
  * old behaviour forever. Fills in Or HaChaim's misheyakir and MGA day for a
- * settings object that is that preset and never set its own.
+ * settings object that is that preset and never set its own. Also corrects
+ * חזון שמים's mincha gedola, saved as a fixed 30 minutes before 2026-12-23; a
+ * hand-edited method is 'custom', so nobody's own choice is overridden.
  */
 export function withPresetDefaults(s: ZmanimSettings): ZmanimSettings {
+  if (s.presetKey === 'chazon_shamayim' && s.minchaGedola?.method === 'fixed' && s.minchaGedola.value === 30) {
+    return { ...s, minchaGedola: PRESET_CHAZON_SHAMAYIM.minchaGedola };
+  }
   if (s.presetKey !== 'maran') return s;
   return {
     ...s,

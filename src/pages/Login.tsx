@@ -26,7 +26,7 @@ export default function Login() {
     if (!snap.exists()) { setError('משתמש לא נמצא במערכת'); await auth.signOut(); return; }
     const data = snap.data();
     const roles = (data.roles as UserRole[] | undefined) ?? [data.role as UserRole];
-    if (!mayOpenConsole(roles)) { setError('אין הרשאה לגשת לממשק הניהול'); await auth.signOut(); return; }
+    if (!mayOpenConsole(roles, data.kehilaRabbiId)) { setError('אין הרשאה לגשת לממשק הניהול'); await auth.signOut(); return; }
     navigate('/');
   };
 

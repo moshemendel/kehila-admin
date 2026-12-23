@@ -8,7 +8,7 @@ import type { City, CityModules } from '../types';
 import CityModulesEditor from '../components/CityModulesEditor';
 import NeighborhoodsEditor from '../components/NeighborhoodsEditor';
 import { CityForm, calcMountainAngle, type FormState } from './CitiesMapPage';
-import { Check, Building2, MapPin, Palette, LayoutGrid, KeyRound } from 'lucide-react';
+import { Check, Building2, MapPin, Palette, LayoutGrid, KeyRound, Bell } from 'lucide-react';
 import AppHeaderPreview from '../components/AppHeaderPreview';
 import {
   DEFAULT_HEADER_BOTTOM, HEADER_PRESETS, MIN_LOGO_SCALE, MAX_LOGO_SCALE, LOGO_SCALE_STEP, validateHeaderColor,
@@ -27,6 +27,7 @@ const SETTINGS_TABS = [
   { key: 'neighborhoods', label: 'שכונות',        icon: MapPin },
   { key: 'display',       label: 'לוגו ותצוגה',   icon: Palette },
   { key: 'modules',       label: 'מודולים',       icon: LayoutGrid },
+  { key: 'notifications', label: 'התראות',        icon: Bell },
   { key: 'permissions',   label: 'הרשאות',        icon: KeyRound },
 ] as const;
 type SettingsTab = typeof SETTINGS_TABS[number]['key'];
@@ -53,6 +54,7 @@ export default function CitySettingsPage() {
   const [modules, setModules]     = useState<CityModules>({});
   const [permissions, setPermissions] = useState<CityPermissions>({});
   const [hidden, setHidden]       = useState(false);
+  const [dailyReminder, setDailyReminder] = useState(true);
   const [rcLogoUrl, setRcLogoUrl] = useState('');
   const [savedLogoUrl, setSavedLogoUrl] = useState('');
   const [logoBusy, setLogoBusy]   = useState(false);
@@ -77,6 +79,7 @@ export default function CitySettingsPage() {
         setModules(c.modules ?? {});
         setPermissions(c.permissions ?? {});
         setHidden(!!c.hidden);
+        setDailyReminder(c.dailyReminder !== false);
         setRcLogoUrl(c.religiousCouncilLogoUrl ?? '');
         setSavedLogoUrl(c.religiousCouncilLogoUrl ?? '');
         setLogoFrame(c.religiousCouncilLogoFrame === 'none' ? 'none' : 'disc');
@@ -116,6 +119,7 @@ export default function CitySettingsPage() {
         // An emptied field removes the logo rather than saving an empty string.
         religiousCouncilLogoUrl: rcLogoUrl.trim() || deleteField(),
         // Defaults are removed rather than stored, so untouched cities stay untouched.
+        dailyReminder: dailyReminder ? deleteField() : false,
         religiousCouncilLogoFrame: logoFrame === 'none' ? 'none' : deleteField(),
         religiousCouncilLogoScale: Math.abs(logoScale - 1) < 0.001 ? deleteField() : Math.round(logoScale * 100) / 100,
         headerColor: !headerColor.trim() || headerColor.trim().toUpperCase() === DEFAULT_HEADER_BOTTOM
@@ -306,6 +310,22 @@ export default function CitySettingsPage() {
         </>}
 
         {tab === 'modules' && <CityModulesEditor value={modules} onChange={setModules} />}
+
+        {tab === 'notifications' && (
+          <label className="flex items-start gap-3 p-4 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+            <input type="checkbox" className="w-4 h-4 mt-0.5 accent-[#1B3A6B]"
+              checked={dailyReminder} onChange={e => setDailyReminder(e.target.checked)} />
+            <span>
+              <span className="block text-sm font-semibold text-slate-700">התראה יומית לתושבים</span>
+              <span className="block text-xs text-slate-500 mt-1">
+                נשלחת ב-08:00, חוץ משבת ויום טוב, ומציגה את התאריך העברי, סוף זמן קריאת שמע, הדלקת נרות בערבי שבת וחג, ומועדי היום. התוכן מחושב אוטומטית.
+              </span>
+              <span className="block text-xs text-slate-500 mt-1">
+                שינוי נכנס לתוקף בכל מכשיר בהפעלה הבאה של האפליקציה. מי שלא יפתח אותה עשוי לקבל עוד עד שבוע של התראות שכבר תוזמנו.
+              </span>
+            </span>
+          </label>
+        )}
 
         {tab === 'permissions' && (
           <div className="space-y-3">
