@@ -5,7 +5,7 @@ import { Check } from 'lucide-react';
 import { db } from '../firebase';
 import type { City } from '../types';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
-import { PRESET_RAV_OVADIA, ZMANIM_CATALOG, relevantKeys, shownZmanim } from '../utils/zmanim';
+import { PRESET_RAV_OVADIA, ZMANIM_CATALOG, relevantKeys, shownZmanim, withPresetDefaults } from '../utils/zmanim';
 import type { ZmanimSettings } from '../utils/zmanim';
 import { appError } from '../utils/dialogs';
 
@@ -32,7 +32,7 @@ export default function ZmanimPage() {
       if (snap.exists()) {
         const c = { id: snap.id, ...snap.data() } as City;
         setCity(c);
-        const method = c.zmanimSettings ?? PRESET_RAV_OVADIA;
+        const method = withPresetDefaults(c.zmanimSettings ?? PRESET_RAV_OVADIA);
         setValue(method);
         setNote(c.zmanimNote ?? '');
         setShown(shownZmanim(c.zmanimShown, method));
