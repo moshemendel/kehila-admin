@@ -28,7 +28,7 @@ import ChangeHistory from '../components/ChangeHistory';
 import { DetailHeader, SaveBar, Tabs } from '../components/detail';
 import ZmanimMethodEditor from '../components/ZmanimMethodEditor';
 import ScheduleExceptionsEditor from '../components/ScheduleExceptionsEditor';
-import { PRESET_RAV_OVADIA, ZMANIM_PRESETS } from '../utils/zmanim';
+import { PRESET_RAV_OVADIA, ZMANIM_PRESETS, withPresetDefaults } from '../utils/zmanim';
 import type { ZmanimSettings } from '../utils/zmanim';
 import { appAlert, appError } from '../utils/dialogs';
 import SynagogueHallSection from '../components/SynagogueHallSection';
@@ -859,7 +859,7 @@ export default function SynagogueDetailPage() {
       setCityName((data?.name as string) ?? '');
       setCityCoords({ lat: data?.latitude as number | undefined, lon: data?.longitude as number | undefined });
       setCityTimezone((data?.timezone as string) || 'Asia/Jerusalem');
-      setCityZmanim((data?.zmanimSettings as ZmanimSettings | undefined) ?? PRESET_RAV_OVADIA);
+      setCityZmanim(withPresetDefaults((data?.zmanimSettings as ZmanimSettings | undefined) ?? PRESET_RAV_OVADIA));
     });
     getDocs(query(collection(db, 'areas'), where('cityId', '==', cityId))).then(snap => {
       setAreas(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Area).sort((a, b) => a.name.localeCompare(b.name, 'he')));
@@ -965,7 +965,7 @@ export default function SynagogueDetailPage() {
       setShiurim(data.shiurim ?? []);
       setFrameworks(data.studyFrameworks ?? []);
       setAnnouncements(data.synagogueEvents ?? []);
-      setSynZmanim(data.zmanimSettings ?? null);
+      setSynZmanim(data.zmanimSettings ? withPresetDefaults(data.zmanimSettings) : null);
       setLoading(false);
     });
   }, [id]);
