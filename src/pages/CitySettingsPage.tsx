@@ -87,8 +87,9 @@ export default function CitySettingsPage() {
         setLogoScale(c.religiousCouncilLogoScale ?? 1);
         if (c.latitude && c.longitude) {
           setMaLoading(true);
-          calcMountainAngle(c.latitude, c.longitude, c.elevation ?? 0)
+          calcMountainAngle(c.latitude, c.longitude, c.elevation ?? null)
             .then(setMaAngle)
+            .catch(() => { /* no preview */ })
             .finally(() => setMaLoading(false));
         }
       }

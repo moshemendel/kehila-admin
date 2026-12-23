@@ -142,7 +142,7 @@ export default function AddCouncilWizard({ open, onClose, onDone }: Props) {
       setElevLoading(false);
       if (elev != null) setForm(prev => ({ ...prev, elevation: String(elev) }));
       setMaLoading(true);
-      try { setMaAngle(await calcMountainAngle(lat, lng, elev ?? 0)); } catch { /* fail silently */ }
+      try { setMaAngle(await calcMountainAngle(lat, lng, elev ?? null)); } catch { /* fail silently */ }
       finally { setMaLoading(false); }
     } else {
       setRows(prev => prev.map(r => r.id !== target ? r : { ...r, latitude: lat, longitude: lng, status: 'resolved' }));
@@ -188,7 +188,7 @@ export default function AddCouncilWizard({ open, onClose, onDone }: Props) {
       setElevLoading(false);
       if (elev != null) setForm(prev => ({ ...prev, elevation: String(elev) }));
       setMaLoading(true);
-      try { setMaAngle(await calcMountainAngle(hit.latitude, hit.longitude, elev ?? 0)); } catch { /* fail silently */ }
+      try { setMaAngle(await calcMountainAngle(hit.latitude, hit.longitude, elev ?? null)); } catch { /* fail silently */ }
       finally { setMaLoading(false); }
     } catch (e) {
       setLocateError(e instanceof Error ? e.message : 'שגיאה באיתור המיקום');
@@ -333,7 +333,7 @@ export default function AddCouncilWizard({ open, onClose, onDone }: Props) {
     setElevLoading(false);
     if (elev != null) setForm(prev => ({ ...prev, elevation: String(elev) }));
     setMaLoading(true);
-    try { setMaAngle(await calcMountainAngle(avgLat, avgLon, elev ?? 0)); } catch { /* fail silently */ }
+    try { setMaAngle(await calcMountainAngle(avgLat, avgLon, elev ?? null)); } catch { /* fail silently */ }
     finally { setMaLoading(false); }
   };
 
