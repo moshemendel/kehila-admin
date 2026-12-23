@@ -1,7 +1,8 @@
 {
   "roles": {
     "all": "כולם",
-    "gabbai": "גבאי"
+    "gabbai": "גבאי",
+    "city_admin": "מנהל עיר"
   },
   "surfaces": {
     "console": "קונסולה (דפדפן)",
@@ -48,6 +49,17 @@
       "file": "/guides/videos/gabbai-3-events.mp4",
       "poster": "/guides/posters/gabbai-3-events.jpg",
       "duration": 83
+    }
+  ],
+  "docs": [
+    {
+      "id": "shut-setup",
+      "role": "city_admin",
+      "surface": "app",
+      "title": "הפעלת מדור השו\"ת",
+      "description": "מה צריך לעשות כדי ששאלות בהלכה של תושבי העיר יגיעו קודם לרבני העיר: רבנים, שיטות, משמרות וזמן מענה.",
+      "page": "/guides/docs/shut-setup.html",
+      "pdf": "/guides/docs/shut-setup.pdf"
     }
   ]
 }

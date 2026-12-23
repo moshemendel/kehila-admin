@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הפעלת מדור השו"ת — מדריך למנהל העיר — קהילה</title>
+<meta name="description" content="מה צריך לעשות כדי להפעיל בעיר את מדור השו&quot;ת: רבנים, שיטות, משמרות וזמן מענה.">
+<style>
+  :root { --navy:#1B3A6B; --gold:#B8922A; --text:#0F1E38; --muted:#4A5A7A; --line:#D0DAF0; --bg:#F4F7FC; --card:#fff; --link:#2E6DB4; --warn:#9A5B00; --warnbg:#FFF6E5; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; line-height:1.65; font-size:16px; }
+  .wrap { max-width: 780px; margin:0 auto; padding: 28px 20px 64px; }
+  header { border-bottom:3px solid var(--gold); padding-bottom:14px; margin-bottom:22px; }
+  .kicker { color:var(--gold); font-weight:700; font-size:.9rem; margin:0 0 2px; }
+  h1 { color:var(--navy); font-size:1.75rem; margin:0 0 6px; line-height:1.3; }
+  .sub { color:var(--muted); margin:0; }
+  .actions { margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; }
+  .actions a { color:var(--link); font-weight:600; text-decoration:none; border:1px solid var(--line);
+               background:var(--card); border-radius:8px; padding:5px 12px; font-size:.92rem; }
+  h2 { color:var(--navy); font-size:1.25rem; margin:30px 0 10px; }
+  h3 { color:var(--navy); font-size:1.05rem; margin:18px 0 6px; }
+  p { margin:0 0 10px; }
+  ul, ol { margin:0 0 12px; padding-inline-start:22px; }
+  li { margin-bottom:5px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px; }
+  .step { display:flex; gap:14px; align-items:flex-start; }
+  .num { flex:none; width:32px; height:32px; border-radius:50%; background:var(--navy); color:#fff;
+         display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .step > div:not(.num) { flex:1; min-width:0; }
+  .step h3 { margin-top:3px; }
+  .where { display:inline-block; background:#EAF0FA; color:var(--navy); border-radius:6px; padding:0 8px; font-weight:600; }
+  .ui { font-weight:700; color:var(--navy); }
+  .note { background:var(--warnbg); border-inline-start:4px solid var(--gold); border-radius:8px; padding:10px 14px; margin:10px 0; color:var(--text); }
+  .note b { color:var(--warn); }
+  .checklist li { list-style:none; position:relative; }
+  .checklist { padding-inline-start:26px; }
+  .checklist li::before { content:"☐"; position:absolute; inset-inline-start:-24px; color:var(--navy); }
+  table { width:100%; border-collapse:collapse; margin:6px 0 12px; background:var(--card); font-size:.95rem; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:start; vertical-align:top; }
+  th { background:#EAF0FA; color:var(--navy); }
+  footer { margin-top:36px; padding-top:14px; border-top:1px solid var(--line); color:var(--muted); font-size:.88rem; }
+  footer a { color:var(--link); }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0F1729; --text:#E8EDF7; --muted:#9DAECD; --line:#2A3A5C; --card:#16203A; --link:#8FB6E8; --warnbg:#2A2414; --warn:#E8C46A; }
+    h1, h2, h3, .ui { color:#8FB6E8; }
+    .where, th { background:#1E2C4D; color:#C9DBF5; }
+  }
+  @media print {
+    @page { size: A4; margin: 16mm 15mm; }
+    :root { --bg:#fff; }
+    body { font-size:12.5px; }
+    .wrap { max-width:none; padding:0; }
+    .actions { display:none; }
+    .note, tr, .step h3, .step table { break-inside: avoid; }
+    .step h3 { break-after: avoid; }
+    h2 { break-after: avoid; margin-top:20px; }
+    footer a { color:var(--muted); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">מדריך למנהל העיר</p>
+    <h1>הפעלת מדור השו"ת – שאלות ותשובות</h1>
+    <p class="sub">מה צריך לעשות כדי ששאלות בהלכה של תושבי העיר יגיעו קודם לרבני העיר, ויקבלו תשובה באפליקציה.</p>
+    <div class="actions">
+      <a href="/guides/docs/shut-setup.pdf" download>הורדה כ-PDF</a>
+      <a href="/guides/">למרכז ההדרכות</a>
+    </div>
+  </header>
+
+  <h2>בקצרה: איך המדור עובד</h2>
+  <div class="card">
+    <ul>
+      <li>מדור השו"ת של קהילה פתוח לכל משתמשי האפליקציה. כשהמדור של העיר פעיל, שאלה של תושב העיר מגיעה <b>קודם לרבני העיר</b>.</li>
+      <li>התושב נכנס ל<span class="ui">שו"ת</span> במסך הבית, בוחר <b>נושא</b>, ואם הוא רוצה גם <b>שיטה הלכתית</b> (למשל ספרדי לפי מרן הרב עובדיה יוסף, או אשכנזי לפי המשנה ברורה), וכותב שאלה.</li>
+      <li>השאלה מגיעה ל<b>רב שנמצא במשמרת</b> ועונה על הנושא. אם השואל בחר שיטה, עדיף רב שבקי בה. הרב מקבל התראה.</li>
+      <li>הרב עונה, באפליקציה או בקונסולה, והשואל מקבל <b>התראה עם התשובה</b>.</li>
+      <li>שאלה שלא נענתה בזמן היעד עוברת ל<b>רב הגיבוי</b> של המשמרת, ואחריו ל<b>רב העיר</b>.</li>
+      <li>כשאין בעיר רב במשמרת (בלילה, או בנושא שאין לו רב), השאלה עוברת ל<b>צוות הרבנים של קהילה</b>, כשהצוות פעיל. אחרת היא <b>ממתינה למשמרת הבאה</b>. בשבת ובחג שאלות ממתינות עד צאת השבת או החג.</li>
+      <li>הנושאים והשיטות ההלכתיות <b>משותפים לכל הערים</b> ומנוהלים בידי קהילה. העיר קובעת רק איזה רב עונה על מה, ומתי.</li>
+      <li>אם השואל הסכים, הרב יכול לפרסם את השאלה והתשובה ב<b>מאגר השו"ת</b>, אחרי עריכה שלו, עם שם הרב העונה. המאגר <b>משותף לכל הערים</b>, ואפשר לסנן בו לפי עיר, נושא ושיטה.</li>
+      <li>השואל בוחר איך יופיע בפרסום: שם פרטי ואות ראשונה של שם המשפחה, ראשי תיבות, או בעילום שם. בנושא רגיש ברירת המחדל היא בעילום שם. הרב יכול רק להסתיר יותר, לא פחות.</li>
+      <li>על תשובה שפורסמה אפשר לשלוח <b>שאלת המשך</b>. היא מגיעה לרב שכתב את התשובה, ואם הוא לא זמין, לרבני העיר.</li>
+    </ul>
+    <p><b>פרטיות:</b> את השאלות עצמן רואים רק הרבנים המשיבים והממונה על רשימת הרבנים. מנהלים אחרים בעיר לא רואים אותן.</p>
+  </div>
+
+  <h2>לפני שמתחילים</h2>
+  <ul class="checklist">
+    <li>לכם ולרבנים מותקנת <b>הגרסה העדכנית</b> של האפליקציה.</li>
+    <li>אתם מחוברים לאפליקציה כ<b>מנהל העיר</b>, או כ<b>ממונה על רשימת הרבנים</b> בעיר.</li>
+    <li>החלטתם מי הרבנים, על אילו נושאים כל רב עונה, באילו שיטות הוא בקי, ובאילו ימים ושעות הוא זמין.</li>
+  </ul>
+
+  <h2>שלב אחר שלב</h2>
+
+  <div class="card step">
+    <div class="num">1</div>
+    <div>
+      <h3>(לא חובה) למנות אחראי על המדור</h3>
+      <p>אפשר להעביר את ניהול המדור לאדם אחר, למשל מזכיר הרבנות:</p>
+      <p><span class="where">קונסולה ← העיר ← משתמשים</span> ← לבחור את המשתמש ← לתת לו את התפקיד <span class="ui">ממונה על רשימת הרבנים</span>.</p>
+      <p>הממונה יכול לעשות את כל השלבים הבאים, ורואה גם את השאלות שנשלחו.</p>
+    </div>
+  </div>
+
+  <div class="card step">
+    <div class="num">2</div>
+    <div>
+      <h3>הרבנים נרשמים לאפליקציה</h3>
+      <p>כל רב שיענה על שאלות צריך חשבון משלו באפליקציה, <b>שהעיר שלו בו היא העיר שלכם</b>. רק חשבונות כאלה מופיעים ברשימה כשמקשרים רב לחשבון (שלב 4).</p>
+      <div class="note"><b>שימו לב:</b> חשבון של מנהל העיר לא יכול לשמש כחשבון של רב משיב. אם רב העיר הוא גם מנהל המערכת, צריך לפתוח לו חשבון נפרד לשו"ת.</div>
+    </div>
+  </div>
+
+  <div class="card step">
+    <div class="num">3</div>
+    <div>
+      <h3>להוסיף את הרבנים לרשימה</h3>
+      <p><span class="where">אפליקציה ← פרופיל ← ניהול ← רבנים לשאלות בהלכה</span></p>
+      <p>להוסיף כל רב: שם, ואם רוצים גם תפקיד (למשל "רב העיר" או "ראש הכולל"), בית כנסת ושעות. זו אותה רשימה שמוצגת לתושבים תחת "שאלת רב".</p>
+    </div>
+  </div>
+
+  <div class="card step">
+    <div class="num">4</div>
+    <div>
+      <h3>לכל רב: נושאים, שיטות וחשבון</h3>
+      <p><span class="where">פרופיל ← ניהול ← הגדרות מדור השו"ת</span> ← הכרטיס <span class="ui">הרבנים המשיבים</span>. יש בו שורה לכל רב מהרשימה:</p>
+      <ul>
+        <li><b>נושאים:</b> <span class="ui">כל הנושאים</span>, או לבחור רק את הנושאים שהרב עונה עליהם. כך שתי שאלות שנשלחו באותו זמן בנושאים שונים יכולות להגיע לשני רבנים שונים.</li>
+        <li><b>שיטות:</b> לסמן את השיטות ההלכתיות שהרב בקי בהן. שואל שבחר שיטה יגיע קודם לרב שבקי בה. רב בלי שיטות מסומנות הוא רב כללי, ומקבל כל שאלה בנושאים שלו.</li>
+        <li><b>חשבון:</b> ללחוץ על <span class="ui">לא מקושר לחשבון</span> ולבחור את החשבון של הרב. כך הרב מקבל אוטומטית את התפקיד "רב משיב (שו"ת)". <b>רב שלא קושר לחשבון לא יקבל שאלות.</b></li>
+      </ul>
+      <p>מתחת לרבנים: <span class="ui">רב העיר (אחרון בשרשרת ההעברה)</span>. זה הרב שמקבל שאלה שגם רב הגיבוי לא ענה עליה בזמן. מומלץ מאוד לבחור אותו.</p>
+      <div class="note"><b>על הנושאים:</b> הרשימה אחת לכל הערים ולמאגר, ואין צורך להגדיר אותה. נושא רגיש (כמו טהרת המשפחה) לא נכתב בהתראה שהרב מקבל, והשואל בו מופיע בעילום שם כברירת מחדל. חסר נושא או שיטה? פנו לצוות קהילה.</div>
+      <div class="note"><b>חשוב:</b> אחרי הקישור, הרב צריך <b>לסגור את האפליקציה לגמרי ולפתוח אותה מחדש</b>. רק אז יופיע אצלו בפרופיל <span class="ui">תיבת השאלות (שו"ת)</span>.</div>
+    </div>
+  </div>
+
+  <div class="card step">
+    <div class="num">5</div>
+    <div>
+      <h3>לבנות את לוח המשמרות</h3>
+      <p>בכרטיס <span class="ui">משמרות שבועיות</span> ← <span class="ui">הוספת משמרת</span>. בכל משמרת:</p>
+      <table>
+        <tr><th>שדה</th><th>מה לבחור</th></tr>
+        <tr><td>יום</td><td>יום בשבוע</td></tr>
+        <tr><td>משעה / עד</td><td>בפורמט 09:00. שעת הסיום חייבת להיות אחרי שעת ההתחלה.</td></tr>
+        <tr><td>רב</td><td>הרב שמקבל את השאלות במשמרת (חובה)</td></tr>
+        <tr><td>גיבוי</td><td>רב שמקבל שאלה שלא נענתה בזמן (מומלץ)</td></tr>
+        <tr><td>נושאים במשמרת</td><td>לא חובה. אם לא בוחרים, הרב מקבל את כל הנושאים שלו.</td></tr>
+      </table>
+      <ul>
+        <li>אפשר כמה משמרות באותן שעות, למשל רב אחד לטהרה ורב אחר לכל השאר.</li>
+        <li>בלי משמרות בכלל, כל רב מקושר מקבל שאלות בכל שעה (חוץ משבת וחג).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card step">
+    <div class="num">6</div>
+    <div>
+      <h3>לקבוע יעד מענה ולהפעיל</h3>
+      <p>בכרטיס העליון:</p>
+      <ul>
+        <li><span class="ui">יעד מענה</span>: אחרי כמה זמן שאלה בלי תשובה עוברת הלאה. אפשר לבחור בין 30 דקות ליום. הזמן נספר מהרגע שהשאלה מגיעה לרב. שאלה שהרב כבר לקח לטיפול לא עוברת הלאה.</li>
+        <li>להדליק את המתג <span class="ui">מדור השו"ת של העיר פעיל</span>.</li>
+        <li>ללחוץ <span class="ui">שמירה</span> בתחתית המסך. אמורה להופיע ההודעה "ההגדרות נשמרו. המדור פעיל."</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card step">
+    <div class="num">7</div>
+    <div>
+      <h3>לבדוק שהכול עובד</h3>
+      <ol>
+        <li>במסך הבית מופיע הכפתור <span class="ui">שו"ת</span>. אם לא, סגרו את האפליקציה ופתחו אותה מחדש.</li>
+        <li>שלחו שאלת ניסיון, בזמן של משמרת ובנושא שיש לו רב.</li>
+        <li>הרב מקבל התראה, והשאלה מופיעה אצלו ב<span class="ui">תיבת השאלות (שו"ת)</span>.</li>
+        <li>הרב עונה, ואתם מקבלים התראה עם התשובה.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>מה הרב עושה עם שאלה</h2>
+  <div class="card">
+    <p>הרב יכול לענות בשתי דרכים, ושתיהן מציגות את אותן שאלות:</p>
+    <ul>
+      <li><span class="where">אפליקציה ← פרופיל ← ניהול ← תיבת השאלות (שו"ת)</span></li>
+      <li><span class="where">קונסולה (דפדפן): kehila-app.com/console ← תיבת השאלות (שו"ת)</span>. נוח למי שכותב תשובות ארוכות במחשב. נכנסים עם אותו חשבון של האפליקציה.</li>
+    </ul>
+    <p>בתיבה יש שלוש לשוניות: <span class="ui">אצלי</span> (השאלות שהגיעו אליו), <span class="ui">פתוחות</span> (כל השאלות שעוד לא נענו בעיר) ו<span class="ui">נענו</span>. בשאלה עצמה רואים את הנושא, את השיטה שהשואל בחר, ואם הוא הסכים לפרסום.</p>
+    <ul>
+      <li><span class="ui">אקח את זה</span>: השאלה עוברת לטיפולו ולא תעבור לרב אחר.</li>
+      <li><span class="ui">שליחת תשובה</span>: התשובה נשלחת לשואל עם התראה. אחרי זה אפשר לשלוח <span class="ui">תוספת לתשובה</span>.</li>
+      <li><span class="ui">העברה לרב אחר</span>: לרב אחר בעיר, או לצוות הרבנים של קהילה, אם השאלה לא בתחום שלו.</li>
+      <li><b>נושא:</b> אם השואל בחר נושא לא נכון, הרב יכול לתקן אותו.</li>
+      <li><span class="ui">פרסום במאגר</span>: רק אם השואל הסכים. הרב עורך את הנוסח, מוחק פרטים מזהים, ובוחר נושאים, מילות מפתח ואיך יופיע השואל. אפשר גם לעדכן פרסום או להסיר אותו מהמאגר.</li>
+    </ul>
+  </div>
+
+  <h2>אם משהו לא עובד</h2>
+  <table>
+    <tr><th>מה קורה</th><th>מה לבדוק</th></tr>
+    <tr><td>אין כפתור שו"ת במסך הבית</td><td>המתג "מדור השו"ת של העיר פעיל" דלוק וההגדרות נשמרו? אחר כך לסגור את האפליקציה ולפתוח מחדש.</td></tr>
+    <tr><td>החשבון של הרב לא מופיע ברשימה לקישור</td><td>הרב נרשם לאפליקציה, והעיר שלו בה היא העיר שלכם? חשבון של מנהל עיר לא מופיע (ראו שלב 2).</td></tr>
+    <tr><td>הרב לא מקבל שאלות</td><td>החשבון שלו מקושר (שלב 4)? הוא סגר ופתח את האפליקציה? יש לו משמרת בשעה הזו, על הנושא הזה? ההתראות באפליקציה מופעלות אצלו?</td></tr>
+    <tr><td>שאלה "ממתינה" הרבה זמן</td><td>היא נשלחה מחוץ למשמרות או בשבת, ואין רב זמין גם בצוות של קהילה. היא תגיע לרב בתחילת המשמרת הבאה.</td></tr>
+    <tr><td>שאלה של תושב העיר נענתה בידי רב מחוץ לעיר</td><td>זה תקין: לא היה בעיר רב במשמרת בנושא הזה, או שהשואל בחר שיטה שאף רב בעיר לא מסומן כבקי בה (שלב 4).</td></tr>
+    <tr><td>הרב לא רואה את "תיבת השאלות" בקונסולה</td><td>החשבון שלו מקושר לרב (שלב 4)? הוא נכנס לקונסולה עם אותו חשבון כמו באפליקציה?</td></tr>
+    <tr><td>השמירה נכשלת</td><td>לכל משמרת נבחר רב, והשעות בפורמט 09:00, כשהסיום אחרי ההתחלה?</td></tr>
+  </table>
+
+  <footer>קהילה · <a href="/guides/">מרכז ההדרכות</a> · <a href="/privacy">מדיניות פרטיות</a></footer>
+</div>
+</body>
+</html>

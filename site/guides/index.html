@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>סרטוני הדרכה — קהילה</title>
+<title>מרכז ההדרכות — קהילה</title>
 <meta name="description" content="סרטוני הדרכה לצוות הניהול של קהילה: באפליקציה ובקונסולה, לפי תפקיד.">
 <style>
   :root { --navy:#1B3A6B; --gold:#B8922A; --text:#0F1E38; --muted:#4A5A7A; --line:#D0DAF0; --bg:#F4F7FC; --card:#fff; --link:#2E6DB4; }
@@ -35,6 +35,12 @@
   .tags { display:flex; gap:6px; flex-wrap:wrap; }
   .tag { font-size:.75rem; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:0 7px; }
   .empty { color:var(--muted); padding:30px 0; }
+  .section { color:var(--navy); font-size:1.15rem; margin:26px 0 10px; }
+  .doc .body { display:flex; flex-direction:column; gap:6px; height:100%; }
+  .doc p { margin:0; color:var(--muted); font-size:.9rem; }
+  .doc .links { display:flex; gap:14px; margin-top:auto; }
+  .doc .links a { color:var(--link); font-weight:600; text-decoration:none; }
+  .doc .links a:hover { text-decoration:underline; }
   .player { background:#000; border-radius:12px; overflow:hidden; }
   video { width:100%; display:block; aspect-ratio:16/10; background:#000; }
   .detail h2 { color:var(--navy); margin:18px 0 6px; font-size:1.35rem; }
@@ -49,7 +55,7 @@
   footer a { color:var(--link); }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#0F1729; --text:#E8EDF7; --muted:#9DAECD; --line:#2A3A5C; --card:#16203A; --link:#8FB6E8; }
-    h1, .body h3, .detail h2 { color:#8FB6E8; }
+    h1, .body h3, .detail h2, .section { color:#8FB6E8; }
     .chip[aria-pressed="true"] { background:#8FB6E8; border-color:#8FB6E8; color:#0F1729; }
   }
 </style>
@@ -57,7 +63,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1><a href="/guides/">סרטוני הדרכה</a></h1>
+    <h1><a href="/guides/">מרכז ההדרכות</a></h1>
     <p class="sub">הדרכות קצרות לצוות הניהול של קהילה, באפליקציה ובקונסולה</p>
   </header>
   <main id="view" aria-live="polite"></main>
@@ -108,10 +114,11 @@
   }
 
   function renderList() {
-    document.title = 'סרטוני הדרכה — קהילה';
+    document.title = 'מרכז ההדרכות — קהילה';
     var roles = [['all', 'הכל']];
     var seen = {};
-    data.videos.forEach(function (v) {
+    var docs = data.docs || [];
+    data.videos.concat(docs).forEach(function (v) {
       if (v.role !== 'all' && !seen[v.role]) { seen[v.role] = 1; roles.push([v.role, data.roles[v.role] || v.role]); }
     });
     var surfaces = [['all', 'הכל'], ['console', 'קונסולה'], ['app', 'אפליקציה']];
@@ -128,10 +135,27 @@
       ]);
       grid.appendChild(el('a', { class: 'card', href: '/guides/' + encodeURIComponent(v.id) }, [thumb, body]));
     });
-    view.replaceChildren(
+    // Written guides: a page to read and the same as a PDF, no player of their own.
+    var docList = docs.filter(matches);
+    var docGrid = el('div', { class: 'grid' });
+    docList.forEach(function (d) {
+      docGrid.appendChild(el('div', { class: 'card doc' }, [el('div', { class: 'body' }, [
+        el('h3', { text: d.title }),
+        el('div', { class: 'tags' }, [el('span', { class: 'tag', text: roleLabel(d) }), el('span', { class: 'tag', text: surfaceLabel(d) })]),
+        el('p', { text: d.description }),
+        el('div', { class: 'links' }, [
+          el('a', { href: d.page, target: '_blank', rel: 'noopener', text: 'לקריאה' }),
+          el('a', { href: d.pdf, download: '', text: 'PDF' })
+        ])
+      ])]));
+    });
+    view.replaceChildren.apply(view, [
       el('div', { class: 'filters' }, [chipGroup('אני:', roles, 'role'), chipGroup('אצלי:', surfaces, 'surface')]),
+      docList.length ? el('h2', { class: 'section', text: 'מדריכים כתובים' }) : null,
+      docList.length ? docGrid : null,
+      el('h2', { class: 'section', text: 'סרטונים' }),
       list.length ? grid : el('p', { class: 'empty', text: 'עדיין אין סרטונים לשילוב הזה. הם בהכנה.' })
-    );
+    ].filter(Boolean));
   }
 
   function renderDetail(id) {
@@ -175,6 +199,8 @@
   // Client-side navigation for internal /guides links, so switching videos doesn't reload the page.
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href^="/guides/"]');
+    // Written guides are files of their own: let the browser open them.
+    if (a && (a.target || a.hasAttribute('download'))) return;
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     history.pushState(null, '', a.getAttribute('href'));
